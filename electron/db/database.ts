@@ -32,8 +32,21 @@ function getMigrationsDir(): string {
 }
 
 /**
+ * Returns true if the error indicates the schema change was already applied
+ * (e.g. column already exists, table already exists). Used to handle legacy
+ * databases that were migrated before the _migrations tracking table existed.
+ */
+function isSchemaAlreadyCurrentError(error: unknown): boolean {
+    if (!(error instanceof Error)) return false
+    const msg = error.message.toLowerCase()
+    return msg.includes('duplicate column name') || msg.includes('already exists')
+}
+
+/**
  * Runs all SQL migration files found in the migrations directory, sorted alphabetically.
  * Tracks applied migrations in a _migrations table to avoid re-applying them.
+ * Legacy databases (migrated before tracking existed) are handled gracefully via
+ * schema-error detection.
  */
 function runMigrations(database: Database.Database): void {
     const migrationsDir = getMigrationsDir()
@@ -57,6 +70,10 @@ function runMigrations(database: Database.Database): void {
         )
     )
 
+    const recordMigration = database.prepare(
+        'INSERT OR IGNORE INTO _migrations (name, applied_at) VALUES (?, ?)'
+    )
+
     const migrationFiles = fs
         .readdirSync(migrationsDir)
         .filter((f) => f.endsWith('.sql'))
@@ -72,13 +89,17 @@ function runMigrations(database: Database.Database): void {
 
         try {
             database.exec(sql)
-            database
-                .prepare('INSERT INTO _migrations (name, applied_at) VALUES (?, ?)')
-                .run(file, new Date().toISOString())
+            recordMigration.run(file, new Date().toISOString())
             console.log(`[DB] Migration applied: ${file}`)
         } catch (error) {
-            console.error(`[DB] Failed to apply migration ${file}:`, error)
-            throw error
+            if (isSchemaAlreadyCurrentError(error)) {
+                // Schema was already updated by a prior run without tracking — backfill the record
+                recordMigration.run(file, new Date().toISOString())
+                console.log(`[DB] Migration skipped (schema already current): ${file}`)
+            } else {
+                console.error(`[DB] Failed to apply migration ${file}:`, error)
+                throw error
+            }
         }
     }
 }
