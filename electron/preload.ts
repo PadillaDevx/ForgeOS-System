@@ -16,9 +16,12 @@ export interface ElectronAPI {
     // Authentication
     startDeviceFlow: () => Promise<unknown>
     pollDeviceFlow: (deviceCode: string) => Promise<unknown>
-    saveToken: (token: string) => Promise<unknown>
+    saveToken: (token: string, login: string) => Promise<unknown>
     loadToken: () => Promise<unknown>
     logout: () => Promise<unknown>
+    listProfiles: () => Promise<unknown>
+    switchProfile: (login: string) => Promise<unknown>
+    deleteProfile: (login: string) => Promise<unknown>
 
     // Work Sessions
     createSession: (data: { repo_name: string; issue_id: number; issue_title: string }) => Promise<unknown>
@@ -51,15 +54,23 @@ export interface ElectronAPI {
 
     // Metrics
     getAllMetrics: () => Promise<unknown>
+
+    // Projects
+    listProjects: () => Promise<unknown>
+    createProject: (input: unknown) => Promise<unknown>
+    deleteProject: (id: string) => Promise<unknown>
 }
 
 const api: ElectronAPI = {
     // Authentication
     startDeviceFlow: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_START_DEVICE_FLOW),
     pollDeviceFlow: (deviceCode) => ipcRenderer.invoke(IPC_CHANNELS.AUTH_POLL_DEVICE_FLOW, deviceCode),
-    saveToken: (token) => ipcRenderer.invoke(IPC_CHANNELS.AUTH_SAVE_TOKEN, token),
+    saveToken: (token, login) => ipcRenderer.invoke(IPC_CHANNELS.AUTH_SAVE_TOKEN, token, login),
     loadToken: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_LOAD_TOKEN),
     logout: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_LOGOUT),
+    listProfiles: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_LIST_PROFILES),
+    switchProfile: (login) => ipcRenderer.invoke(IPC_CHANNELS.AUTH_SWITCH_PROFILE, login),
+    deleteProfile: (login) => ipcRenderer.invoke(IPC_CHANNELS.AUTH_DELETE_PROFILE, login),
 
     // Work Sessions
     createSession: (data) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_CREATE, data),
@@ -93,6 +104,11 @@ const api: ElectronAPI = {
 
     // Metrics
     getAllMetrics: () => ipcRenderer.invoke(IPC_CHANNELS.METRICS_GET_ALL),
+
+    // Projects
+    listProjects: () => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_LIST),
+    createProject: (input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_CREATE, input),
+    deleteProject: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_DELETE, id),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)

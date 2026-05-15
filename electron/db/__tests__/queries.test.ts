@@ -53,9 +53,16 @@ function createTestDatabase(): Database.Database {
     const db = new Database(':memory:')
     db.pragma('foreign_keys = ON')
 
-    const migrationPath = path.join(__dirname, '../migrations/001_initial.sql')
-    const sql = fs.readFileSync(migrationPath, 'utf-8')
-    db.exec(sql)
+    const migrationsDir = path.join(__dirname, '../migrations')
+    const sqlFiles = fs
+        .readdirSync(migrationsDir)
+        .filter((f) => f.endsWith('.sql'))
+        .sort()
+
+    for (const file of sqlFiles) {
+        const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8')
+        db.exec(sql)
+    }
 
     return db
 }

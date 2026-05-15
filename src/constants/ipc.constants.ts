@@ -43,6 +43,16 @@ export const IPC_CHANNELS = {
 
     // Metrics
     METRICS_GET_ALL: 'metrics:get-all',
+
+    // Multi-user profile management
+    AUTH_LIST_PROFILES: 'auth:list-profiles',
+    AUTH_SWITCH_PROFILE: 'auth:switch-profile',
+    AUTH_DELETE_PROFILE: 'auth:delete-profile',
+
+    // Projects
+    PROJECTS_LIST: 'projects:list',
+    PROJECTS_CREATE: 'projects:create',
+    PROJECTS_DELETE: 'projects:delete',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

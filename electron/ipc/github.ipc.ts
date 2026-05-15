@@ -84,8 +84,10 @@ async function handleGetRepos(): Promise<IpcResponse<GitHubRepo[]>> {
 
         const octokit = createOctokit(token)
         const response = await octokit.repos.listForAuthenticatedUser({
+            visibility: 'all',
+            affiliation: 'owner,collaborator,organization_member',
             sort: 'updated',
-            per_page: 50,
+            per_page: 100,
         })
 
         const repos: GitHubRepo[] = response.data.map((repo) => ({

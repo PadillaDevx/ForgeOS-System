@@ -10,7 +10,7 @@ import { useSessionStore } from '../store/session.store'
 import { useTimer } from './useTimer'
 import * as sessionService from '../services/session.service'
 import { ROUTES } from '../constants/routes.constants'
-import type { GitHubIssue, GitHubRepo } from '../types/github.types'
+import type { GitHubRepo } from '../types/github.types'
 import type { ChecklistItem } from '../types/session.types'
 
 interface UseSessionReturn {
@@ -27,7 +27,7 @@ interface UseSessionReturn {
     note: string
 
     // Actions
-    startNewSession: (repo: GitHubRepo, issue: GitHubIssue) => Promise<void>
+    startNewSession: (repo: GitHubRepo, issue: { number: number; title: string }) => Promise<void>
     pauseCurrentSession: () => Promise<void>
     resumeCurrentSession: () => Promise<void>
     endCurrentSession: (resultNote?: string) => Promise<void>
@@ -81,7 +81,7 @@ export function useSession(): UseSessionReturn {
     }, [])
 
     const startNewSession = useCallback(
-        async (repo: GitHubRepo, issue: GitHubIssue): Promise<void> => {
+        async (repo: GitHubRepo, issue: { number: number; title: string }): Promise<void> => {
             store.setIsLoading(true)
             try {
                 const result = await sessionService.startSession({

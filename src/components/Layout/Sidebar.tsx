@@ -8,6 +8,8 @@ import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useUiStore } from '../../store/ui.store'
 import { useAuthStore } from '../../store/auth.store'
+import { useLanguageStore } from '../../store/language.store'
+import { useTranslation } from '../../hooks/useTranslation'
 import { ROUTES } from '../../constants/routes.constants'
 import * as ipc from '../../services/ipc.bridge'
 
@@ -87,6 +89,26 @@ function BarChartIcon({ className }: { className?: string }): React.JSX.Element 
     )
 }
 
+function GridIcon({ className }: { className?: string }): React.JSX.Element {
+    return (
+        <svg
+            className={className}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            <rect x="3" y="3" width="8" height="8" rx="1" />
+            <rect x="13" y="3" width="8" height="8" rx="1" />
+            <rect x="3" y="13" width="8" height="8" rx="1" />
+            <rect x="13" y="13" width="8" height="8" rx="1" />
+        </svg>
+    )
+}
+
 function ChevronLeftIcon({ className }: { className?: string }): React.JSX.Element {
     return (
         <svg
@@ -123,21 +145,22 @@ function LogoutIcon({ className }: { className?: string }): React.JSX.Element {
     )
 }
 
-// ─── Nav items ────────────────────────────────────────────────────────────────
-
-const NAV_ITEMS = [
-    { label: 'Repositories', path: ROUTES.REPOS, Icon: FolderIcon },
-    { label: 'Active Session', path: ROUTES.SESSION, Icon: TimerIcon },
-    { label: 'History', path: ROUTES.HISTORY, Icon: ClockIcon },
-    { label: 'Metrics', path: ROUTES.METRICS, Icon: BarChartIcon },
-] as const
-
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function Sidebar(): React.JSX.Element {
     const { isSidebarCollapsed, toggleSidebar } = useUiStore()
     const { user, reset: resetAuth } = useAuthStore()
+    const { language, toggleLanguage } = useLanguageStore()
+    const { t } = useTranslation()
     const navigate = useNavigate()
+
+    const navItems = [
+        { label: t('nav.repos'), path: ROUTES.REPOS, Icon: FolderIcon },
+        { label: t('nav.session'), path: ROUTES.SESSION, Icon: TimerIcon },
+        { label: t('nav.history'), path: ROUTES.HISTORY, Icon: ClockIcon },
+        { label: t('nav.metrics'), path: ROUTES.METRICS, Icon: BarChartIcon },
+        { label: t('nav.projects'), path: ROUTES.PROJECTS, Icon: GridIcon },
+    ]
 
     const handleLogout = async (): Promise<void> => {
         await ipc.logout()
@@ -184,7 +207,7 @@ export default function Sidebar(): React.JSX.Element {
 
             {/* ── Navigation links ───────────────────────────── */}
             <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
-                {NAV_ITEMS.map(({ label, path, Icon }) => (
+                {navItems.map(({ label, path, Icon }) => (
                     <NavLink
                         key={path}
                         to={path}
@@ -205,6 +228,30 @@ export default function Sidebar(): React.JSX.Element {
                         {!isSidebarCollapsed && <span className="truncate">{label}</span>}
                     </NavLink>
                 ))}
+            </div>
+
+            {/* ── Language toggle ────────────────────────────── */}
+            <div className="border-t border-evergreen-border px-2 py-2">
+                <button
+                    type="button"
+                    onClick={toggleLanguage}
+                    className="flex w-full items-center justify-center gap-1.5 rounded px-2 py-1.5 text-xs text-evergreen-muted hover:bg-evergreen-card hover:text-evergreen-text transition-colors"
+                    title="Toggle language"
+                >
+                    {isSidebarCollapsed ? (
+                        <span className="font-mono font-bold">{language.toUpperCase()}</span>
+                    ) : (
+                        <>
+                            <span className={language === 'es' ? 'text-evergreen-accent-bright font-semibold' : ''}>
+                                ES
+                            </span>
+                            <span className="text-evergreen-border">/</span>
+                            <span className={language === 'en' ? 'text-evergreen-accent-bright font-semibold' : ''}>
+                                EN
+                            </span>
+                        </>
+                    )}
+                </button>
             </div>
 
             {/* ── User section ───────────────────────────────── */}
@@ -240,8 +287,8 @@ export default function Sidebar(): React.JSX.Element {
                             'transition-colors duration-150',
                             isSidebarCollapsed ? 'mt-0.5' : '',
                         ].join(' ')}
-                        aria-label="Logout"
-                        title="Logout"
+                        aria-label={t('nav.logout')}
+                        title={t('nav.logout')}
                     >
                         <LogoutIcon className="h-4 w-4" />
                     </button>

@@ -16,6 +16,7 @@ import IssuesPage from './pages/Issues/IssuesPage'
 import SessionPage from './pages/Session/SessionPage'
 import HistoryPage from './pages/History/HistoryPage'
 import MetricsPage from './pages/Metrics/MetricsPage'
+import ProjectsPage from './pages/Projects/ProjectsPage'
 
 /**
  * Restores the auth session from the stored token on app mount.
@@ -90,6 +91,7 @@ function AppRoutes(): React.JSX.Element {
                 <Route path={ROUTES.SESSION} element={<SessionPage />} />
                 <Route path={ROUTES.HISTORY} element={<HistoryPage />} />
                 <Route path={ROUTES.METRICS} element={<MetricsPage />} />
+                <Route path={ROUTES.PROJECTS} element={<ProjectsPage />} />
             </Route>
             <Route path="*" element={<Navigate to={ROUTES.REPOS} replace />} />
         </Routes>

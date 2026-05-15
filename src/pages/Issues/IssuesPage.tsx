@@ -7,6 +7,7 @@
 import React, { useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useGitHub } from '../../hooks/useGitHub'
+import { useTranslation } from '../../hooks/useTranslation'
 import { ROUTES } from '../../constants/routes.constants'
 import type { GitHubRepo, GitHubIssue, GitHubLabel } from '../../types/github.types'
 
@@ -49,6 +50,7 @@ function IssueRow({
     issue: GitHubIssue
     onStartSession: (issue: GitHubIssue) => void
 }): React.JSX.Element {
+    const { t } = useTranslation()
     return (
         <div className="group flex items-start gap-3 rounded-lg border border-evergreen-border bg-evergreen-card p-4 transition-colors hover:border-evergreen-accent/50">
             <div className="mt-0.5 shrink-0 text-evergreen-accent-bright">
@@ -73,7 +75,7 @@ function IssueRow({
                         aria-label={`Start session for issue #${issue.number}: ${issue.title}`}
                         className="shrink-0 rounded-lg bg-evergreen-accent px-3 py-1.5 font-sans text-xs font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright"
                     >
-                        Start
+                        {t('issues.start')}
                     </button>
                 </div>
 
@@ -96,6 +98,7 @@ export default function IssuesPage(): React.JSX.Element {
     const navigate = useNavigate()
     const location = useLocation()
     const { repo } = (location.state as LocationState) ?? {}
+    const { t } = useTranslation()
 
     const { issues, isLoadingIssues, issuesError, loadIssues } = useGitHub()
 
@@ -135,7 +138,7 @@ export default function IssuesPage(): React.JSX.Element {
                     <button
                         onClick={() => navigate(ROUTES.REPOS)}
                         className="rounded p-1 text-evergreen-muted transition-colors hover:text-evergreen-text focus:outline-none"
-                        aria-label="Back to repositories"
+                        aria-label={t('issues.back')}
                     >
                         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path
@@ -159,7 +162,7 @@ export default function IssuesPage(): React.JSX.Element {
                     <div className="flex h-40 items-center justify-center">
                         <div className="flex flex-col items-center gap-3">
                             <div className="h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" />
-                            <p className="font-sans text-sm text-evergreen-muted">Loading issues…</p>
+                            <p className="font-sans text-sm text-evergreen-muted">{t('issues.loading')}</p>
                         </div>
                     </div>
                 )}
@@ -176,7 +179,7 @@ export default function IssuesPage(): React.JSX.Element {
                             }}
                             className="rounded-lg border border-evergreen-border px-4 py-2 font-sans text-sm text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none"
                         >
-                            Retry
+                            {t('common.retry')}
                         </button>
                     </div>
                 )}
@@ -197,7 +200,7 @@ export default function IssuesPage(): React.JSX.Element {
                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                             />
                         </svg>
-                        <p className="font-sans text-sm text-evergreen-muted">No open issues — great work!</p>
+                        <p className="font-sans text-sm text-evergreen-muted">{t('issues.empty')}</p>
                     </div>
                 )}
 

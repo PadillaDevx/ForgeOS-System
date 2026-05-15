@@ -12,6 +12,7 @@ interface CreateSessionInput {
     repo_name: string
     issue_id: number
     issue_title: string
+    github_login?: string
 }
 
 interface UpdateSessionInput {
@@ -29,13 +30,14 @@ export function createSession(input: CreateSessionInput): WorkSession {
     const db = getDb()
     const id = randomUUID()
     const started_at = new Date().toISOString()
+    const github_login = input.github_login ?? ''
 
     const stmt = db.prepare(`
-    INSERT INTO work_sessions (id, repo_name, issue_id, issue_title, started_at, status)
-    VALUES (@id, @repo_name, @issue_id, @issue_title, @started_at, 'activa')
+    INSERT INTO work_sessions (id, repo_name, issue_id, issue_title, started_at, status, github_login)
+    VALUES (@id, @repo_name, @issue_id, @issue_title, @started_at, 'activa', @github_login)
   `)
 
-    stmt.run({ id, ...input, started_at })
+    stmt.run({ id, repo_name: input.repo_name, issue_id: input.issue_id, issue_title: input.issue_title, started_at, github_login })
 
     return getSessionById(id) as WorkSession
 }
@@ -88,19 +90,31 @@ export function getSessionsByRepo(repoName: string): WorkSession[] {
 }
 
 /**
- * Retrieves all work sessions, sorted by start time descending.
+ * Retrieves all work sessions, optionally filtered by GitHub login, sorted by start time descending.
  */
-export function getAllSessions(): WorkSession[] {
+export function getAllSessions(githubLogin?: string): WorkSession[] {
     const db = getDb()
+    if (githubLogin) {
+        const stmt = db.prepare(
+            'SELECT * FROM work_sessions WHERE github_login = ? ORDER BY started_at DESC'
+        )
+        return stmt.all(githubLogin) as WorkSession[]
+    }
     const stmt = db.prepare('SELECT * FROM work_sessions ORDER BY started_at DESC')
     return stmt.all() as WorkSession[]
 }
 
 /**
- * Returns the currently active session (status = 'activa'), or null if none exists.
+ * Returns the currently active session (status = 'activa'), optionally filtered by GitHub login.
  */
-export function getActiveSession(): WorkSession | null {
+export function getActiveSession(githubLogin?: string): WorkSession | null {
     const db = getDb()
+    if (githubLogin) {
+        const stmt = db.prepare(
+            "SELECT * FROM work_sessions WHERE status = 'activa' AND github_login = ? LIMIT 1"
+        )
+        return (stmt.get(githubLogin) as WorkSession | undefined) ?? null
+    }
     const stmt = db.prepare("SELECT * FROM work_sessions WHERE status = 'activa' LIMIT 1")
     return (stmt.get() as WorkSession | undefined) ?? null
 }

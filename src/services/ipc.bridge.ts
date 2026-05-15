@@ -10,6 +10,7 @@ import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession } from '../types/session.types'
 import type { GitHubRepo, GitHubIssue, GitHubUser } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
+import type { Project, CreateProjectInput } from '../types/project.types'
 
 declare global {
     interface Window {
@@ -59,10 +60,11 @@ export async function pollDeviceFlow(
 }
 
 /**
- * Saves the OAuth token securely in the main process (via safeStorage).
+ * Saves the OAuth token securely in the main process (via safeStorage),
+ * keyed by the GitHub login for multi-user support.
  */
-export async function saveToken(token: string): Promise<IpcResponse<void>> {
-    return getApi().saveToken(token) as Promise<IpcResponse<void>>
+export async function saveToken(token: string, login: string): Promise<IpcResponse<void>> {
+    return getApi().saveToken(token, login) as Promise<IpcResponse<void>>
 }
 
 /**
@@ -73,10 +75,31 @@ export async function loadToken(): Promise<IpcResponse<string | null>> {
 }
 
 /**
- * Logs out by deleting the stored token.
+ * Logs out by clearing the current session (token stays on disk for switching back).
  */
 export async function logout(): Promise<IpcResponse<void>> {
     return getApi().logout() as Promise<IpcResponse<void>>
+}
+
+/**
+ * Lists all saved GitHub profiles and the currently active login.
+ */
+export async function listProfiles(): Promise<IpcResponse<{ currentLogin: string; profiles: string[] }>> {
+    return getApi().listProfiles() as Promise<IpcResponse<{ currentLogin: string; profiles: string[] }>>
+}
+
+/**
+ * Switches the active profile to the given GitHub login.
+ */
+export async function switchProfile(login: string): Promise<IpcResponse<void>> {
+    return getApi().switchProfile(login) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Deletes the stored token and profile entry for the given GitHub login.
+ */
+export async function deleteProfile(login: string): Promise<IpcResponse<void>> {
+    return getApi().deleteProfile(login) as Promise<IpcResponse<void>>
 }
 
 // ─── GitHub API ───────────────────────────────────────────────────────────────
@@ -205,4 +228,18 @@ export async function getIssues(owner: string, repo: string): Promise<IpcRespons
  */
 export async function getAllMetrics(): Promise<IpcResponse<MetricsData>> {
     return getApi().getAllMetrics() as Promise<IpcResponse<MetricsData>>
+}
+
+// ─── Projects ─────────────────────────────────────────────────────────────────
+
+export function listProjects(): Promise<IpcResponse<Project[]>> {
+    return getApi().listProjects() as Promise<IpcResponse<Project[]>>
+}
+
+export function createProject(input: CreateProjectInput): Promise<IpcResponse<Project>> {
+    return getApi().createProject(input) as Promise<IpcResponse<Project>>
+}
+
+export function deleteProject(id: string): Promise<IpcResponse<void>> {
+    return getApi().deleteProject(id) as Promise<IpcResponse<void>>
 }

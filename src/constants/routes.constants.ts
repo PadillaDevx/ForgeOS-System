@@ -11,6 +11,7 @@ export const ROUTES = {
     SESSION: '/session',
     HISTORY: '/history',
     METRICS: '/metrics',
+    PROJECTS: '/projects',
 } as const
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES]

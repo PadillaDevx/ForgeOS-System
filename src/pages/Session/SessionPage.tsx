@@ -9,8 +9,10 @@ import React, { useEffect, useState, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from '../../hooks/useSession'
 import { useSessionStore } from '../../store/session.store'
+import { useTranslation } from '../../hooks/useTranslation'
 import { ROUTES } from '../../constants/routes.constants'
 import type { GitHubRepo, GitHubIssue } from '../../types/github.types'
+import NewSessionModal from './NewSessionModal'
 
 interface LocationState {
     repo?: GitHubRepo
@@ -49,8 +51,8 @@ function ChecklistItemRow({
             <button
                 onClick={() => onToggle(item.id, item.checked)}
                 className={`h-4 w-4 shrink-0 rounded border transition-colors focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright ${item.checked
-                        ? 'border-evergreen-accent-bright bg-evergreen-accent-bright'
-                        : 'border-evergreen-border bg-transparent hover:border-evergreen-accent-bright'
+                    ? 'border-evergreen-accent-bright bg-evergreen-accent-bright'
+                    : 'border-evergreen-border bg-transparent hover:border-evergreen-accent-bright'
                     }`}
                 aria-label={item.checked ? 'Mark as incomplete' : 'Mark as complete'}
             >
@@ -88,6 +90,7 @@ function EndSessionModal({
     onCancel: () => void
 }): React.JSX.Element {
     const [resultNote, setResultNote] = useState('')
+    const { t } = useTranslation()
 
     return (
         <div
@@ -98,16 +101,16 @@ function EndSessionModal({
         >
             <div className="w-full max-w-md rounded-xl border border-evergreen-border bg-evergreen-card p-6 shadow-xl">
                 <h2 id="end-session-title" className="font-sans text-base font-semibold text-evergreen-text">
-                    End Session
+                    {t('session.endModal.title')}
                 </h2>
                 <p className="mt-1 font-sans text-sm text-evergreen-muted">
-                    Add an optional summary note for this session.
+                    {t('session.endModal.resultLabel')}
                 </p>
 
                 <textarea
                     value={resultNote}
                     onChange={(e) => setResultNote(e.target.value)}
-                    placeholder="What did you accomplish? (optional)"
+                    placeholder={t('session.endModal.resultPlaceholder')}
                     rows={4}
                     className="mt-4 w-full rounded-lg border border-evergreen-border bg-evergreen-bg px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright resize-none"
                 />
@@ -117,13 +120,13 @@ function EndSessionModal({
                         onClick={onCancel}
                         className="flex-1 rounded-lg border border-evergreen-border px-4 py-2 font-sans text-sm text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none"
                     >
-                        Cancel
+                        {t('session.endModal.cancel')}
                     </button>
                     <button
                         onClick={() => onConfirm(resultNote)}
                         className="flex-1 rounded-lg bg-evergreen-accent px-4 py-2 font-sans text-sm font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright"
                     >
-                        End Session
+                        {t('session.endModal.confirm')}
                     </button>
                 </div>
             </div>
@@ -139,6 +142,7 @@ export default function SessionPage(): React.JSX.Element {
     const navigate = useNavigate()
     const { repo, issue } = (location.state as LocationState) ?? {}
     const { activeSession } = useSessionStore()
+    const { t } = useTranslation()
 
     const {
         formattedTime,
@@ -159,6 +163,7 @@ export default function SessionPage(): React.JSX.Element {
 
     const [newItemText, setNewItemText] = useState('')
     const [showEndModal, setShowEndModal] = useState(false)
+    const [showNewSessionModal, setShowNewSessionModal] = useState(false)
     const noteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
     // Start session on mount if we have a new issue to work on.
@@ -169,8 +174,8 @@ export default function SessionPage(): React.JSX.Element {
         if (issue && repo && !activeSession) {
             void startNewSession(repo, issue)
         } else if (!issue && !repo && !activeSession) {
-            // No session and no issue — go to repos
-            navigate(ROUTES.REPOS, { replace: true })
+            // No session and no issue — show modal to create one
+            setShowNewSessionModal(true)
         }
     }, [isLoading]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -249,7 +254,7 @@ export default function SessionPage(): React.JSX.Element {
                         onClick={() => setShowEndModal(true)}
                         className="shrink-0 rounded-lg border border-red-900/30 bg-red-950/20 px-3 py-1.5 font-sans text-xs text-red-400 transition-colors hover:border-red-800/50 hover:bg-red-950/40 focus:outline-none focus:ring-2 focus:ring-red-500"
                     >
-                        End
+                        {t('session.end')}
                     </button>
                 </div>
             </div>
@@ -272,7 +277,7 @@ export default function SessionPage(): React.JSX.Element {
                                 <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
                                 </svg>
-                                Pause
+                                {t('session.pause')}
                             </button>
                         ) : (
                             <button
@@ -284,7 +289,7 @@ export default function SessionPage(): React.JSX.Element {
                                 <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M8 5v14l11-7z" />
                                 </svg>
-                                Resume
+                                {t('session.resume')}
                             </button>
                         )}
                     </div>
@@ -294,7 +299,7 @@ export default function SessionPage(): React.JSX.Element {
                 <div className="px-6 py-4">
                     <div className="mb-3 flex items-center justify-between">
                         <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-evergreen-muted">
-                            Checklist
+                            {t('session.checklist')}
                         </h2>
                         {totalCount > 0 && (
                             <span className="font-mono text-xs text-evergreen-muted">
@@ -337,7 +342,7 @@ export default function SessionPage(): React.JSX.Element {
                                 type="text"
                                 value={newItemText}
                                 onChange={(e) => setNewItemText(e.target.value)}
-                                placeholder="Add checklist item…"
+                                placeholder={t('session.addItem')}
                                 className="flex-1 rounded-lg border border-evergreen-border bg-evergreen-card px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
                             />
                             <button
@@ -357,12 +362,12 @@ export default function SessionPage(): React.JSX.Element {
                 {/* Notes section */}
                 <div className="border-t border-evergreen-border px-6 py-4">
                     <h2 className="mb-3 font-sans text-xs font-semibold uppercase tracking-wider text-evergreen-muted">
-                        Notes
+                        {t('session.notes')}
                     </h2>
                     <textarea
                         value={note}
                         onChange={(e) => handleNoteChange(e.target.value)}
-                        placeholder="Add session notes… (auto-saved)"
+                        placeholder={t('session.notesPlaceholder')}
                         rows={6}
                         className="w-full resize-none rounded-lg border border-evergreen-border bg-evergreen-card px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
                     />
@@ -376,6 +381,20 @@ export default function SessionPage(): React.JSX.Element {
                         void handleEndSession(n)
                     }}
                     onCancel={() => setShowEndModal(false)}
+                />
+            )}
+
+            {/* New session modal */}
+            {showNewSessionModal && (
+                <NewSessionModal
+                    onConfirm={(repo, issue) => {
+                        setShowNewSessionModal(false)
+                        void startNewSession(repo, issue)
+                    }}
+                    onCancel={() => {
+                        setShowNewSessionModal(false)
+                        navigate(ROUTES.REPOS, { replace: true })
+                    }}
                 />
             )}
         </div>

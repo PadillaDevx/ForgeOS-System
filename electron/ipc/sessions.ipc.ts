@@ -8,6 +8,7 @@ import { ipcMain } from 'electron'
 import { IPC_CHANNELS } from '../../src/constants/ipc.constants'
 import type { IpcResponse } from '../../src/types/ipc.types'
 import type { SessionStatus } from '../../src/types/session.types'
+import { getCurrentLogin } from './session-token'
 import {
     createSession,
     updateSession,
@@ -75,20 +76,24 @@ export function registerSessionHandlers(): void {
         if (typeof input.issue_id !== 'number') {
             return { success: false, error: 'Invalid input: issue_id must be a number' }
         }
-        return safeHandle(() => createSession(input))
+        return safeHandle(() => createSession({ ...input, github_login: getCurrentLogin() ?? '' }))
     })
 
     ipcMain.handle(IPC_CHANNELS.SESSIONS_UPDATE, (_, id: string, input: UpdateSessionInput) =>
         safeHandle(() => updateSession(id, input))
     )
 
-    ipcMain.handle(IPC_CHANNELS.SESSIONS_GET_ALL, () => safeHandle(() => getAllSessions()))
+    ipcMain.handle(IPC_CHANNELS.SESSIONS_GET_ALL, () =>
+        safeHandle(() => getAllSessions(getCurrentLogin() ?? undefined))
+    )
 
     ipcMain.handle(IPC_CHANNELS.SESSIONS_GET_BY_REPO, (_, repoName: string) =>
         safeHandle(() => getSessionsByRepo(repoName))
     )
 
-    ipcMain.handle(IPC_CHANNELS.SESSIONS_GET_ACTIVE, () => safeHandle(() => getActiveSession()))
+    ipcMain.handle(IPC_CHANNELS.SESSIONS_GET_ACTIVE, () =>
+        safeHandle(() => getActiveSession(getCurrentLogin() ?? undefined))
+    )
 
     // ─── Checklist Items ────────────────────────────────────────────────────────
     ipcMain.handle(IPC_CHANNELS.CHECKLIST_GET, (_, sessionId: string) =>

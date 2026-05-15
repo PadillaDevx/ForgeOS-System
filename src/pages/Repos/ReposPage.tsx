@@ -8,6 +8,7 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGitHub } from '../../hooks/useGitHub'
 import { useAuthStore } from '../../store/auth.store'
+import { useTranslation } from '../../hooks/useTranslation'
 import type { GitHubRepo } from '../../types/github.types'
 
 /**
@@ -97,6 +98,7 @@ export default function ReposPage(): React.JSX.Element {
     const { user } = useAuthStore()
     const { repos, isLoadingRepos, reposError, isCached, loadRepos } = useGitHub()
     const [searchQuery, setSearchQuery] = useState('')
+    const { t } = useTranslation()
 
     useEffect(() => {
         void loadRepos()
@@ -118,7 +120,7 @@ export default function ReposPage(): React.JSX.Element {
             <div className="border-b border-evergreen-border px-6 py-4">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="font-sans text-base font-semibold text-evergreen-text">Repositories</h1>
+                        <h1 className="font-sans text-base font-semibold text-evergreen-text">{t('repos.title')}</h1>
                         {user && (
                             <p className="mt-0.5 font-sans text-xs text-evergreen-muted">@{user.login}</p>
                         )}
@@ -167,10 +169,10 @@ export default function ReposPage(): React.JSX.Element {
                     </svg>
                     <input
                         type="search"
-                        placeholder="Search repositories…"
+                        placeholder={t('repos.search')}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        aria-label="Search repositories"
+                        aria-label={t('repos.search')}
                         className="w-full rounded-lg border border-evergreen-border bg-evergreen-bg py-2 pl-9 pr-3 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
                     />
                 </div>
@@ -204,7 +206,7 @@ export default function ReposPage(): React.JSX.Element {
                     <div className="flex h-40 items-center justify-center">
                         <div className="flex flex-col items-center gap-3">
                             <div className="h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" />
-                            <p className="font-sans text-sm text-evergreen-muted">Loading repositories…</p>
+                            <p className="font-sans text-sm text-evergreen-muted">{t('repos.loading')}</p>
                         </div>
                     </div>
                 )}
@@ -218,7 +220,7 @@ export default function ReposPage(): React.JSX.Element {
                             }}
                             className="rounded-lg border border-evergreen-border px-4 py-2 font-sans text-sm text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none"
                         >
-                            Retry
+                            {t('common.retry')}
                         </button>
                     </div>
                 )}
@@ -233,7 +235,7 @@ export default function ReposPage(): React.JSX.Element {
                             </div>
                         ) : (
                             <p className="mt-8 text-center font-sans text-sm text-evergreen-muted">
-                                No repositories match your search.
+                                {t('repos.empty')}
                             </p>
                         )}
                     </>
@@ -241,7 +243,7 @@ export default function ReposPage(): React.JSX.Element {
 
                 {!isLoadingRepos && !reposError && repos.length === 0 && (
                     <p className="mt-8 text-center font-sans text-sm text-evergreen-muted">
-                        No repositories found.
+                        {t('repos.empty')}
                     </p>
                 )}
             </div>

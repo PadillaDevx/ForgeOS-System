@@ -16,6 +16,7 @@ export interface WorkSession {
     duration_ms: number | null
     status: SessionStatus
     result_note: string | null
+    github_login: string
 }
 
 export interface ChecklistItem {

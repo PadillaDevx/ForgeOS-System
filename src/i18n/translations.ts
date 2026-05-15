@@ -1,0 +1,336 @@
+/**
+ * @file translations.ts
+ * @description Application translations for Spanish (default) and English.
+ */
+
+export type Language = 'es' | 'en'
+
+export type TranslationKey =
+    // Auth
+    | 'auth.title'
+    | 'auth.subtitle'
+    | 'auth.connect'
+    | 'auth.connecting'
+    | 'auth.waitingCode'
+    | 'auth.openGitHub'
+    | 'auth.copyCode'
+    | 'auth.copied'
+    | 'auth.cancel'
+    | 'auth.error'
+    | 'auth.retry'
+    | 'auth.howToConnect'
+    | 'auth.timeout'
+    | 'auth.helpTitle'
+    | 'auth.helpClose'
+    | 'auth.helpStep1'
+    | 'auth.helpStep2'
+    | 'auth.helpStep3'
+    | 'auth.helpStep4'
+    | 'auth.savedAccounts'
+    | 'auth.switchProfile'
+    | 'auth.deleteProfile'
+    | 'auth.addAccount'
+    | 'auth.description'
+    | 'auth.enterCode'
+    | 'auth.waiting'
+    // Nav
+    | 'nav.repos'
+    | 'nav.session'
+    | 'nav.history'
+    | 'nav.metrics'
+    | 'nav.logout'
+    | 'nav.projects'
+    // Repos
+    | 'repos.title'
+    | 'repos.search'
+    | 'repos.empty'
+    | 'repos.loading'
+    | 'repos.error'
+    // Issues
+    | 'issues.title'
+    | 'issues.back'
+    | 'issues.empty'
+    | 'issues.loading'
+    | 'issues.start'
+    | 'issues.open'
+    | 'issues.closed'
+    // Session
+    | 'session.title'
+    | 'session.pause'
+    | 'session.resume'
+    | 'session.end'
+    | 'session.checklist'
+    | 'session.addItem'
+    | 'session.notes'
+    | 'session.notesPlaceholder'
+    | 'session.endModal.title'
+    | 'session.endModal.resultLabel'
+    | 'session.endModal.resultPlaceholder'
+    | 'session.endModal.confirm'
+    | 'session.endModal.cancel'
+    | 'session.noActive'
+    | 'session.goToRepos'
+    // History
+    | 'history.title'
+    | 'history.empty'
+    | 'history.allRepos'
+    | 'history.sessions'
+    | 'history.session'
+    | 'history.paused'
+    | 'history.loading'
+    | 'history.error'
+    // Metrics
+    | 'metrics.title'
+    | 'metrics.subtitle'
+    | 'metrics.totalTime'
+    | 'metrics.today'
+    | 'metrics.activeRepos'
+    | 'metrics.checklistRate'
+    | 'metrics.weeklyActivity'
+    | 'metrics.timeByRepo'
+    | 'metrics.repositories'
+    | 'metrics.loading'
+    | 'metrics.noData'
+    // Common
+    | 'common.loading'
+    | 'common.error'
+    | 'common.retry'
+    | 'common.noData'
+    | 'common.total'
+    // Projects
+    | 'projects.title'
+    | 'projects.newProject'
+    | 'projects.empty'
+    | 'projects.emptyHint'
+    | 'projects.create'
+    | 'projects.name'
+    | 'projects.namePlaceholder'
+    | 'projects.description'
+    | 'projects.descriptionPlaceholder'
+    | 'projects.typeGithub'
+    | 'projects.typeLocal'
+    | 'projects.selectRepo'
+    | 'projects.searchRepo'
+    | 'projects.delete'
+    | 'projects.created'
+
+export const translations: Record<Language, Record<TranslationKey, string>> = {
+    es: {
+        // Auth
+        'auth.title': 'Bienvenido a DevTrack',
+        'auth.subtitle': 'Conecta tu cuenta de GitHub para comenzar',
+        'auth.connect': 'Conectar con GitHub',
+        'auth.connecting': 'Conectando…',
+        'auth.waitingCode': 'Ingresa el código en GitHub',
+        'auth.openGitHub': 'Abrir github.com/login/device',
+        'auth.copyCode': 'Copiar código',
+        'auth.copied': '¡Copiado!',
+        'auth.cancel': 'Cancelar',
+        'auth.error': 'Error de autenticación',
+        'auth.retry': 'Reintentar',
+        'auth.howToConnect': '¿Cómo conectar mi GitHub?',
+        'auth.timeout': 'El código expiró. Por favor, intenta de nuevo.',
+        'auth.helpTitle': 'Cómo conectar tu GitHub',
+        'auth.helpClose': 'Entendido',
+        'auth.helpStep1': 'Haz clic en "Conectar con GitHub"',
+        'auth.helpStep2': 'Se generará un código único (ej: ABCD-1234)',
+        'auth.helpStep3': 'Copia el código y ábrelo en github.com/login/device',
+        'auth.helpStep4': 'Autoriza DevTrack y serás autenticado automáticamente',
+        'auth.savedAccounts': 'Cuentas guardadas',
+        'auth.switchProfile': 'Entrar',
+        'auth.deleteProfile': 'Eliminar cuenta',
+        'auth.addAccount': '+ Agregar otra cuenta',
+        'auth.description': 'Conecta tu cuenta de GitHub para rastrear tu actividad de desarrollo.',
+        'auth.enterCode': 'Ingresa el código en',
+        'auth.waiting': 'Esperando autorización…',
+        // Nav
+        'nav.repos': 'Repositorios',
+        'nav.session': 'Sesión activa',
+        'nav.history': 'Historial',
+        'nav.metrics': 'Métricas',
+        'nav.logout': 'Cerrar sesión',
+        'nav.projects': 'Proyectos',
+        // Repos
+        'repos.title': 'Repositorios',
+        'repos.search': 'Buscar repositorios…',
+        'repos.empty': 'No se encontraron repositorios',
+        'repos.loading': 'Cargando repositorios…',
+        'repos.error': 'Error al cargar repositorios',
+        // Issues
+        'issues.title': 'Issues',
+        'issues.back': 'Volver',
+        'issues.empty': 'No hay issues abiertos',
+        'issues.loading': 'Cargando issues…',
+        'issues.start': 'Iniciar',
+        'issues.open': 'Abierto',
+        'issues.closed': 'Cerrado',
+        // Session
+        'session.title': 'Sesión activa',
+        'session.pause': 'Pausar',
+        'session.resume': 'Reanudar',
+        'session.end': 'Finalizar sesión',
+        'session.checklist': 'Lista de tareas',
+        'session.addItem': 'Agregar tarea…',
+        'session.notes': 'Notas',
+        'session.notesPlaceholder': 'Escribe tus notas aquí…',
+        'session.endModal.title': '¿Finalizar sesión?',
+        'session.endModal.resultLabel': 'Resultado (opcional)',
+        'session.endModal.resultPlaceholder': '¿Qué lograste en esta sesión?',
+        'session.endModal.confirm': 'Finalizar',
+        'session.endModal.cancel': 'Cancelar',
+        'session.noActive': 'No hay sesión activa',
+        'session.goToRepos': 'Ir a repositorios',
+        // History
+        'history.title': 'Historial',
+        'history.empty': 'No hay sesiones aún — ¡empieza a trabajar!',
+        'history.allRepos': 'Todos los repositorios',
+        'history.sessions': 'sesiones',
+        'history.session': 'sesión',
+        'history.paused': 'Pausada',
+        'history.loading': 'Cargando historial…',
+        'history.error': 'Error al cargar el historial',
+        // Metrics
+        'metrics.title': 'Métricas',
+        'metrics.subtitle': 'Tu actividad de desarrollo',
+        'metrics.totalTime': 'Tiempo total',
+        'metrics.today': 'Hoy',
+        'metrics.activeRepos': 'Repos activos',
+        'metrics.checklistRate': 'Tareas completadas',
+        'metrics.weeklyActivity': 'Actividad semanal',
+        'metrics.timeByRepo': 'Tiempo por repositorio',
+        'metrics.repositories': 'Repositorios',
+        'metrics.loading': 'Cargando métricas…',
+        'metrics.noData': 'Sin datos disponibles',
+        // Common
+        'common.loading': 'Cargando…',
+        'common.error': 'Ocurrió un error',
+        'common.retry': 'Reintentar',
+        'common.noData': 'Sin datos',
+        'common.total': 'total',
+        // Projects
+        'projects.title': 'Proyectos',
+        'projects.newProject': 'Nuevo proyecto',
+        'projects.empty': 'No tienes proyectos aún',
+        'projects.emptyHint': 'Crea tu primer proyecto',
+        'projects.create': 'Crear proyecto',
+        'projects.name': 'Nombre',
+        'projects.namePlaceholder': 'Mi proyecto',
+        'projects.description': 'Descripción',
+        'projects.descriptionPlaceholder': 'Descripción opcional...',
+        'projects.typeGithub': 'GitHub',
+        'projects.typeLocal': 'Local',
+        'projects.selectRepo': 'Seleccionar repositorio',
+        'projects.searchRepo': 'Buscar repositorio...',
+        'projects.delete': 'Eliminar',
+        'projects.created': 'Creado',
+    },
+    en: {
+        // Auth
+        'auth.title': 'Welcome to DevTrack',
+        'auth.subtitle': 'Connect your GitHub account to get started',
+        'auth.connect': 'Connect with GitHub',
+        'auth.connecting': 'Connecting…',
+        'auth.waitingCode': 'Enter the code on GitHub',
+        'auth.openGitHub': 'Open github.com/login/device',
+        'auth.copyCode': 'Copy code',
+        'auth.copied': 'Copied!',
+        'auth.cancel': 'Cancel',
+        'auth.error': 'Authentication error',
+        'auth.retry': 'Retry',
+        'auth.howToConnect': 'How to connect my GitHub?',
+        'auth.timeout': 'The code expired. Please try again.',
+        'auth.helpTitle': 'How to connect your GitHub',
+        'auth.helpClose': 'Got it',
+        'auth.helpStep1': 'Click "Connect with GitHub"',
+        'auth.helpStep2': 'A unique code will be generated (e.g. ABCD-1234)',
+        'auth.helpStep3': 'Copy the code and open github.com/login/device',
+        'auth.helpStep4': 'Authorize DevTrack and you will be authenticated automatically',
+        'auth.savedAccounts': 'Saved accounts',
+        'auth.switchProfile': 'Sign in',
+        'auth.deleteProfile': 'Remove account',
+        'auth.addAccount': '+ Add another account',
+        'auth.description': 'Connect your GitHub account to track your development activity.',
+        'auth.enterCode': 'Enter the code at',
+        'auth.waiting': 'Waiting for authorization…',
+        // Nav
+        'nav.repos': 'Repositories',
+        'nav.session': 'Active Session',
+        'nav.history': 'History',
+        'nav.metrics': 'Metrics',
+        'nav.logout': 'Log out',
+        'nav.projects': 'Projects',
+        // Repos
+        'repos.title': 'Repositories',
+        'repos.search': 'Search repositories…',
+        'repos.empty': 'No repositories found',
+        'repos.loading': 'Loading repositories…',
+        'repos.error': 'Error loading repositories',
+        // Issues
+        'issues.title': 'Issues',
+        'issues.back': 'Back',
+        'issues.empty': 'No open issues',
+        'issues.loading': 'Loading issues…',
+        'issues.start': 'Start',
+        'issues.open': 'Open',
+        'issues.closed': 'Closed',
+        // Session
+        'session.title': 'Active Session',
+        'session.pause': 'Pause',
+        'session.resume': 'Resume',
+        'session.end': 'End session',
+        'session.checklist': 'Task checklist',
+        'session.addItem': 'Add task…',
+        'session.notes': 'Notes',
+        'session.notesPlaceholder': 'Write your notes here…',
+        'session.endModal.title': 'End session?',
+        'session.endModal.resultLabel': 'Result (optional)',
+        'session.endModal.resultPlaceholder': 'What did you accomplish in this session?',
+        'session.endModal.confirm': 'End session',
+        'session.endModal.cancel': 'Cancel',
+        'session.noActive': 'No active session',
+        'session.goToRepos': 'Go to repositories',
+        // History
+        'history.title': 'History',
+        'history.empty': 'No sessions yet — start working!',
+        'history.allRepos': 'All repositories',
+        'history.sessions': 'sessions',
+        'history.session': 'session',
+        'history.paused': 'Paused',
+        'history.loading': 'Loading history…',
+        'history.error': 'Error loading history',
+        // Metrics
+        'metrics.title': 'Metrics',
+        'metrics.subtitle': 'Your development activity',
+        'metrics.totalTime': 'Total time',
+        'metrics.today': 'Today',
+        'metrics.activeRepos': 'Active repos',
+        'metrics.checklistRate': 'Checklist rate',
+        'metrics.weeklyActivity': 'Weekly Activity',
+        'metrics.timeByRepo': 'Time by Repository',
+        'metrics.repositories': 'Repositories',
+        'metrics.loading': 'Loading metrics…',
+        'metrics.noData': 'No data available',
+        // Common
+        'common.loading': 'Loading…',
+        'common.error': 'An error occurred',
+        'common.retry': 'Retry',
+        'common.noData': 'No data',
+        'common.total': 'total',
+        // Projects
+        'projects.title': 'Projects',
+        'projects.newProject': 'New project',
+        'projects.empty': 'No projects yet',
+        'projects.emptyHint': 'Create your first project',
+        'projects.create': 'Create project',
+        'projects.name': 'Name',
+        'projects.namePlaceholder': 'My project',
+        'projects.description': 'Description',
+        'projects.descriptionPlaceholder': 'Optional description...',
+        'projects.typeGithub': 'GitHub',
+        'projects.typeLocal': 'Local',
+        'projects.selectRepo': 'Select repository',
+        'projects.searchRepo': 'Search repository...',
+        'projects.delete': 'Delete',
+        'projects.created': 'Created',
+    },
+}

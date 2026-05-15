@@ -32,15 +32,22 @@ const IPC_CHANNELS = {
   GITHUB_GET_ISSUES: "github:get-issues",
   GITHUB_GET_USER: "github:get-user",
   // Metrics
-  METRICS_GET_ALL: "metrics:get-all"
+  METRICS_GET_ALL: "metrics:get-all",
+  // Multi-user profile management
+  AUTH_LIST_PROFILES: "auth:list-profiles",
+  AUTH_SWITCH_PROFILE: "auth:switch-profile",
+  AUTH_DELETE_PROFILE: "auth:delete-profile"
 };
 const api = {
   // Authentication
   startDeviceFlow: () => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_START_DEVICE_FLOW),
   pollDeviceFlow: (deviceCode) => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_POLL_DEVICE_FLOW, deviceCode),
-  saveToken: (token) => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_SAVE_TOKEN, token),
+  saveToken: (token, login) => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_SAVE_TOKEN, token, login),
   loadToken: () => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_LOAD_TOKEN),
   logout: () => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_LOGOUT),
+  listProfiles: () => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_LIST_PROFILES),
+  switchProfile: (login) => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_SWITCH_PROFILE, login),
+  deleteProfile: (login) => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_DELETE_PROFILE, login),
   // Work Sessions
   createSession: (data) => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_CREATE, data),
   updateSession: (id, data) => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_UPDATE, id, data),
