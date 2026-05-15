@@ -13,6 +13,7 @@ import { registerAuthHandlers } from './ipc/auth.ipc'
 import { registerSessionHandlers } from './ipc/sessions.ipc'
 import { registerGithubHandlers } from './ipc/github.ipc'
 import { registerProjectsHandlers } from './ipc/projects.ipc'
+import { registerShellHandlers } from './ipc/shell.ipc'
 
 // Determine renderer URL based on environment
 const IS_DEV = process.env['NODE_ENV'] === 'development' || !app.isPackaged
@@ -88,6 +89,7 @@ app.whenReady().then(() => {
     registerSessionHandlers()
     registerGithubHandlers()
     registerProjectsHandlers()
+    registerShellHandlers()
 
     createWindow()
 

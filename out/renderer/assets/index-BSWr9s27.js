@@ -7725,6 +7725,13 @@ function useOutlet(context) {
   }
   return outlet;
 }
+function useParams() {
+  let {
+    matches
+  } = reactExports.useContext(RouteContext);
+  let routeMatch = matches[matches.length - 1];
+  return routeMatch ? routeMatch.params : {};
+}
 function useResolvedPath(to, _temp2) {
   let {
     relative
@@ -8544,7 +8551,9 @@ const ROUTES = {
   SESSION: "/session",
   HISTORY: "/history",
   METRICS: "/metrics",
-  PROJECTS: "/projects"
+  PROJECTS: "/projects",
+  PROJECT_DETAIL: "/projects/:id",
+  PROJECT_DETAIL_TAB: "/projects/:id/:tab"
 };
 function getApi() {
   if (!window.electronAPI) {
@@ -8621,11 +8630,23 @@ async function getAllMetrics() {
 function listProjects() {
   return getApi().listProjects();
 }
+function getProjectById(id) {
+  return getApi().getProjectById(id);
+}
 function createProject(input) {
   return getApi().createProject(input);
 }
+function updateProject(id, patch) {
+  return getApi().updateProject(id, patch);
+}
+function archiveProject(id) {
+  return getApi().archiveProject(id);
+}
 function deleteProject(id) {
   return getApi().deleteProject(id);
+}
+async function openExternal(url) {
+  await getApi().openExternal(url);
 }
 function createJSONStorage(getStorage, options) {
   let storage;
@@ -8959,7 +8980,43 @@ const translations = {
     "projects.status.completed": "Completado",
     "projects.status.archived": "Archivado",
     "projects.filter.all": "Todos",
-    "projects.validationProgress": "Progreso"
+    "projects.validationProgress": "Progreso",
+    "projects.tagsHelp": "Separa las etiquetas con comas",
+    "projects.optional": "(opcional)",
+    "projects.deleteConfirm.title": "¿Eliminar proyecto?",
+    "projects.deleteConfirm.message": "Esta acción no se puede deshacer.",
+    "projects.deleteConfirm.confirm": "Eliminar",
+    "projects.errorLoad": "Error al cargar los proyectos",
+    "projects.errorCreate": "Error al crear el proyecto",
+    "projects.errorDelete": "Error al eliminar el proyecto",
+    "projects.errorUpdate": "Error al guardar los cambios",
+    "projects.tabs.general": "General",
+    "projects.tabs.github": "GitHub",
+    "projects.tabs.issues": "Issues",
+    "projects.tabs.sessions": "Sesiones",
+    "projects.tabs.validation": "Validación",
+    "projects.notFound": "Proyecto no encontrado",
+    "projects.notFoundHint": "El proyecto que buscas no existe o fue eliminado.",
+    "projects.backToProjects": "Volver a proyectos",
+    "projects.back": "Volver",
+    "projects.createdAt": "Creado",
+    "projects.updatedAt": "Actualizado",
+    "projects.archiveSection": "Zona peligrosa",
+    "projects.archiveConfirm": "¿Archivar este proyecto?",
+    "projects.archiveCancel": "Cancelar",
+    "projects.archiveDo": "Archivar proyecto",
+    "projects.noRepo": "Sin repositorio vinculado",
+    "projects.noRepoHint": "Vincula un repositorio de GitHub para ver información en tiempo real.",
+    "projects.goToGeneral": "Ir a General",
+    "projects.openInGitHub": "Abrir en GitHub",
+    "projects.stars": "Estrellas",
+    "projects.openIssues": "Issues abiertos",
+    "projects.lastUpdated": "Última actualización",
+    "projects.noSessions": "Sin sesiones de trabajo",
+    "projects.noSessionsHint": "Las sesiones de trabajo vinculadas a este proyecto aparecerán aquí.",
+    "projects.totalTime": "Tiempo total",
+    "projects.comingSoon": "Próximamente",
+    "projects.comingSoonHint": "La pestaña de Validación estará disponible en la Feature 5."
   },
   en: {
     // Auth
@@ -9085,7 +9142,43 @@ const translations = {
     "projects.status.completed": "Completed",
     "projects.status.archived": "Archived",
     "projects.filter.all": "All",
-    "projects.validationProgress": "Progress"
+    "projects.validationProgress": "Progress",
+    "projects.tagsHelp": "Separate tags with commas",
+    "projects.optional": "(optional)",
+    "projects.deleteConfirm.title": "Delete project?",
+    "projects.deleteConfirm.message": "This action cannot be undone.",
+    "projects.deleteConfirm.confirm": "Delete",
+    "projects.errorLoad": "Failed to load projects",
+    "projects.errorCreate": "Failed to create project",
+    "projects.errorDelete": "Failed to delete project",
+    "projects.errorUpdate": "Failed to save changes",
+    "projects.tabs.general": "General",
+    "projects.tabs.github": "GitHub",
+    "projects.tabs.issues": "Issues",
+    "projects.tabs.sessions": "Sessions",
+    "projects.tabs.validation": "Validation",
+    "projects.notFound": "Project not found",
+    "projects.notFoundHint": "The project you are looking for does not exist or was deleted.",
+    "projects.backToProjects": "Back to projects",
+    "projects.back": "Back",
+    "projects.createdAt": "Created",
+    "projects.updatedAt": "Updated",
+    "projects.archiveSection": "Danger zone",
+    "projects.archiveConfirm": "Archive this project?",
+    "projects.archiveCancel": "Cancel",
+    "projects.archiveDo": "Archive project",
+    "projects.noRepo": "No repository linked",
+    "projects.noRepoHint": "Link a GitHub repository to see real-time information.",
+    "projects.goToGeneral": "Go to General",
+    "projects.openInGitHub": "Open in GitHub",
+    "projects.stars": "Stars",
+    "projects.openIssues": "Open issues",
+    "projects.lastUpdated": "Last updated",
+    "projects.noSessions": "No work sessions",
+    "projects.noSessionsHint": "Work sessions linked to this project will appear here.",
+    "projects.totalTime": "Total time",
+    "projects.comingSoon": "Coming soon",
+    "projects.comingSoonHint": "The Validation tab will be available in Feature 5."
   }
 };
 function useTranslation() {
@@ -9950,7 +10043,7 @@ function ReposPage() {
     ] })
   ] });
 }
-function LabelBadge({ label }) {
+function LabelBadge$1({ label }) {
   const isValidHex = /^[0-9a-fA-F]{6}$/.test(label.color);
   const safeColor = isValidHex ? label.color : "888888";
   const bgColor = `#${safeColor}`;
@@ -9968,7 +10061,7 @@ function LabelBadge({ label }) {
     }
   );
 }
-function IssueRow({
+function IssueRow$1({
   issue,
   onStartSession
 }) {
@@ -10002,7 +10095,7 @@ function IssueRow({
           }
         )
       ] }),
-      issue.labels.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 flex flex-wrap gap-1", children: issue.labels.map((label) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelBadge, { label }, label.id)) })
+      issue.labels.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 flex flex-wrap gap-1", children: issue.labels.map((label) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelBadge$1, { label }, label.id)) })
     ] })
   ] });
 }
@@ -10099,7 +10192,7 @@ function IssuesPage() {
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-evergreen-muted", children: t("issues.empty") })
       ] }),
-      !isLoadingIssues && !issuesError && issues.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-2", children: issues.map((issue) => /* @__PURE__ */ jsxRuntimeExports.jsx(IssueRow, { issue, onStartSession: handleStartSession }, issue.id)) })
+      !isLoadingIssues && !issuesError && issues.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-2", children: issues.map((issue) => /* @__PURE__ */ jsxRuntimeExports.jsx(IssueRow$1, { issue, onStartSession: handleStartSession }, issue.id)) })
     ] })
   ] });
 }
@@ -10923,7 +11016,7 @@ function formatDuration(ms) {
   if (minutes === 0) return `${hours}h`;
   return `${hours}h ${minutes}m`;
 }
-function formatDate(isoDate) {
+function formatDate$1(isoDate) {
   return new Date(isoDate).toLocaleDateString(void 0, {
     month: "short",
     day: "numeric",
@@ -10964,7 +11057,7 @@ function SessionCard({ session, onClick }) {
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "shrink-0 text-right", children: [
             session.duration_ms != null && session.duration_ms > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-medium text-evergreen-accent-bright", children: formatDuration(session.duration_ms) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm text-evergreen-muted", children: "—" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 font-sans text-xs text-evergreen-muted", children: formatDate(session.started_at) })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 font-sans text-xs text-evergreen-muted", children: formatDate$1(session.started_at) })
           ] })
         ] }),
         session.result_note && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 line-clamp-2 font-sans text-xs text-evergreen-muted", children: session.result_note })
@@ -10985,7 +11078,7 @@ function groupSessionsByDate(sessions) {
   }
   return groups;
 }
-function formatTotalTime(ms) {
+function formatTotalTime$1(ms) {
   const totalMinutes = Math.floor(ms / 6e4);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
@@ -11051,7 +11144,7 @@ function HistoryPage() {
           filteredSessions.length,
           " ",
           filteredSessions.length === 1 ? t("history.session") : t("history.sessions"),
-          totalTime > 0 && ` · ${formatTotalTime(totalTime)}`
+          totalTime > 0 && ` · ${formatTotalTime$1(totalTime)}`
         ] })
       ] }),
       repoOptions.length > 2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -36119,6 +36212,48 @@ function EmptyState({ icon, title, subtitle, action }) {
     action
   ] });
 }
+const _iconRegistry = LucideIcons;
+function resolveProjectIcon(name) {
+  return _iconRegistry[name] ?? _iconRegistry["Code"];
+}
+const PROJECT_COLORS = [
+  { name: "Indigo", hex: "#6366f1" },
+  { name: "Purple", hex: "#8b5cf6" },
+  { name: "Blue", hex: "#3b82f6" },
+  { name: "Cyan", hex: "#06b6d4" },
+  { name: "Teal", hex: "#14b8a6" },
+  { name: "Green", hex: "#22c55e" },
+  { name: "Lime", hex: "#84cc16" },
+  { name: "Yellow", hex: "#eab308" },
+  { name: "Orange", hex: "#f97316" },
+  { name: "Red", hex: "#ef4444" },
+  { name: "Pink", hex: "#ec4899" },
+  { name: "Zinc", hex: "#71717a" }
+];
+const DEFAULT_PROJECT_COLOR = PROJECT_COLORS[0].hex;
+const PROJECT_ICONS = [
+  "Code",
+  "Server",
+  "Globe",
+  "Database",
+  "Cpu",
+  "Package",
+  "Layers",
+  "Rocket",
+  "Shield",
+  "Zap",
+  "GitBranch",
+  "Monitor",
+  "Terminal",
+  "Cloud",
+  "Lock",
+  "Wrench",
+  "Box",
+  "Braces",
+  "Workflow",
+  "Puzzle"
+];
+const DEFAULT_PROJECT_ICON = PROJECT_ICONS[0];
 const variantClasses$1 = {
   green: "bg-evergreen-accent/30 text-evergreen-accent-bright",
   yellow: "bg-yellow-900/40 text-yellow-300",
@@ -36142,8 +36277,7 @@ function Badge({
     }
   );
 }
-const Icons$1 = LucideIcons;
-const STATUS_BADGE_VARIANT = {
+const STATUS_BADGE_VARIANT$1 = {
   active: "green",
   paused: "yellow",
   completed: "gray",
@@ -36151,12 +36285,12 @@ const STATUS_BADGE_VARIANT = {
 };
 function ProjectCard({ project, onClick }) {
   const { t } = useTranslation();
-  const Icon2 = Icons$1[project.icon] ?? Icons$1["Code"];
+  const Icon2 = resolveProjectIcon(project.icon);
   const { total, ok } = project.validationProgress;
   const progressPct = total > 0 ? Math.round(ok / total * 100) : 0;
   const visibleTags = project.tags.slice(0, 3);
   const extraTags = project.tags.length - visibleTags.length;
-  const statusVariant = STATUS_BADGE_VARIANT[project.status] ?? "gray";
+  const statusVariant = STATUS_BADGE_VARIANT$1[project.status] ?? "gray";
   const statusLabel = t(`projects.status.${project.status}`);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "button",
@@ -36314,44 +36448,6 @@ function Button({
     }
   );
 }
-const PROJECT_COLORS = [
-  { name: "Indigo", hex: "#6366f1" },
-  { name: "Purple", hex: "#8b5cf6" },
-  { name: "Blue", hex: "#3b82f6" },
-  { name: "Cyan", hex: "#06b6d4" },
-  { name: "Teal", hex: "#14b8a6" },
-  { name: "Green", hex: "#22c55e" },
-  { name: "Lime", hex: "#84cc16" },
-  { name: "Yellow", hex: "#eab308" },
-  { name: "Orange", hex: "#f97316" },
-  { name: "Red", hex: "#ef4444" },
-  { name: "Pink", hex: "#ec4899" },
-  { name: "Zinc", hex: "#71717a" }
-];
-const DEFAULT_PROJECT_COLOR = PROJECT_COLORS[0].hex;
-const PROJECT_ICONS = [
-  "Code",
-  "Server",
-  "Globe",
-  "Database",
-  "Cpu",
-  "Package",
-  "Layers",
-  "Rocket",
-  "Shield",
-  "Zap",
-  "GitBranch",
-  "Monitor",
-  "Terminal",
-  "Cloud",
-  "Lock",
-  "Wrench",
-  "Box",
-  "Braces",
-  "Workflow",
-  "Puzzle"
-];
-const DEFAULT_PROJECT_ICON = PROJECT_ICONS[0];
 function ColorPalette({ value, onChange }) {
   const handleKeyDown = (e, index2) => {
     const total = PROJECT_COLORS.length;
@@ -36412,7 +36508,6 @@ function ColorPalette({ value, onChange }) {
     }
   );
 }
-const Icons = LucideIcons;
 function IconPicker({ value, onChange }) {
   return /* @__PURE__ */ jsxRuntimeExports.jsx(
     "div",
@@ -36421,9 +36516,8 @@ function IconPicker({ value, onChange }) {
       role: "listbox",
       "aria-label": "Project icon",
       children: PROJECT_ICONS.map((iconName) => {
-        const Icon2 = Icons[iconName];
+        const Icon2 = resolveProjectIcon(iconName);
         const isSelected = value === iconName;
-        if (!Icon2) return null;
         return /* @__PURE__ */ jsxRuntimeExports.jsx(
           "button",
           {
@@ -36480,6 +36574,9 @@ function CreateProjectModal({ onConfirm, onCancel, creating }) {
       "aria-modal": "true",
       "aria-labelledby": "create-project-title",
       onClick: handleBackdropClick,
+      onKeyDown: (e) => {
+        if (e.key === "Escape") onCancel();
+      },
       children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-md rounded-xl border border-white/[0.08] bg-zinc-900 shadow-2xl shadow-black/60", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-b border-white/[0.07] px-5 py-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
           "h2",
@@ -36556,13 +36653,13 @@ function CreateProjectModal({ onConfirm, onCancel, creating }) {
                 className: "w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
               }
             ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-sans text-[10px] text-evergreen-muted", children: "Separate tags with commas" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-sans text-[10px] text-evergreen-muted", children: t("projects.tagsHelp") })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "mb-1.5 block font-sans text-xs font-medium text-evergreen-muted", children: [
               t("projects.repo"),
               " ",
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-evergreen-muted", children: "(optional)" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-normal text-evergreen-muted", children: t("projects.optional") })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "input",
@@ -36607,18 +36704,26 @@ function CreateProjectModal({ onConfirm, onCancel, creating }) {
 }
 function ProjectsPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [projects, setProjects] = reactExports.useState([]);
   const [loading, setLoading] = reactExports.useState(true);
   const [showCreateModal, setShowCreateModal] = reactExports.useState(false);
   const [creating, setCreating] = reactExports.useState(false);
   const [activeFilter, setActiveFilter] = reactExports.useState("all");
+  const [error, setError] = reactExports.useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = reactExports.useState(null);
   const loadProjects = async () => {
     setLoading(true);
+    setError(null);
     try {
       const result = await listProjects();
       if (result.success && result.data) {
         setProjects(result.data);
+      } else {
+        setError(t("projects.errorLoad"));
       }
+    } catch {
+      setError(t("projects.errorLoad"));
     } finally {
       setLoading(false);
     }
@@ -36628,22 +36733,38 @@ function ProjectsPage() {
   }, []);
   const handleCreate = async (input) => {
     setCreating(true);
+    setError(null);
     try {
       const result = await createProject(input);
       if (result.success) {
         setShowCreateModal(false);
         void loadProjects();
+      } else {
+        setError(t("projects.errorCreate"));
       }
+    } catch {
+      setError(t("projects.errorCreate"));
     } finally {
       setCreating(false);
     }
   };
-  const handleDelete = async (id) => {
-    const confirmed = window.confirm("Delete this project? This action cannot be undone.");
-    if (!confirmed) return;
-    const result = await deleteProject(id);
-    if (result.success) {
-      setProjects((prev) => prev.filter((p) => p.id !== id));
+  const handleDelete = (id) => {
+    setConfirmDeleteId(id);
+  };
+  const handleDeleteConfirm = async () => {
+    if (!confirmDeleteId) return;
+    setError(null);
+    try {
+      const result = await deleteProject(confirmDeleteId);
+      if (result.success) {
+        setProjects((prev) => prev.filter((p) => p.id !== confirmDeleteId));
+      } else {
+        setError(t("projects.errorDelete"));
+      }
+    } catch {
+      setError(t("projects.errorDelete"));
+    } finally {
+      setConfirmDeleteId(null);
     }
   };
   const filteredProjects = activeFilter === "all" ? projects : projects.filter((p) => p.status === activeFilter);
@@ -36702,6 +36823,19 @@ function ProjectsPage() {
         );
       }) })
     ] }),
+    error && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { role: "alert", className: "mx-6 mt-3 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-sans text-xs text-red-400", children: error }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => setError(null),
+          className: "ml-auto text-red-400 hover:text-red-300 focus:outline-none",
+          "aria-label": "Dismiss",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { viewBox: "0 0 24 24", className: "h-3.5 w-3.5", fill: "none", stroke: "currentColor", strokeWidth: 2, "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M18 6 6 18M6 6l12 12", strokeLinecap: "round" }) })
+        }
+      )
+    ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 overflow-auto px-6 py-5", children: loading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-full items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Spinner, { size: "md" }) }) : filteredProjects.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
       EmptyState,
       {
@@ -36728,6 +36862,7 @@ function ProjectsPage() {
         {
           project,
           onClick: () => {
+            navigate(ROUTES.PROJECT_DETAIL.replace(":id", project.id));
           }
         }
       ),
@@ -36739,9 +36874,9 @@ function ProjectsPage() {
           title: t("projects.delete"),
           onClick: (e) => {
             e.stopPropagation();
-            void handleDelete(project.id);
+            handleDelete(project.id);
           },
-          className: "absolute right-2 top-2 hidden rounded p-1 text-evergreen-muted opacity-0 transition-opacity hover:text-red-400 group-hover/card:flex group-hover/card:opacity-100 focus:outline-none",
+          className: "absolute right-2 top-2 flex rounded p-1 text-evergreen-muted opacity-0 transition-opacity hover:text-red-400 group-hover/card:opacity-100 focus:opacity-100 focus:outline-none",
           children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "svg",
             {
@@ -36771,6 +36906,775 @@ function ProjectsPage() {
         onConfirm: (input) => void handleCreate(input),
         onCancel: () => setShowCreateModal(false),
         creating
+      }
+    ),
+    confirmDeleteId && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "confirm-delete-title",
+        onKeyDown: (e) => {
+          if (e.key === "Escape") setConfirmDeleteId(null);
+        },
+        children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-sm rounded-xl border border-white/[0.08] bg-zinc-900 p-5 shadow-2xl shadow-black/60", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { id: "confirm-delete-title", className: "font-sans text-sm font-semibold text-evergreen-text", children: t("projects.deleteConfirm.title") }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 font-sans text-xs text-evergreen-muted", children: t("projects.deleteConfirm.message") }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-4 flex gap-3", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "secondary", size: "sm", className: "flex-1", onClick: () => setConfirmDeleteId(null), children: t("projects.cancel") }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "danger", size: "sm", className: "flex-1", onClick: () => void handleDeleteConfirm(), children: t("projects.deleteConfirm.confirm") })
+          ] })
+        ] })
+      }
+    )
+  ] });
+}
+const STATUS_OPTIONS = ["active", "paused", "completed", "archived"];
+const STATUS_BADGE_VARIANT = {
+  active: "green",
+  paused: "yellow",
+  completed: "gray",
+  archived: "red"
+};
+function formatDate(iso) {
+  return new Date(iso).toLocaleDateString(void 0, {
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+}
+function GeneralTab({ project, onProjectUpdate }) {
+  const { t } = useTranslation();
+  const Icon2 = resolveProjectIcon(project.icon);
+  const [isEditing, setIsEditing] = reactExports.useState(false);
+  const [name, setName] = reactExports.useState(project.name);
+  const [description, setDescription] = reactExports.useState(project.description);
+  const [color, setColor] = reactExports.useState(project.color);
+  const [icon, setIcon] = reactExports.useState(project.icon);
+  const [status, setStatus] = reactExports.useState(project.status);
+  const [tagsInput, setTagsInput] = reactExports.useState(project.tags.join(", "));
+  const [repoName, setRepoName] = reactExports.useState(project.repoName ?? "");
+  const [saving, setSaving] = reactExports.useState(false);
+  const [saveError, setSaveError] = reactExports.useState(null);
+  const [showArchiveConfirm, setShowArchiveConfirm] = reactExports.useState(false);
+  const [archiving, setArchiving] = reactExports.useState(false);
+  const handleEdit = () => {
+    setName(project.name);
+    setDescription(project.description);
+    setColor(project.color);
+    setIcon(project.icon);
+    setStatus(project.status);
+    setTagsInput(project.tags.join(", "));
+    setRepoName(project.repoName ?? "");
+    setSaveError(null);
+    setIsEditing(true);
+  };
+  const handleCancel = () => {
+    setIsEditing(false);
+    setSaveError(null);
+  };
+  const handleSave = async () => {
+    if (!name.trim()) return;
+    setSaving(true);
+    setSaveError(null);
+    const tags = tagsInput.split(",").map((tag) => tag.trim()).filter(Boolean);
+    try {
+      const result = await updateProject(project.id, {
+        name: name.trim(),
+        description: description.trim(),
+        color,
+        icon,
+        status,
+        tags,
+        repoName: repoName.trim() || null
+      });
+      if (result.success && result.data) {
+        onProjectUpdate(result.data);
+        setIsEditing(false);
+      } else {
+        setSaveError(t("projects.errorUpdate"));
+      }
+    } catch {
+      setSaveError(t("projects.errorUpdate"));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const handleArchive = async () => {
+    setArchiving(true);
+    try {
+      const result = await archiveProject(project.id);
+      if (result.success && result.data) {
+        onProjectUpdate(result.data);
+        setShowArchiveConfirm(false);
+      }
+    } catch {
+    } finally {
+      setArchiving(false);
+    }
+  };
+  if (isEditing) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5 p-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "mb-1.5 block font-sans text-xs font-medium text-evergreen-muted", children: [
+          t("projects.name"),
+          " ",
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-400", children: "*" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "text",
+            value: name,
+            onChange: (e) => setName(e.target.value),
+            autoFocus: true,
+            className: "w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "mb-1.5 block font-sans text-xs font-medium text-evergreen-muted", children: t("projects.description") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "text",
+            value: description,
+            onChange: (e) => setDescription(e.target.value),
+            placeholder: t("projects.descriptionPlaceholder"),
+            className: "w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "mb-1.5 block font-sans text-xs font-medium text-evergreen-muted", children: t("projects.status") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "select",
+          {
+            value: status,
+            onChange: (e) => setStatus(e.target.value),
+            className: "w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-sans text-sm text-evergreen-text focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright",
+            children: STATUS_OPTIONS.map((s) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: s, children: t(`projects.status.${s}`) }, s))
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "mb-1.5 block font-sans text-xs font-medium text-evergreen-muted", children: t("projects.color") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(ColorPalette, { value: color, onChange: setColor })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "mb-1.5 block font-sans text-xs font-medium text-evergreen-muted", children: t("projects.icon") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(IconPicker, { value: icon, onChange: setIcon })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "mb-1.5 block font-sans text-xs font-medium text-evergreen-muted", children: t("projects.tags") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "text",
+            value: tagsInput,
+            onChange: (e) => setTagsInput(e.target.value),
+            placeholder: t("projects.tagsPlaceholder"),
+            className: "w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-sans text-[10px] text-evergreen-muted", children: t("projects.tagsHelp") })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "mb-1.5 block font-sans text-xs font-medium text-evergreen-muted", children: t("projects.repo") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "text",
+            value: repoName,
+            onChange: (e) => setRepoName(e.target.value),
+            placeholder: "owner/repo-name",
+            className: "w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-mono text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+          }
+        )
+      ] }),
+      saveError && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "font-sans text-xs text-red-400", children: saveError }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-3 pt-1", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "secondary", size: "sm", onClick: handleCancel, disabled: saving, children: t("projects.cancel") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Button,
+          {
+            variant: "primary",
+            size: "sm",
+            onClick: () => void handleSave(),
+            disabled: !name.trim() || saving,
+            loading: saving,
+            children: t("projects.save")
+          }
+        )
+      ] })
+    ] });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6 p-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "span",
+          {
+            className: "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+            style: { backgroundColor: `${project.color}22` },
+            "aria-hidden": "true",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { size: 18, style: { color: project.color } })
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "truncate font-sans text-base font-semibold text-evergreen-text", children: project.name }),
+          project.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate font-sans text-xs text-evergreen-muted", children: project.description })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "secondary", size: "sm", onClick: handleEdit, className: "shrink-0", children: t("projects.edit") })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-white/[0.06] bg-zinc-800/40 p-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1.5 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted", children: t("projects.status") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Badge, { variant: STATUS_BADGE_VARIANT[project.status], children: t(`projects.status.${project.status}`) })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-white/[0.06] bg-zinc-800/40 p-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1.5 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted", children: t("projects.repo") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-mono text-xs text-evergreen-text", children: project.repoName ?? "—" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-white/[0.06] bg-zinc-800/40 p-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1.5 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted", children: t("projects.createdAt") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-xs text-evergreen-text", children: formatDate(project.createdAt) })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-white/[0.06] bg-zinc-800/40 p-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1.5 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted", children: t("projects.updatedAt") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-xs text-evergreen-text", children: formatDate(project.updatedAt) })
+      ] })
+    ] }),
+    project.tags.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-2 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted", children: t("projects.tags") }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-1.5", children: project.tags.map((tag) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "span",
+        {
+          className: "rounded-full bg-zinc-800 px-2.5 py-1 font-sans text-[11px] text-evergreen-muted",
+          children: tag
+        },
+        tag
+      )) })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-red-500/20 bg-red-500/5 p-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-3 font-sans text-xs font-semibold text-red-300", children: t("projects.archiveSection") }),
+      showArchiveConfirm ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "flex-1 font-sans text-xs text-evergreen-muted", children: t("projects.archiveConfirm") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Button,
+          {
+            variant: "secondary",
+            size: "sm",
+            onClick: () => setShowArchiveConfirm(false),
+            disabled: archiving,
+            children: t("projects.archiveCancel")
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          Button,
+          {
+            variant: "danger",
+            size: "sm",
+            onClick: () => void handleArchive(),
+            disabled: archiving,
+            loading: archiving,
+            children: t("projects.archiveDo")
+          }
+        )
+      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+        Button,
+        {
+          variant: "secondary",
+          size: "sm",
+          onClick: () => setShowArchiveConfirm(true),
+          className: "border-red-500/30 text-red-400 hover:border-red-400/50 hover:text-red-300",
+          children: t("projects.archive")
+        }
+      )
+    ] })
+  ] });
+}
+function GitHubTab({ project, onGoToGeneral }) {
+  const { t } = useTranslation();
+  const [repo, setRepo] = reactExports.useState(null);
+  const [loading, setLoading] = reactExports.useState(false);
+  const [error, setError] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    if (!project.repoName) return;
+    const fetchRepo = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await getRepos();
+        if (result.success && result.data) {
+          const found = result.data.find(
+            (r) => r.full_name === project.repoName || r.name === project.repoName
+          );
+          setRepo(found ?? null);
+          if (!found) {
+            setError(t("common.error"));
+          }
+        } else {
+          setError(t("common.error"));
+        }
+      } catch {
+        setError(t("common.error"));
+      } finally {
+        setLoading(false);
+      }
+    };
+    void fetchRepo();
+  }, [project.repoName, t]);
+  if (!project.repoName) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(GitBranch, { size: 20 }),
+        title: t("projects.noRepo"),
+        subtitle: t("projects.noRepoHint"),
+        action: /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "primary", size: "sm", onClick: onGoToGeneral, className: "mt-2", children: t("projects.goToGeneral") })
+      }
+    ) });
+  }
+  if (loading) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-40 items-center justify-center p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Spinner, { size: "md" }) });
+  }
+  if (error || !repo) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(GitBranch, { size: 20 }),
+        title: t("common.error"),
+        subtitle: project.repoName
+      }
+    ) });
+  }
+  const handleOpenInGitHub = () => {
+    void openExternal(repo.html_url);
+  };
+  const lastUpdated = new Date(repo.updated_at).toLocaleDateString(void 0, {
+    year: "numeric",
+    month: "short",
+    day: "numeric"
+  });
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5 p-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-semibold text-evergreen-text", children: repo.full_name }),
+        repo.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-sans text-xs text-evergreen-muted", children: repo.description })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        Button,
+        {
+          variant: "secondary",
+          size: "sm",
+          onClick: handleOpenInGitHub,
+          className: "shrink-0 gap-1.5",
+          "aria-label": t("projects.openInGitHub"),
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { size: 12 }),
+            t("projects.openInGitHub")
+          ]
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-1.5 rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { size: 16, className: "text-yellow-400" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-lg font-semibold text-evergreen-text", children: repo.stargazers_count.toLocaleString() }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-sans text-[10px] uppercase tracking-wider text-evergreen-muted", children: t("projects.stars") })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-1.5 rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { size: 16, className: "text-evergreen-accent-bright" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-lg font-semibold text-evergreen-text", children: repo.open_issues_count.toLocaleString() }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-sans text-[10px] uppercase tracking-wider text-evergreen-muted", children: t("projects.openIssues") })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-1.5 rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { size: 16, className: "text-evergreen-muted" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-sans text-xs font-medium text-evergreen-text", children: lastUpdated }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-sans text-[10px] uppercase tracking-wider text-evergreen-muted", children: t("projects.lastUpdated") })
+      ] })
+    ] })
+  ] });
+}
+function LabelBadge({ label }) {
+  const isValidHex = /^[0-9a-fA-F]{6}$/.test(label.color);
+  const safeColor = isValidHex ? label.color : "888888";
+  const bgColor = `#${safeColor}`;
+  const r = parseInt(safeColor.slice(0, 2), 16);
+  const g = parseInt(safeColor.slice(2, 4), 16);
+  const b = parseInt(safeColor.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const textColor = luminance > 0.5 ? "#000000" : "#ffffff";
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "span",
+    {
+      className: "inline-flex items-center rounded-full px-2 py-0.5 font-sans text-xs font-medium",
+      style: { backgroundColor: bgColor, color: textColor },
+      children: label.name
+    }
+  );
+}
+function IssueRow({ issue }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3 rounded-lg border border-evergreen-border bg-evergreen-card p-4 transition-colors hover:border-evergreen-accent/50", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      CircleAlert,
+      {
+        size: 16,
+        className: "mt-0.5 shrink-0 text-evergreen-accent-bright",
+        "aria-hidden": "true"
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-sans text-sm text-evergreen-text", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "mr-1.5 font-mono text-xs text-evergreen-muted", children: [
+          "#",
+          issue.number
+        ] }),
+        issue.title
+      ] }),
+      issue.labels.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 flex flex-wrap gap-1", children: issue.labels.map((label) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelBadge, { label }, label.id)) })
+    ] })
+  ] });
+}
+function IssuesTab({ project, onGoToGeneral }) {
+  const { t } = useTranslation();
+  const [issues, setIssues] = reactExports.useState([]);
+  const [loading, setLoading] = reactExports.useState(false);
+  const [error, setError] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    if (!project.repoName) return;
+    const fetchIssues = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const parts = project.repoName.split("/");
+        if (parts.length !== 2 || !parts[0] || !parts[1]) {
+          setError(t("common.error"));
+          return;
+        }
+        const [owner, repo] = parts;
+        const result = await getIssues(owner, repo);
+        if (result.success && result.data) {
+          setIssues(result.data);
+        } else {
+          setError(t("common.error"));
+        }
+      } catch {
+        setError(t("common.error"));
+      } finally {
+        setLoading(false);
+      }
+    };
+    void fetchIssues();
+  }, [project.repoName, t]);
+  if (!project.repoName) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(GitBranch, { size: 20 }),
+        title: t("projects.noRepo"),
+        subtitle: t("projects.noRepoHint"),
+        action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: onGoToGeneral,
+            className: "mt-2 rounded-lg bg-evergreen-accent px-3 py-1.5 font-sans text-xs font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright",
+            children: t("projects.goToGeneral")
+          }
+        )
+      }
+    ) });
+  }
+  if (loading) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-40 items-center justify-center p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Spinner, { size: "md" }) });
+  }
+  if (error) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { size: 20 }),
+        title: t("common.error"),
+        subtitle: error
+      }
+    ) });
+  }
+  if (issues.length === 0) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { size: 20 }),
+        title: t("issues.empty"),
+        subtitle: project.repoName
+      }
+    ) });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2 p-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-3 font-sans text-xs text-evergreen-muted", children: [
+      issues.length,
+      " ",
+      t("issues.open").toLowerCase()
+    ] }),
+    issues.map((issue) => /* @__PURE__ */ jsxRuntimeExports.jsx(IssueRow, { issue }, issue.id))
+  ] });
+}
+function formatTotalTime(ms) {
+  const totalMinutes = Math.floor(ms / 6e4);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes}m`;
+  if (minutes === 0) return `${hours}h`;
+  return `${hours}h ${minutes}m`;
+}
+function SessionsTab({ project }) {
+  const { t } = useTranslation();
+  const [sessions, setSessions] = reactExports.useState([]);
+  const [loading, setLoading] = reactExports.useState(true);
+  const [error, setError] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    const fetchSessions = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await getAllSessions();
+        if (result.success && result.data) {
+          const filtered = project.repoName ? result.data.filter((s) => s.repo_name === project.repoName) : [];
+          setSessions(filtered);
+        } else {
+          setError(t("common.error"));
+        }
+      } catch {
+        setError(t("common.error"));
+      } finally {
+        setLoading(false);
+      }
+    };
+    void fetchSessions();
+  }, [project.repoName, t]);
+  if (loading) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-40 items-center justify-center p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Spinner, { size: "md" }) });
+  }
+  if (error) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyState, { icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { size: 20 }), title: t("common.error"), subtitle: error }) });
+  }
+  if (sessions.length === 0) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { size: 20 }),
+        title: t("projects.noSessions"),
+        subtitle: t("projects.noSessionsHint")
+      }
+    ) });
+  }
+  const totalMs = sessions.reduce((acc, s) => acc + (s.duration_ms ?? 0), 0);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 p-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-sans text-xs text-evergreen-muted", children: [
+        sessions.length,
+        " ",
+        sessions.length === 1 ? t("history.session") : t("history.sessions")
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 rounded-md bg-zinc-800 px-2.5 py-1", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { size: 11, className: "text-evergreen-muted" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-xs font-medium text-evergreen-accent-bright", children: formatTotalTime(totalMs) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-sans text-[10px] text-evergreen-muted", children: t("projects.totalTime") })
+      ] })
+    ] }),
+    sessions.map((session) => /* @__PURE__ */ jsxRuntimeExports.jsx(SessionCard, { session }, session.id))
+  ] });
+}
+function ComingSoon() {
+  const { t } = useTranslation();
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+    EmptyState,
+    {
+      icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { size: 20 }),
+      title: t("projects.comingSoon"),
+      subtitle: t("projects.comingSoonHint")
+    }
+  ) });
+}
+function ProjectDetailPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+  const [project, setProject] = reactExports.useState(null);
+  const [loading, setLoading] = reactExports.useState(true);
+  const [notFound, setNotFound] = reactExports.useState(false);
+  const [activeTab, setActiveTab] = reactExports.useState("general");
+  reactExports.useEffect(() => {
+    if (!id) {
+      setNotFound(true);
+      setLoading(false);
+      return;
+    }
+    const fetchProject = async () => {
+      setLoading(true);
+      try {
+        const result = await getProjectById(id);
+        if (result.success && result.data) {
+          setProject(result.data);
+        } else {
+          setNotFound(true);
+        }
+      } catch {
+        setNotFound(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+    void fetchProject();
+  }, [id]);
+  const handleBack = () => {
+    navigate(ROUTES.PROJECTS);
+  };
+  const handleProjectUpdate = (updated) => {
+    setProject(updated);
+  };
+  if (loading) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: "flex h-full items-center justify-center bg-evergreen-bg",
+        "aria-label": t("common.loading"),
+        "data-testid": "project-detail-loading",
+        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Spinner, { size: "md" })
+      }
+    );
+  }
+  if (notFound || !project) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        className: "flex h-full flex-col bg-evergreen-bg",
+        "data-testid": "project-detail-not-found",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-b border-white/[0.07] px-6 py-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "ghost", size: "sm", onClick: handleBack, className: "gap-1.5", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeft, { size: 13 }),
+            t("projects.backToProjects")
+          ] }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-1 items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            EmptyState,
+            {
+              icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Folder, { size: 20 }),
+              title: t("projects.notFound"),
+              subtitle: t("projects.notFoundHint"),
+              action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Button,
+                {
+                  variant: "secondary",
+                  size: "sm",
+                  onClick: handleBack,
+                  className: "mt-2",
+                  children: t("projects.backToProjects")
+                }
+              )
+            }
+          ) })
+        ]
+      }
+    );
+  }
+  const tabs = [
+    { id: "general", label: t("projects.tabs.general") },
+    { id: "github", label: t("projects.tabs.github") },
+    { id: "issues", label: t("projects.tabs.issues") },
+    { id: "sessions", label: t("projects.tabs.sessions") },
+    { id: "validation", label: t("projects.tabs.validation") }
+  ];
+  const Icon2 = resolveProjectIcon(project.icon);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-full flex-col overflow-hidden bg-evergreen-bg", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: "h-0.5 w-full shrink-0",
+        style: { backgroundColor: project.color },
+        "aria-hidden": "true"
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-b border-white/[0.07] px-6 py-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          Button,
+          {
+            variant: "ghost",
+            size: "sm",
+            onClick: handleBack,
+            "aria-label": t("projects.back"),
+            className: "shrink-0 gap-1.5",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeft, { size: 13 }),
+              t("projects.back")
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mx-2 h-4 w-px bg-white/10", "aria-hidden": "true" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "span",
+            {
+              className: "flex h-6 w-6 shrink-0 items-center justify-center rounded-md",
+              style: { backgroundColor: `${project.color}22` },
+              "aria-hidden": "true",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { size: 13, style: { color: project.color } })
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate font-sans text-sm font-semibold text-evergreen-text", children: project.name })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "nav",
+        {
+          className: "mt-3 flex gap-1 overflow-x-auto",
+          role: "tablist",
+          "aria-label": "Project sections",
+          children: tabs.map(({ id: tabId, label }) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              role: "tab",
+              "aria-selected": activeTab === tabId,
+              onClick: () => setActiveTab(tabId),
+              className: [
+                "shrink-0 rounded-md px-3 py-1 font-sans text-xs transition-colors focus:outline-none",
+                activeTab === tabId ? "bg-evergreen-accent/30 text-evergreen-accent-bright" : "text-evergreen-muted hover:text-evergreen-text"
+              ].join(" "),
+              children: label
+            },
+            tabId
+          ))
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        className: "flex-1 overflow-auto",
+        role: "tabpanel",
+        "aria-label": tabs.find((t2) => t2.id === activeTab)?.label,
+        children: [
+          activeTab === "general" && /* @__PURE__ */ jsxRuntimeExports.jsx(GeneralTab, { project, onProjectUpdate: handleProjectUpdate }),
+          activeTab === "github" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            GitHubTab,
+            {
+              project,
+              onGoToGeneral: () => setActiveTab("general")
+            }
+          ),
+          activeTab === "issues" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            IssuesTab,
+            {
+              project,
+              onGoToGeneral: () => setActiveTab("general")
+            }
+          ),
+          activeTab === "sessions" && /* @__PURE__ */ jsxRuntimeExports.jsx(SessionsTab, { project }),
+          activeTab === "validation" && /* @__PURE__ */ jsxRuntimeExports.jsx(ComingSoon, {})
+        ]
       }
     )
   ] });
@@ -36822,7 +37726,9 @@ function AppRoutes() {
           /* @__PURE__ */ jsxRuntimeExports.jsx(Route$1, { path: ROUTES.SESSION, element: /* @__PURE__ */ jsxRuntimeExports.jsx(SessionPage, {}) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Route$1, { path: ROUTES.HISTORY, element: /* @__PURE__ */ jsxRuntimeExports.jsx(HistoryPage, {}) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Route$1, { path: ROUTES.METRICS, element: /* @__PURE__ */ jsxRuntimeExports.jsx(MetricsPage, {}) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Route$1, { path: ROUTES.PROJECTS, element: /* @__PURE__ */ jsxRuntimeExports.jsx(ProjectsPage, {}) })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Route$1, { path: ROUTES.PROJECTS, element: /* @__PURE__ */ jsxRuntimeExports.jsx(ProjectsPage, {}) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Route$1, { path: ROUTES.PROJECT_DETAIL, element: /* @__PURE__ */ jsxRuntimeExports.jsx(ProjectDetailPage, {}) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Route$1, { path: ROUTES.PROJECT_DETAIL_TAB, element: /* @__PURE__ */ jsxRuntimeExports.jsx(ProjectDetailPage, {}) })
         ]
       }
     ),

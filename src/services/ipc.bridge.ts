@@ -276,3 +276,12 @@ export function archiveProject(id: string): Promise<IpcResponse<Project | null>>
 export function deleteProject(id: string): Promise<IpcResponse<void>> {
     return getApi().deleteProject(id) as Promise<IpcResponse<void>>
 }
+
+// ─── Shell ────────────────────────────────────────────────────────────────────
+
+/**
+ * Opens an external URL in the system default browser.
+ */
+export async function openExternal(url: string): Promise<void> {
+    await getApi().openExternal(url)
+}

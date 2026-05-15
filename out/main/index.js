@@ -265,7 +265,9 @@ const IPC_CHANNELS = {
   PROJECTS_CREATE: "projects:create",
   PROJECTS_UPDATE: "projects:update",
   PROJECTS_ARCHIVE: "projects:archive",
-  PROJECTS_DELETE: "projects:delete"
+  PROJECTS_DELETE: "projects:delete",
+  // Shell utilities
+  SHELL_OPEN_EXTERNAL: "shell:open-external"
 };
 let _sessionToken = null;
 let _currentLogin = null;
@@ -4822,6 +4824,23 @@ function registerProjectsHandlers() {
   electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_ARCHIVE, handleArchiveProject);
   electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_DELETE, handleDeleteProject);
 }
+function registerShellHandlers() {
+  electron.ipcMain.handle(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, async (_, url) => {
+    try {
+      if (typeof url !== "string") {
+        return { success: false, error: "Invalid URL" };
+      }
+      const parsed = new URL(url);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return { success: false, error: "Only http/https URLs are allowed" };
+      }
+      await electron.shell.openExternal(url);
+      return { success: true, data: void 0 };
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : "Failed to open URL" };
+    }
+  });
+}
 const IS_DEV = process.env["NODE_ENV"] === "development" || !electron.app.isPackaged;
 const RENDERER_DEV_URL = "http://localhost:5173";
 let mainWindow = null;
@@ -4877,6 +4896,7 @@ electron.app.whenReady().then(() => {
   registerSessionHandlers();
   registerGithubHandlers();
   registerProjectsHandlers();
+  registerShellHandlers();
   createWindow();
   electron.app.on("activate", () => {
     if (electron.BrowserWindow.getAllWindows().length === 0) {

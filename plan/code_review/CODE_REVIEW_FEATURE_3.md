@@ -1,358 +1,172 @@
-# Code Review — Feature 3: IPC Bridge
+# Code Review — Feature 3: Project Detail View & Tabs
 
-**Fecha:** 2026-05-14  
-**Revisor:** AI Code Review Agent  
-**Tests:** 10/10 passing | **Typecheck:** 0 errores
-
----
-
-## Summary
-
-La implementación del IPC Bridge está bien estructurada: usa `contextBridge` correctamente con `contextIsolation: true` y `nodeIntegration: false`, los canales están centralizados en `ipc.constants.ts`, y los handlers de sesiones/notas/templates están bien envueltos con `safeHandle`. Sin embargo, hay **dos bugs funcionales críticos** (token no se limpia en logout, `clientId` sin validar en poll), **una debilidad de seguridad de diseño** (token viaja como argumento IPC desde el renderer) y **varios gaps en los tests** que dejan lógica de negocio sin cobertura real.
+**Rama:** `feat/projects-db-layer`
+**Fecha:** 2026-05-15
+**Revisor:** AI Code Review Agent
+**Tests:** 83/83 ✓ (6 suites, `vitest run`)
 
 ---
 
-## Critical Issues
+## Resumen
 
-### CRIT-01: `sessionToken` en memoria NO se limpia al hacer logout
+Feature 3 introduce `ProjectDetailPage` con arquitectura de 5 tabs (General, GitHub, Issues, Sessions, Validation placeholder), rutas nuevas, y lógica de edición/archivo en `GeneralTab`. El código está bien estructurado, no se encontraron vulnerabilidades de seguridad críticas ni memory leaks. Los problemas identificados son principalmente de ineficiencia en fetching de datos, accesibilidad incompleta en formularios, y un fallo silencioso en la acción de archivo.
 
-**Archivo:** `electron/ipc/auth.ipc.ts` (línea 194–208) + `electron/ipc/github.ipc.ts` (líneas 29–35)  
-**Severidad:** Bug funcional + seguridad  
+---
 
-**Problema:**  
-`handleLogout()` en `auth.ipc.ts` elimina el archivo cifrado del token, pero **nunca llama a `clearSessionToken()`** de `github.ipc.ts`. La variable `sessionToken` en memoria queda con el valor anterior. Cualquier llamada a `handleGetRepos()` o `handleGetIssues()` después de un logout exitoso seguirá funcionando con el token viejo hasta que la app se reinicie.
+## CRÍTICOS
 
-```ts
-// auth.ipc.ts — handleLogout
-function handleLogout(): IpcResponse<void> {
-  try {
-    const tokenPath = getTokenPath()
-    if (fs.existsSync(tokenPath)) {
-      fs.unlinkSync(tokenPath)   // ✅ Borra el archivo
+_No se encontraron issues críticos._
+
+---
+
+## MEDIANOS
+
+### M-1 · `GitHubTab` fetchea TODOS los repos para encontrar uno
+**Archivo:** `src/pages/Projects/tabs/GitHubTab.tsx` — líneas 49–59
+
+```tsx
+const result = await ipc.getRepos()
+// ...
+const found = result.data.find(
+    (r) => r.full_name === project.repoName || r.name === project.repoName
+)
+```
+
+Se llama a `ipc.getRepos()` que descarga **todos** los repositorios paginados del usuario solo para hacer un `Array.find`. Si el usuario tiene 100+ repos esto transfiere datos innecesarios por IPC. El bridge ya expone `getRepoByName` o podría usarse el endpoint `GET /repos/{owner}/{repo}` via un canal dedicado. Adicionalmente, el fallback `r.name === project.repoName` (sin owner) puede causar matches ambiguos entre repos de distintas organizaciones que compartan nombre.
+
+**Impacto:** Performance — latencia innecesaria y mayor uso de memoria en datasets grandes.
+
+---
+
+### M-2 · `SessionsTab` usa `getAllSessions()` en lugar de `getSessionsByRepo()`
+**Archivo:** `src/pages/Projects/tabs/SessionsTab.tsx` — líneas 58–72
+
+```tsx
+const result = await ipc.getAllSessions()
+// ...
+const filtered = project.repoName
+    ? result.data.filter((s) => s.repo_name === project.repoName)
+    : []
+```
+
+El bridge ya expone `getSessionsByRepo(repoName)` que hace exactamente este filtro en el proceso principal, sin transferir todas las sesiones al renderer. El comentario dice "Feature 7 will replace this with `sessions:get-by-project`", pero eso no justifica usar `getAllSessions()` ahora — `getSessionsByRepo` produce el mismo resultado filtrado de forma más eficiente. El comentario es engañoso sobre la disponibilidad de alternativas actuales.
+
+**Impacto:** Performance — transfiere todos los datos de sesiones por IPC cuando solo se necesita un subconjunto.
+
+---
+
+### M-3 · `handleArchive` falla silenciosamente
+**Archivo:** `src/pages/Projects/tabs/GeneralTab.tsx` — líneas 123–136
+
+```tsx
+const handleArchive = async (): Promise<void> => {
+    setArchiving(true)
+    try {
+        const result = await ipc.archiveProject(project.id)
+        if (result.success && result.data) {
+            onProjectUpdate(result.data)
+            setShowArchiveConfirm(false)
+        }
+        // ← si result.success === false, no hay feedback al usuario
+    } catch {
+        // Fail silently — archive is best-effort
+    } finally {
+        setArchiving(false)
     }
-    return { success: true }
-    // ❌ clearSessionToken() nunca es llamado
-  }
 }
 ```
 
-`clearSessionToken()` y `setSessionToken()` están exportados en `github.ipc.ts` pero **nunca son llamados desde ningún archivo externo** — son exports huérfanos.
+Si el IPC devuelve `{ success: false }` o lanza, el panel de confirmación permanece abierto pero el usuario no recibe ningún mensaje de error. A diferencia de `handleSave` que tiene `setSaveError`, `handleArchive` carece de estado de error equivalente.
 
-**Fix:**  
-```ts
-// auth.ipc.ts — agregar import y llamada
-import { clearSessionToken } from './github.ipc'
-
-function handleLogout(): IpcResponse<void> {
-  try {
-    const tokenPath = getTokenPath()
-    if (fs.existsSync(tokenPath)) {
-      fs.unlinkSync(tokenPath)
-    }
-    clearSessionToken()  // ← añadir
-    return { success: true }
-  } catch (error) { ... }
-}
-```
+**Impacto:** UX — el usuario no puede distinguir si la acción de archivo falló o está pendiente.
 
 ---
 
-### CRIT-02: `handlePollDeviceFlow` usa `clientId` sin validar
+### M-4 · Todos los `<label>` del formulario carecen de `htmlFor` / `id`
+**Archivo:** `src/pages/Projects/tabs/GeneralTab.tsx` — bloque edit mode (~líneas 139–260)
 
-**Archivo:** `electron/ipc/auth.ipc.ts` (líneas 84–101)  
-**Severidad:** Bug funcional  
-
-**Problema:**  
-`handleStartDeviceFlow` valida correctamente `!clientId || clientId === 'YOUR_GITHUB_CLIENT_ID'`. Sin embargo, `handlePollDeviceFlow` lee `clientId` del entorno pero lo envía en el body **sin ninguna validación**:
-
-```ts
-async function handlePollDeviceFlow(deviceCode: string): Promise<...> {
-  const clientId = process.env['VITE_GITHUB_CLIENT_ID']
-  // ❌ Sin validación
-
-  const response = await fetch(GITHUB_TOKEN_URL, {
-    body: JSON.stringify({
-      client_id: clientId,   // ← puede ser undefined
-      device_code: deviceCode,
-      ...
-    }),
-  })
-}
+```tsx
+<label className="mb-1.5 block ...">
+    {t('projects.name')} <span className="text-red-400">*</span>
+</label>
+<input type="text" value={name} onChange={...} autoFocus ... />
 ```
 
-Si `VITE_GITHUB_CLIENT_ID` no está definida, la solicitud va a GitHub con `"client_id": null`, lo que provocará un error de la API de GitHub en lugar del mensaje de error claro que tiene `handleStartDeviceFlow`.
+Ningún `<label>` tiene `htmlFor` y ningún `<input>`/`<select>` tiene `id`. Esto viola WCAG 2.1 SC 1.3.1 — los lectores de pantalla no pueden asociar programáticamente la etiqueta con su control. El patrón se repite en los 7 campos del formulario de edición y también en el modal `CreateProjectModal` de `ProjectsPage.tsx`.
 
-**Fix:**  
-```ts
-async function handlePollDeviceFlow(deviceCode: string): Promise<...> {
-  const clientId = process.env['VITE_GITHUB_CLIENT_ID']
-  if (!clientId || clientId === 'YOUR_GITHUB_CLIENT_ID') {
-    return { success: false, error: 'GitHub Client ID is not configured.' }
-  }
-  if (!deviceCode || typeof deviceCode !== 'string') {
-    return { success: false, error: 'Invalid device code.' }
-  }
-  ...
-}
-```
+**Impacto:** Accesibilidad — falla para usuarios que usan screen readers o navegan por teclado usando labels como activadores de foco.
 
 ---
 
-### CRIT-03: Token OAuth viaja como argumento IPC desde el renderer
+### M-5 · Ruta `PROJECT_DETAIL_TAB` registrada pero el parámetro `:tab` nunca se lee
+**Archivos:** `src/App.tsx` (~línea 98), `src/constants/routes.constants.ts` (línea 13)
 
-**Archivos:** `electron/preload.ts` (líneas 22, 52, 65, 96) | `src/services/ipc.bridge.ts` (línea 88) | `electron/ipc/github.ipc.ts` (líneas 215–227)  
-**Severidad:** Debilidad de diseño de seguridad  
-
-**Problema:**  
-`getGitHubUser(token)` y `getUser(token)` en el preload esperan que **el renderer pase el token como argumento IPC**. Esto implica que el renderer mantiene el token OAuth en memoria (store de Zustand, estado de React, etc.) y lo envía a través del canal IPC.
-
-```ts
-// preload.ts — el token viaja como argumento
-getUser: (token) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_USER, token)
-getGitHubUser: (token) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_USER, token)
-
-// github.ipc.ts — y además lo almacena internamente
-async function handleGetUser(token: string): Promise<IpcResponse<GitHubUser>> {
-  const octokit = createOctokit(token)
-  ...
-  sessionToken = token   // ← token viene del renderer
-}
+```tsx
+<Route path={ROUTES.PROJECT_DETAIL_TAB} element={<ProjectDetailPage />} />
+// ROUTES.PROJECT_DETAIL_TAB = '/projects/:id/:tab'
 ```
 
-El token debería vivir **únicamente en el proceso main** (guardado via `safeStorage`). El renderer no debería tener acceso al valor raw del token después de `saveToken`. La práctica correcta es que `handleGetUser` cargue el token internamente desde `handleLoadToken()`.
+`ProjectDetailPage` ignora el param `:tab` de la URL; el tab activo es puro estado React. Navegar a `/projects/abc-123/sessions` renderiza el tab `general` silenciosamente. Un usuario que comparta esa URL verá comportamiento inesperado. O se sincroniza `activeTab` con el param URL en un `useEffect`, o se elimina la ruta `PROJECT_DETAIL_TAB` para no crear expectativas falsas.
 
-**Fix (dirección):**  
-```ts
-// github.ipc.ts — cargar el token desde safeStorage, no desde el renderer
-async function handleGetUser(): Promise<IpcResponse<GitHubUser>> {
-  const tokenResult = handleLoadToken()
-  if (!tokenResult.success || !tokenResult.data) {
-    return { success: false, error: 'No token stored.' }
-  }
-  const octokit = createOctokit(tokenResult.data)
-  ...
-}
-// El preload ya no necesita exponer getUser(token) ni getGitHubUser(token)
-```
+**Impacto:** Bug de comportamiento — deep-linking de tabs no funciona a pesar de que la ruta está definida.
 
 ---
 
-## Medium Issues
+## MENORES
 
-### MED-01: `getUser` y `getGitHubUser` son duplicados que invocan el mismo canal
+### m-1 · Patrón ARIA de tabs incompleto
+**Archivo:** `src/pages/Projects/ProjectDetailPage.tsx` — líneas ~205–235
 
-**Archivo:** `electron/preload.ts` (líneas 22, 52, 65, 96)  
-**Problema:**  
-`ElectronAPI` expone dos métodos distintos — `getUser(token)` y `getGitHubUser(token)` — que ambos invocan exactamente `IPC_CHANNELS.GITHUB_GET_USER`. `ipc.bridge.ts` solo exporta `getGitHubUser`, por lo que `getUser` es **dead code** desde la perspectiva del renderer pero sigue siendo una superficie de ataque innecesaria.
-
-```ts
-// preload.ts línea 65
-getUser: (token) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_USER, token),
-// preload.ts línea 96
-getGitHubUser: (token) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_USER, token),
-// ↑ Exactamente lo mismo, canal idéntico
-```
-
-**Fix:** Eliminar `getUser` de la interfaz `ElectronAPI` y del objeto `api` en `preload.ts`. Solo conservar `getGitHubUser`.
+- Los `<button role="tab">` no tienen `id`, por lo que `tabpanel` no puede usar `aria-labelledby`.
+- El `tabpanel` usa `aria-label` con texto dinámico en lugar de `aria-labelledby` apuntando al tab activo.
+- No hay navegación por flechas (←/→) entre tabs (patrón WAI-ARIA Authoring Practices 1.2).
+- `focus:outline-none` en los botones de tab elimina el indicador de foco visible sin reemplazarlo.
 
 ---
 
-### MED-02: Sin validación de inputs en handlers que reciben datos del renderer
+### m-2 · Inconsistencia de componente en el CTA "Ir a General"
+**Archivos:** `GitHubTab.tsx` línea ~73 vs `IssuesTab.tsx` línea ~100
 
-**Archivos:** `electron/ipc/sessions.ipc.ts`, `electron/ipc/auth.ipc.ts`, `electron/ipc/github.ipc.ts`  
-**Problema:**  
-Los parámetros que llegan vía IPC desde el renderer son **datos no confiables**. Ningún handler valida los inputs antes de pasarlos a DB queries u operaciones del sistema:
-
-- `handleSaveToken(token: string)` — no valida que `token` no sea string vacío
-- `createSession({ repo_name, issue_id, issue_title })` — `repo_name` podría ser `""`, `issue_id` podría ser `NaN`, `issue_title` podría ser `""`
-- `addChecklistItem(sessionId, text)` — `text` podría ser `""`
-- `upsertNote(sessionId, content)` — `content` sin límite de longitud
-- `handleGetIssues(owner, repo)` — `owner` y `repo` sin validar
-
-Aunque `better-sqlite3` usa prepared statements (sin SQL injection), la **validación semántica** está ausente.
-
-**Fix (ejemplo para `handleSaveToken`):**  
-```ts
-function handleSaveToken(token: string): IpcResponse<void> {
-  if (!token || typeof token !== 'string' || token.trim().length === 0) {
-    return { success: false, error: 'Invalid token.' }
-  }
-  // Continuar con safeStorage...
-}
-```
+`GitHubTab` usa `<Button variant="primary" size="sm">` para el CTA "Go to General". `IssuesTab` usa un `<button>` nativo con clases Tailwind manuales para la misma acción. Inconsistencia visual y de comportamiento; el componente `Button` centraliza lógica de focus/disabled.
 
 ---
 
-### MED-03: `safeHandle` sincrónico — footgun para funciones async futuras
+### m-3 · `GitHubTab` no ofrece retry en estado de error
+**Archivo:** `src/pages/Projects/tabs/GitHubTab.tsx` — líneas ~92–98
 
-**Archivo:** `electron/ipc/sessions.ipc.ts` (líneas 53–62)  
-**Problema:**  
-```ts
-function safeHandle<T>(fn: () => T): IpcResponse<T> {
-  try {
-    return { success: true, data: fn() }
-  } catch (error) {
-    return { success: false, error: ... }
-  }
-}
-```
-
-Si en el futuro alguien pasa una función `async` a `safeHandle`, el `try/catch` **no capturará el rechazo de la Promise** — `fn()` retornará una Promise fulfilled con el valor `IpcResponse<Promise<T>>`, y cualquier error async pasará desapercibido. Actualmente no es un bug (todas las queries son sync), pero es una trampa de mantenimiento.
-
-**Fix:**  
-```ts
-async function safeHandle<T>(fn: () => T | Promise<T>): Promise<IpcResponse<T>> {
-  try {
-    return { success: true, data: await fn() }
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' }
-  }
-}
-```
+El estado de error renderiza un `EmptyState` sin ninguna acción para reintentar la carga. El usuario debe navegar fuera y volver para reintentar.
 
 ---
 
-### MED-04: Operaciones de archivo sincrónicas en el proceso main
+### m-4 · `SessionsTab` muestra "sin sesiones" cuando no hay `repoName`
+**Archivo:** `src/pages/Projects/tabs/SessionsTab.tsx` — líneas ~83–92
 
-**Archivo:** `electron/ipc/auth.ipc.ts` (líneas 126–134, 152–162, 173–180)  
-**Problema:**  
-`handleSaveToken`, `handleLoadToken` y `handleLogout` usan `fs.writeFileSync`, `fs.readFileSync` y `fs.unlinkSync`, que bloquean el event loop del proceso main. Para un archivo pequeño como `token.enc` esto tiene impacto mínimo en la práctica, pero es contra-indicado en el proceso principal de Electron.
-
-**Fix (opcional/baja prioridad):** Migrar a `fs.promises.writeFile` / `readFile` / `unlink` y hacer las funciones async.
+Si el proyecto no tiene `repoName`, el array filtrado es `[]` y se muestra `t('projects.noSessions')`. Sería más útil mostrar un estado explícito de "enlaza un repositorio primero", similar al comportamiento de `GitHubTab` e `IssuesTab`.
 
 ---
 
-## Minor Issues
+### m-5 · Cobertura de tests superficial
+**Archivo:** `src/pages/Projects/__tests__/ProjectDetailPage.test.ts`
 
-### MIN-01: Funciones de checklist/templates/notes en `ipc.bridge.ts` sin tipos de retorno
+Los tests solo verifican que los componentes son funciones y que tienen la aridad correcta. No hay cobertura de: fetching de datos, estados de error, transición de tabs, lógica de edición, ni acción de archivo. La limitación está documentada en el propio archivo (entorno `node`), pero la cobertura efectiva de Feature 3 es mínima.
 
-**Archivo:** `src/services/ipc.bridge.ts` (líneas 136–175)  
-**Problema:**  
-Las funciones auth y session del bridge tienen tipos de retorno explícitos (`Promise<IpcResponse<WorkSession>>`), pero las funciones de checklist, templates y notes no los tienen:
+---
 
-```ts
-export async function getChecklist(sessionId: string) {           // ❌ sin tipo
-export async function addChecklistItem(sessionId: string, text: string) {  // ❌ sin tipo
-export async function getNote(sessionId: string) {                 // ❌ sin tipo
+### m-6 · Non-null assertion redundante en `IssuesTab`
+**Archivo:** `src/pages/Projects/tabs/IssuesTab.tsx` — línea ~113
+
+```tsx
+const parts = project.repoName!.split('/')
 ```
 
-Esto rompe la consistencia del archivo y degrade la inferencia de tipos en los componentes que los usen.
+Está dentro de un bloque `useEffect` que ya tiene `if (!project.repoName) return` como guard. El `!` es seguro pero redundante. Mejor usar la variable directamente sin la aserción.
 
 ---
 
-### MIN-02: `github.ipc` no tiene tests
-
-**Archivo:** `electron/ipc/__tests__/ipc.test.ts`  
-**Problema:**  
-`registerGithubHandlers()` no se prueba en absoluto. Los siguientes escenarios críticos no tienen cobertura:
-- Verificación de que los canales `github:get-repos`, `github:get-issues`, `github:get-user` se registran
-- Comportamiento cuando `sessionToken` es `null` (debería retornar error, no crash)
-- Fallback a cache cuando la red falla
-- Que `handleGetUser` setea `sessionToken` correctamente
-
----
-
-### MIN-03: Tests de `safeHandle` y handlers de token no prueban el código real
-
-**Archivo:** `electron/ipc/__tests__/ipc.test.ts` (líneas 100–115, 163–215)  
-**Problema:**  
-Los tests del bloque `"safeHandle - IpcResponse shape"` (líneas ~100–115) prueban **objetos literales hardcodeados**, no la función `safeHandle` importada:
-
-```ts
-it('should return success IpcResponse on success', () => {
-  const successResult = { success: true, data: [{ id: '1' }] }  // ← objeto literal, no llama safeHandle
-  expect(successResult.success).toBe(true)
-})
-```
-
-Los tests de `"auth.ipc - token operations"` para encrypt/save y delete también llaman directamente a los mocks en vez de al handler real (`handleSaveToken`, `handleLogout`). Estos tests **siempre pasarán independientemente de si los handlers están rotos**.
-
----
-
-### MIN-04: `checked: 0 | 1` no se valida en runtime
-
-**Archivo:** `electron/ipc/sessions.ipc.ts` (línea ~95) | `electron/preload.ts` (línea 36)  
-**Problema:**  
-El tipo `0 | 1` es una restricción TypeScript que desaparece en runtime. Un renderer malicioso o un bug podría pasar `checked: 2` o `checked: "true"` y la query de SQLite lo aceptaría silenciosamente.
-
-**Fix:**  
-```ts
-ipcMain.handle(IPC_CHANNELS.CHECKLIST_TOGGLE, (_, id: string, checked: unknown) => {
-  if (checked !== 0 && checked !== 1) {
-    return { success: false, error: 'checked must be 0 or 1' }
-  }
-  return safeHandle(() => toggleChecklistItem(id, checked))
-})
-```
-
----
-
-### MIN-05: `console.log` de session ID en `main.ts`
-
-**Archivo:** `electron/main.ts` (línea ~63)  
-```ts
-console.log(`[Main] Auto-paused active session: ${activeSession.id}`)
-```
-Aunque el ID de sesión no es un secreto, expone datos operacionales en stdout en producción. Considerar eliminar o condicionar a `IS_DEV`.
-
----
-
-## Tests Status
+## Veredicto
 
 ```
- ✓ electron/ipc/__tests__/ipc.test.ts (10 tests)
-
-  IPC Handler Registration
-    sessions.ipc - registerSessionHandlers
-      ✓ should register all session IPC channels
-    auth.ipc - registerAuthHandlers
-      ✓ should register all auth IPC channels
-    safeHandle - IpcResponse shape
-      ✓ should return success IpcResponse on success
-      ✓ should return error IpcResponse on thrown error
-    auth.ipc - token operations
-      ✓ should return error when VITE_GITHUB_CLIENT_ID is not set
-      ✓ should return success: true and data: null when token file does not exist
-      ✓ should encrypt and write token file on save
-      ✓ should delete token file on logout
-    sessions.ipc - safeHandle wraps query errors
-      ✓ should return IpcResponse with success:false when query throws
-      ✓ should return IpcResponse with success:true when query succeeds
-
- Test Files: 1 passed | 1 total
- Tests:      10 passed | 10 total
+NEEDS_CHANGES
 ```
 
-**Typecheck:** `tsc --noEmit` sin errores.
-
-**Gaps de cobertura identificados:**
-- ❌ `registerGithubHandlers()` — 0 tests
-- ❌ Lógica de cache fallback en `github.ipc.ts` — 0 tests  
-- ❌ `safeHandle` real no es ejercitado — tests usan objetos literales
-- ❌ Handlers reales de token (`handleSaveToken`, `handleLoadToken`, `handleLogout`) no son llamados directamente en tests
-- ❌ Escenario de `sessionToken` null en `handleGetRepos`/`handleGetIssues`
-
----
-
-## Overall Assessment
-
-| Área | Estado |
-|---|---|
-| Arquitectura IPC (contextBridge, isolación) | ✅ Correcto |
-| Canales IPC — consistencia preload ↔ handlers | ✅ Consistentes (con un duplicado) |
-| Error handling (try/catch en handlers) | ✅ Presente en todos |
-| Logging de tokens | ✅ No se loguean tokens |
-| Limpieza de token en logout | ❌ Bug — `clearSessionToken()` nunca llamado |
-| Validación de inputs IPC (renderer → main) | ❌ Ausente en todos los handlers |
-| Token en memoria del renderer | ⚠️ Debilidad de diseño — token pasa por IPC args |
-| `clientId` en `pollDeviceFlow` | ❌ Bug — sin validación |
-| Cobertura de tests | ⚠️ Parcial — `github.ipc` sin tests, mocks simulan lógica |
-| Tipos de retorno en bridge | ⚠️ Inconsistentes (checklist/templates sin tipos) |
-
-**Bugs a corregir obligatoriamente antes de release:**
-1. CRIT-01: Llamar `clearSessionToken()` en `handleLogout`
-2. CRIT-02: Validar `clientId` en `handlePollDeviceFlow`
-
-**Mejoras recomendadas de seguridad:**
-3. CRIT-03: Eliminar el token como argumento IPC — cargarlo internamente en `handleGetUser`
-4. MED-02: Agregar validación básica de inputs en los handlers más críticos (`saveToken`, `createSession`, `getIssues`)
+Hay 5 issues medianos a resolver antes de merge: dos ineficiencias de fetching (M-1, M-2) que escalan mal con el volumen de datos, un fallo silencioso en una acción destructiva (M-3), accesibilidad de formulario rota sistemáticamente (M-4), y una ruta que promete deep-linking pero no lo implementa (M-5). Los issues menores pueden quedar como tech debt documentado.

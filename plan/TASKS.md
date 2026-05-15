@@ -40,24 +40,24 @@ Rebuild `ProjectsPage.tsx` with rich card design. Install `lucide-react`. Create
   - [x] Run build check with `npm run preview` or `electron-vite build` and verify no compile errors
   - [x] Write Vitest component tests for `ColorPalette.tsx` and `IconPicker.tsx` — verify selection behavior and rendering
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ---
 
 ### Feature 3: Project Detail View — Tabs Architecture
 Create the `/projects/:id` route with a tabbed layout. Implement General, GitHub, Issues, and Sessions tabs (stub or functional). Add routing.
 
-  - [ ] Update `src/constants/routes.constants.ts` — add `PROJECT_DETAIL: '/projects/:id'` and `PROJECT_DETAIL_TAB: '/projects/:id/:tab'`
-  - [ ] Create `src/pages/Projects/ProjectDetailPage.tsx` — reads `projectId` from `useParams()`; fetches project via `ipc.getProjectById()`; renders accent bar with project color; icon + name header; tab bar: General | GitHub | Issues | Sessions | Validation; uses `:tab` URL param to persist active tab; shows 404-style state if project not found
-  - [ ] Create `src/pages/Projects/tabs/GeneralTab.tsx` — editable metadata (name, description, color, icon, status, tags, repo_name); local edit mode state; Save / Cancel buttons; "Archive project" danger action; displays creation date
-  - [ ] Create `src/pages/Projects/tabs/GitHubTab.tsx` — if no `repo_name`: empty state with "Link a repo" CTA; if set: calls existing GitHub IPC to fetch real-time repo data (description, stars, open issues count, last push); `shell.openExternal` link; graceful error state for API failures
-  - [ ] Create `src/pages/Projects/tabs/IssuesTab.tsx` — if `repo_name` set: fetches issues via existing `github:get-issues` IPC filtered by repo; reuses existing issues list UI pattern; if no repo: empty state
-  - [ ] Create `src/pages/Projects/tabs/SessionsTab.tsx` — fetches sessions via `sessions:get-by-project` IPC (added in Feature 7); for now use placeholder with `sessions:get-all` filtered client-side; shows `SessionCard` list + total time; empty state
-  - [ ] Update `src/App.tsx` — add `<Route path="/projects/:id" element={<ProjectDetailPage />} />` and `<Route path="/projects/:id/:tab" element={<ProjectDetailPage />} />` nested correctly in the router
-  - [ ] Run `npm run typecheck` and fix any TypeScript errors
-  - [ ] Run build check and verify routing works end to end
-  - [ ] Write Vitest tests for route constants and `ProjectDetailPage` mount (mock IPC)
-  - [ ] Pass code review
+  - [x] Update `src/constants/routes.constants.ts` — add `PROJECT_DETAIL: '/projects/:id'` and `PROJECT_DETAIL_TAB: '/projects/:id/:tab'`
+  - [x] Create `src/pages/Projects/ProjectDetailPage.tsx` — reads `projectId` from `useParams()`; fetches project via `ipc.getProjectById()`; renders accent bar with project color; icon + name header; tab bar: General | GitHub | Issues | Sessions | Validation; uses `:tab` URL param to persist active tab; shows 404-style state if project not found
+  - [x] Create `src/pages/Projects/tabs/GeneralTab.tsx` — editable metadata (name, description, color, icon, status, tags, repo_name); local edit mode state; Save / Cancel buttons; "Archive project" danger action; displays creation date
+  - [x] Create `src/pages/Projects/tabs/GitHubTab.tsx` — if no `repo_name`: empty state with "Link a repo" CTA; if set: calls existing GitHub IPC to fetch real-time repo data (description, stars, open issues count, last push); `shell.openExternal` link; graceful error state for API failures
+  - [x] Create `src/pages/Projects/tabs/IssuesTab.tsx` — if `repo_name` set: fetches issues via existing `github:get-issues` IPC filtered by repo; reuses existing issues list UI pattern; if no repo: empty state
+  - [x] Create `src/pages/Projects/tabs/SessionsTab.tsx` — fetches sessions via `sessions:get-by-project` IPC (added in Feature 7); for now use placeholder with `sessions:get-all` filtered client-side; shows `SessionCard` list + total time; empty state
+  - [x] Update `src/App.tsx` — add `<Route path="/projects/:id" element={<ProjectDetailPage />} />` and `<Route path="/projects/:id/:tab" element={<ProjectDetailPage />} />` nested correctly in the router
+  - [x] Run `npm run typecheck` and fix any TypeScript errors
+  - [x] Run build check and verify routing works end to end
+  - [x] Write Vitest tests for route constants and `ProjectDetailPage` mount (mock IPC)
+  - [x] Pass code review
   - [ ] Commit
 
 ---

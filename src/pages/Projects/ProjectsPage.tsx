@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { PlusIcon, FolderIcon } from 'lucide-react'
 import { useTranslation } from '../../hooks/useTranslation'
 import * as ipc from '../../services/ipc.bridge'
@@ -15,6 +16,7 @@ import { ColorPalette } from '../../components/ui/ColorPalette'
 import { IconPicker } from '../../components/ui/IconPicker'
 import { Spinner } from '../../components/ui/Spinner'
 import { DEFAULT_PROJECT_COLOR, DEFAULT_PROJECT_ICON } from '../../constants/project.constants'
+import { ROUTES } from '../../constants/routes.constants'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -221,6 +223,7 @@ function CreateProjectModal({ onConfirm, onCancel, creating }: CreateProjectModa
  */
 export default function ProjectsPage(): React.JSX.Element {
     const { t } = useTranslation()
+    const navigate = useNavigate()
     const [projects, setProjects] = useState<ProjectWithProgress[]>([])
     const [loading, setLoading] = useState(true)
     const [showCreateModal, setShowCreateModal] = useState(false)
@@ -408,7 +411,7 @@ export default function ProjectsPage(): React.JSX.Element {
                                 <ProjectCard
                                     project={project}
                                     onClick={() => {
-                                        // navigate to detail (Feature 3)
+                                        navigate(ROUTES.PROJECT_DETAIL.replace(':id', project.id))
                                     }}
                                 />
                                 {/* Delete overlay button */}

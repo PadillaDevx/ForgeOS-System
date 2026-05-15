@@ -138,6 +138,34 @@ export type TranslationKey =
     | 'projects.errorLoad'
     | 'projects.errorCreate'
     | 'projects.errorDelete'
+    | 'projects.errorUpdate'
+    | 'projects.tabs.general'
+    | 'projects.tabs.github'
+    | 'projects.tabs.issues'
+    | 'projects.tabs.sessions'
+    | 'projects.tabs.validation'
+    | 'projects.notFound'
+    | 'projects.notFoundHint'
+    | 'projects.backToProjects'
+    | 'projects.back'
+    | 'projects.createdAt'
+    | 'projects.updatedAt'
+    | 'projects.archiveSection'
+    | 'projects.archiveConfirm'
+    | 'projects.archiveCancel'
+    | 'projects.archiveDo'
+    | 'projects.noRepo'
+    | 'projects.noRepoHint'
+    | 'projects.goToGeneral'
+    | 'projects.openInGitHub'
+    | 'projects.stars'
+    | 'projects.openIssues'
+    | 'projects.lastUpdated'
+    | 'projects.noSessions'
+    | 'projects.noSessionsHint'
+    | 'projects.totalTime'
+    | 'projects.comingSoon'
+    | 'projects.comingSoonHint'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -273,6 +301,34 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.errorLoad': 'Error al cargar los proyectos',
         'projects.errorCreate': 'Error al crear el proyecto',
         'projects.errorDelete': 'Error al eliminar el proyecto',
+        'projects.errorUpdate': 'Error al guardar los cambios',
+        'projects.tabs.general': 'General',
+        'projects.tabs.github': 'GitHub',
+        'projects.tabs.issues': 'Issues',
+        'projects.tabs.sessions': 'Sesiones',
+        'projects.tabs.validation': 'Validación',
+        'projects.notFound': 'Proyecto no encontrado',
+        'projects.notFoundHint': 'El proyecto que buscas no existe o fue eliminado.',
+        'projects.backToProjects': 'Volver a proyectos',
+        'projects.back': 'Volver',
+        'projects.createdAt': 'Creado',
+        'projects.updatedAt': 'Actualizado',
+        'projects.archiveSection': 'Zona peligrosa',
+        'projects.archiveConfirm': '¿Archivar este proyecto?',
+        'projects.archiveCancel': 'Cancelar',
+        'projects.archiveDo': 'Archivar proyecto',
+        'projects.noRepo': 'Sin repositorio vinculado',
+        'projects.noRepoHint': 'Vincula un repositorio de GitHub para ver información en tiempo real.',
+        'projects.goToGeneral': 'Ir a General',
+        'projects.openInGitHub': 'Abrir en GitHub',
+        'projects.stars': 'Estrellas',
+        'projects.openIssues': 'Issues abiertos',
+        'projects.lastUpdated': 'Última actualización',
+        'projects.noSessions': 'Sin sesiones de trabajo',
+        'projects.noSessionsHint': 'Las sesiones de trabajo vinculadas a este proyecto aparecerán aquí.',
+        'projects.totalTime': 'Tiempo total',
+        'projects.comingSoon': 'Próximamente',
+        'projects.comingSoonHint': 'La pestaña de Validación estará disponible en la Feature 5.',
     },
     en: {
         // Auth
@@ -407,5 +463,33 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.errorLoad': 'Failed to load projects',
         'projects.errorCreate': 'Failed to create project',
         'projects.errorDelete': 'Failed to delete project',
+        'projects.errorUpdate': 'Failed to save changes',
+        'projects.tabs.general': 'General',
+        'projects.tabs.github': 'GitHub',
+        'projects.tabs.issues': 'Issues',
+        'projects.tabs.sessions': 'Sessions',
+        'projects.tabs.validation': 'Validation',
+        'projects.notFound': 'Project not found',
+        'projects.notFoundHint': 'The project you are looking for does not exist or was deleted.',
+        'projects.backToProjects': 'Back to projects',
+        'projects.back': 'Back',
+        'projects.createdAt': 'Created',
+        'projects.updatedAt': 'Updated',
+        'projects.archiveSection': 'Danger zone',
+        'projects.archiveConfirm': 'Archive this project?',
+        'projects.archiveCancel': 'Cancel',
+        'projects.archiveDo': 'Archive project',
+        'projects.noRepo': 'No repository linked',
+        'projects.noRepoHint': 'Link a GitHub repository to see real-time information.',
+        'projects.goToGeneral': 'Go to General',
+        'projects.openInGitHub': 'Open in GitHub',
+        'projects.stars': 'Stars',
+        'projects.openIssues': 'Open issues',
+        'projects.lastUpdated': 'Last updated',
+        'projects.noSessions': 'No work sessions',
+        'projects.noSessionsHint': 'Work sessions linked to this project will appear here.',
+        'projects.totalTime': 'Total time',
+        'projects.comingSoon': 'Coming soon',
+        'projects.comingSoonHint': 'The Validation tab will be available in Feature 5.',
     },
 }

@@ -62,6 +62,9 @@ export interface ElectronAPI {
     updateProject: (id: string, patch: Record<string, unknown>) => Promise<unknown>
     archiveProject: (id: string) => Promise<unknown>
     deleteProject: (id: string) => Promise<unknown>
+
+    // Shell utilities
+    openExternal: (url: string) => Promise<unknown>
 }
 
 const api: ElectronAPI = {
@@ -115,6 +118,9 @@ const api: ElectronAPI = {
     updateProject: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_UPDATE, id, patch),
     archiveProject: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_ARCHIVE, id),
     deleteProject: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_DELETE, id),
+
+    // Shell utilities
+    openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, url),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)

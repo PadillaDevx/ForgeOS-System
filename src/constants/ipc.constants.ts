@@ -56,6 +56,9 @@ export const IPC_CHANNELS = {
     PROJECTS_UPDATE: 'projects:update',
     PROJECTS_ARCHIVE: 'projects:archive',
     PROJECTS_DELETE: 'projects:delete',
+
+    // Shell utilities
+    SHELL_OPEN_EXTERNAL: 'shell:open-external',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

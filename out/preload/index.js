@@ -43,7 +43,9 @@ const IPC_CHANNELS = {
   PROJECTS_CREATE: "projects:create",
   PROJECTS_UPDATE: "projects:update",
   PROJECTS_ARCHIVE: "projects:archive",
-  PROJECTS_DELETE: "projects:delete"
+  PROJECTS_DELETE: "projects:delete",
+  // Shell utilities
+  SHELL_OPEN_EXTERNAL: "shell:open-external"
 };
 const api = {
   // Authentication
@@ -87,6 +89,8 @@ const api = {
   createProject: (input) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_CREATE, input),
   updateProject: (id, patch) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_UPDATE, id, patch),
   archiveProject: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_ARCHIVE, id),
-  deleteProject: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_DELETE, id)
+  deleteProject: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_DELETE, id),
+  // Shell utilities
+  openExternal: (url) => electron.ipcRenderer.invoke(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, url)
 };
 electron.contextBridge.exposeInMainWorld("electronAPI", api);
