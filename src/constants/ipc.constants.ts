@@ -57,6 +57,7 @@ export const IPC_CHANNELS = {
     PROJECTS_UPDATE: 'projects:update',
     PROJECTS_ARCHIVE: 'projects:archive',
     PROJECTS_DELETE: 'projects:delete',
+    PROJECTS_GET_METRICS: 'projects:get-metrics',
 
     // Shell utilities
     SHELL_OPEN_EXTERNAL: 'shell:open-external',

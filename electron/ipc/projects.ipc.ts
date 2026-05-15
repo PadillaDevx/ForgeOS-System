@@ -19,6 +19,12 @@ import {
     archiveProject,
     deleteProject,
 } from '../db/queries/projects.queries'
+import {
+    getProjectTimeInvested,
+    getValidationProgressByDay,
+    getUnstableModules,
+} from '../db/queries/project-metrics.queries'
+import type { ProjectMetrics } from '../../src/types/project.types'
 
 /**
  * Lists all projects enriched with validation progress counters.
@@ -162,6 +168,38 @@ function handleDeleteProject(
     }
 }
 
+/**
+ * Returns aggregated metrics for a single project: total time invested,
+ * per-day validation activity (last 30 days), and top unstable phases.
+ */
+function handleGetProjectMetrics(
+    _event: Electron.IpcMainInvokeEvent,
+    projectId: string
+): IpcResponse<ProjectMetrics> {
+    if (!projectId?.trim()) {
+        return { success: false, error: 'Project ID required' }
+    }
+    try {
+        const timeData = getProjectTimeInvested(projectId)
+        const dailyProgress = getValidationProgressByDay(projectId)
+        const unstableModules = getUnstableModules(projectId)
+        return {
+            success: true,
+            data: {
+                totalMs: timeData.totalMs,
+                sessionCount: timeData.sessionCount,
+                dailyProgress,
+                unstableModules,
+            },
+        }
+    } catch (error) {
+        return {
+            success: false,
+            error: error instanceof Error ? error.message : 'Unknown error fetching project metrics',
+        }
+    }
+}
+
 /** Registers all project-related IPC handlers with the Electron main process. */
 export function registerProjectsHandlers(): void {
     ipcMain.handle(IPC_CHANNELS.PROJECTS_LIST, () => handleListProjects())
@@ -170,5 +208,6 @@ export function registerProjectsHandlers(): void {
     ipcMain.handle(IPC_CHANNELS.PROJECTS_UPDATE, handleUpdateProject)
     ipcMain.handle(IPC_CHANNELS.PROJECTS_ARCHIVE, handleArchiveProject)
     ipcMain.handle(IPC_CHANNELS.PROJECTS_DELETE, handleDeleteProject)
+    ipcMain.handle(IPC_CHANNELS.PROJECTS_GET_METRICS, handleGetProjectMetrics)
 }
 

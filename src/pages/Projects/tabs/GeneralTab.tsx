@@ -5,12 +5,21 @@
  * without using window.confirm().
  */
 
-import React, { useState } from 'react'
-import type { Project, ProjectStatus } from '../../../types/project.types'
+import React, { useState, useEffect } from 'react'
+import {
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    Tooltip,
+    ResponsiveContainer,
+} from 'recharts'
+import type { Project, ProjectStatus, ProjectMetrics } from '../../../types/project.types'
 import { ColorPalette } from '../../../components/ui/ColorPalette'
 import { IconPicker } from '../../../components/ui/IconPicker'
 import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
+import { MetricCard } from '../../../components/ui/MetricCard'
 import { useTranslation } from '../../../hooks/useTranslation'
 import * as ipc from '../../../services/ipc.bridge'
 import { resolveProjectIcon } from '../../../constants/project.constants'
@@ -45,6 +54,19 @@ function formatDate(iso: string): string {
     })
 }
 
+/**
+ * Formats a duration in milliseconds to a human-readable string.
+ * Below 1 hour: "Xm". 1 hour or more: "Xh Ym".
+ */
+function formatTime(ms: number): string {
+    if (ms <= 0) return '0m'
+    const totalMinutes = Math.floor(ms / 60000)
+    const hours = Math.floor(totalMinutes / 60)
+    const minutes = totalMinutes % 60
+    if (hours === 0) return `${minutes}m`
+    return `${hours}h ${minutes}m`
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 /**
@@ -71,7 +93,22 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
     const [showArchiveConfirm, setShowArchiveConfirm] = useState(false)
     const [archiving, setArchiving] = useState(false)
     const [archiveError, setArchiveError] = useState<string | null>(null)
+    // ── Metrics state ────────────────────────────────────────────────────────────
+    const [metrics, setMetrics] = useState<ProjectMetrics | null>(null)
+    const [metricsLoading, setMetricsLoading] = useState(false)
 
+    useEffect(() => {
+        if (isEditing) return
+        let cancelled = false
+        setMetricsLoading(true)
+        ipc.getProjectMetrics(project.id)
+            .then((res) => {
+                if (!cancelled && res.success && res.data) setMetrics(res.data)
+            })
+            .catch(() => { /* metrics are non-critical; ignore errors */ })
+            .finally(() => { if (!cancelled) setMetricsLoading(false) })
+        return () => { cancelled = true }
+    }, [project.id, isEditing])
     // ── Handlers ─────────────────────────────────────────────────────────────
 
     /** Opens edit mode and resets form to current project values. */
@@ -395,6 +432,111 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                         {t('projects.archive')}
                     </Button>
                 )}
+            </div>
+
+            {/* ── Metrics ──────────────────────────────────────────────────── */}
+            <div className="space-y-4">
+                <h3 className="font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                    {t('metrics.title')}
+                </h3>
+
+                {metricsLoading ? (
+                    /* Skeleton placeholders */
+                    <div className="animate-pulse space-y-3" aria-busy="true" aria-label="Loading metrics">
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="h-20 rounded-lg bg-zinc-800" />
+                            <div className="h-20 rounded-lg bg-zinc-800" />
+                        </div>
+                        <div className="h-40 rounded-lg bg-zinc-800" />
+                        <div className="h-28 rounded-lg bg-zinc-800" />
+                    </div>
+                ) : metrics ? (
+                    <>
+                        {/* Time invested + Session count */}
+                        <div className="grid grid-cols-2 gap-3">
+                            <MetricCard
+                                label={t('metrics.timeInvested')}
+                                value={formatTime(metrics.totalMs)}
+                            />
+                            <MetricCard
+                                label={t('metrics.sessions')}
+                                value={metrics.sessionCount}
+                            />
+                        </div>
+
+                        {/* Daily validation progress chart */}
+                        <div>
+                            <p className="mb-2 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                                {t('metrics.dailyProgress')}
+                            </p>
+                            {metrics.dailyProgress.length > 0 ? (
+                                <ResponsiveContainer width="100%" height={160}>
+                                    <BarChart
+                                        data={metrics.dailyProgress}
+                                        margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+                                    >
+                                        <XAxis
+                                            dataKey="day"
+                                            tickFormatter={(d: string) => d.slice(5).replace('-', '/')}
+                                            tick={{ fontSize: 10, fill: '#71717a' }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                        />
+                                        <YAxis hide />
+                                        <Tooltip
+                                            contentStyle={{
+                                                backgroundColor: '#18181b',
+                                                border: '1px solid rgba(255,255,255,0.08)',
+                                                borderRadius: '6px',
+                                                fontSize: '12px',
+                                                color: '#e4e4e7',
+                                            }}
+                                            cursor={{ fill: 'rgba(99,102,241,0.1)' }}
+                                        />
+                                        <Bar
+                                            dataKey="count"
+                                            fill="#6366f1"
+                                            stroke="transparent"
+                                            radius={[3, 3, 0, 0]}
+                                        />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            ) : (
+                                <p className="font-sans text-xs text-evergreen-muted">
+                                    {t('metrics.noActivity')}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Unstable modules */}
+                        <div>
+                            <p className="mb-2 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                                {t('metrics.unstableModules')}
+                            </p>
+                            {metrics.unstableModules.length > 0 ? (
+                                <ul className="space-y-1.5">
+                                    {metrics.unstableModules.map((m, index) => (
+                                        <li
+                                            key={index}
+                                            className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-2"
+                                        >
+                                            <span className="truncate font-sans text-xs text-evergreen-text">
+                                                {m.phaseName}
+                                            </span>
+                                            <span className="ml-2 shrink-0 rounded-full bg-red-900 px-2 py-0.5 font-mono text-[10px] text-red-300">
+                                                {m.unstableCount}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="font-sans text-xs text-evergreen-muted">
+                                    {t('metrics.allStable')}
+                                </p>
+                            )}
+                        </div>
+                    </>
+                ) : null}
             </div>
         </div>
     )

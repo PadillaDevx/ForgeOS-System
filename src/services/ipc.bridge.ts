@@ -10,7 +10,7 @@ import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession } from '../types/session.types'
 import type { GitHubRepo, GitHubIssue, GitHubUser } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
-import type { Project, ProjectWithProgress, CreateProjectInput } from '../types/project.types'
+import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics } from '../types/project.types'
 import type {
     ValidationPhase,
     ValidationPhaseWithProgress,
@@ -294,6 +294,14 @@ export function archiveProject(id: string): Promise<IpcResponse<Project | null>>
  */
 export function deleteProject(id: string): Promise<IpcResponse<void>> {
     return getApi().deleteProject(id) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Returns aggregated metrics for a project: time invested, daily progress,
+ * and top unstable phases.
+ */
+export function getProjectMetrics(projectId: string): Promise<IpcResponse<ProjectMetrics>> {
+    return getApi().getProjectMetrics(projectId) as Promise<IpcResponse<ProjectMetrics>>
 }
 
 // ─── Shell ────────────────────────────────────────────────────────────────────

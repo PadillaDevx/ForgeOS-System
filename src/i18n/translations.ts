@@ -93,6 +93,12 @@ export type TranslationKey =
     | 'metrics.repositories'
     | 'metrics.loading'
     | 'metrics.noData'
+    | 'metrics.timeInvested'
+    | 'metrics.sessions'
+    | 'metrics.dailyProgress'
+    | 'metrics.unstableModules'
+    | 'metrics.noActivity'
+    | 'metrics.allStable'
     // Common
     | 'common.loading'
     | 'common.error'
@@ -308,6 +314,12 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'metrics.repositories': 'Repositorios',
         'metrics.loading': 'Cargando métricas…',
         'metrics.noData': 'Sin datos disponibles',
+        'metrics.timeInvested': 'Tiempo invertido',
+        'metrics.sessions': 'Sesiones',
+        'metrics.dailyProgress': 'Progreso diario de validación',
+        'metrics.unstableModules': 'Módulos inestables',
+        'metrics.noActivity': 'Sin actividad registrada',
+        'metrics.allStable': '¡Todas las fases se ven estables!',
         // Common
         'common.loading': 'Cargando…',
         'common.error': 'Ocurrió un error',
@@ -522,6 +534,12 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'metrics.repositories': 'Repositories',
         'metrics.loading': 'Loading metrics…',
         'metrics.noData': 'No data available',
+        'metrics.timeInvested': 'Time invested',
+        'metrics.sessions': 'Sessions',
+        'metrics.dailyProgress': 'Daily validation progress',
+        'metrics.unstableModules': 'Unstable modules',
+        'metrics.noActivity': 'No activity recorded yet',
+        'metrics.allStable': 'All phases look stable!',
         // Common
         'common.loading': 'Loading…',
         'common.error': 'An error occurred',

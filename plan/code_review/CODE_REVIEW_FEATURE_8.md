@@ -1,131 +1,207 @@
-# Code Review — Feature 8: Metrics Dashboard
+# Code Review — Feature 8: Project Metrics
 
-**Date:** 2026-05-14  
-**Reviewer:** GitHub Copilot  
-**Scope:** `src/components/ui/MetricCard.tsx`, `src/components/ui/BarChart.tsx`, `src/pages/Metrics/MetricsPage.tsx`  
-**Context:** `src/types/session.types.ts` (MetricsData), `src/services/ipc.bridge.ts`
-
----
-
-## Checklist
-
-| Criterion | Status |
-|-----------|--------|
-| TypeScript strict — zero `any` | ✅ PASS |
-| SVG BarChart accessible (`aria-label`, empty fallback) | ✅ FIXED |
-| Error / loading / empty states handled | ✅ PASS |
-| `getAllMetrics` IPC with try/catch | ✅ PASS |
-| `formatMs` correct | ✅ PASS |
-| No hardcoded Spanish strings | ✅ PASS |
+**Rama:** `feat/projects-db-layer`  
+**Fecha:** 2026-05-15  
+**Revisor:** GitHub Copilot (Claude Sonnet 4.6)  
+**Estado tests:** ✅ 196/196 passing
 
 ---
 
-## TypeScript Check
+## Archivos revisados
 
+| Archivo | Tipo |
+|---|---|
+| `electron/db/queries/project-metrics.queries.ts` | Nuevo |
+| `electron/ipc/projects.ipc.ts` | Modificado (handler `get-metrics`) |
+| `src/pages/Projects/tabs/GeneralTab.tsx` | Modificado (sección metrics) |
+| `electron/db/__tests__/metrics.test.ts` | Nuevo |
+| `docs/architecture/projects.md` | Nuevo |
+| `docs/architecture/validation.md` | Nuevo |
+
+---
+
+## Resumen ejecutivo
+
+La implementación es sólida: todos los tests pasan, la estructura de capas es consistente con el resto del proyecto, y la UI maneja correctamente loading y empty state. No hay issues críticos. Se identifican **4 issues medios** y **3 bajos**.
+
+---
+
+## Issues Críticos
+
+_Ninguno._
+
+---
+
+## Issues Medios
+
+### M1 — `getValidationProgressByDay`: `LIMIT 30` no equivale a "últimos 30 días"
+
+**Archivo:** `electron/db/queries/project-metrics.queries.ts` · línea 63
+
+```sql
+-- Query actual
+SELECT date(validated_at) AS day, COUNT(*) AS count
+FROM validation_items
+WHERE project_id = ?
+  AND validated_at IS NOT NULL
+GROUP BY day
+ORDER BY day DESC
+LIMIT 30
 ```
-npm run typecheck → 0 errors, 0 warnings
+
+**Problema:** El comentario y la documentación dicen "last 30 days", pero `LIMIT 30` limita a las **30 fechas con actividad más recientes de toda la historia**, no a los últimos 30 días del calendario. Para un proyecto con actividad esporádica, los datos del gráfico podrían venir de meses o años atrás, con la etiqueta de "progreso reciente".
+
+**Fix recomendado:** Agregar un filtro de rango antes del `LIMIT`:
+```sql
+WHERE project_id = ?
+  AND validated_at IS NOT NULL
+  AND validated_at >= date('now', '-30 days')
 ```
 
 ---
 
-## Findings
+### M2 — `getValidationProgressByDay`: cuenta ítems `broken`/`partial` como "progreso"
 
-### [MEDIUM] `BarChart.tsx` — Missing `role` on `aria-label` container (FIXED)
+**Archivo:** `electron/db/queries/project-metrics.queries.ts` · línea 63  
+**Archivo relacionado:** `src/pages/Projects/tabs/GeneralTab.tsx` · sección métricas
 
-**File:** `src/components/ui/BarChart.tsx`  
-**Severity:** Medium — WCAG 2.1 failure (1.3.1 Info and Relationships)
+**Problema:** La query cuenta **todos** los ítems con `validated_at IS NOT NULL` sin importar el `status`. Un ítem marcado como `broken` o `partial` incrementa el contador de "daily progress". La UI lo etiqueta con `t('metrics.dailyProgress')`, implicando avance positivo. Un spike de ítems rotos se ve idéntico a un spike de validaciones exitosas en el gráfico de barras.
 
-`aria-label` on a generic `<div>` is ignored by screen readers without an explicit ARIA role. The SVG was correctly marked `aria-hidden="true"`, but the container needed `role="img"` to make the label accessible.
+**Fix recomendado — opción A** (contar solo validaciones con resultado positivo):
+```sql
+AND status IN ('ok', 'partial')
+```
 
-**Fix applied:**
+**Fix recomendado — opción B** (ajustar semántica sin cambiar datos): renombrar la clave i18n a `metrics.validationActivity` y actualizar el label a "Actividad de validación".
+
+---
+
+### M3 — `preload.ts`: `projectGetMetrics` rompe la convención `verbNoun`
+
+**Archivo:** `electron/preload.ts` · línea 147
+
+```typescript
+// Todas las demás funciones de proyectos siguen verbNoun:
+listProjects, getProjectById, createProject, updateProject, archiveProject, deleteProject
+
+// La nueva usa nounVerb:
+projectGetMetrics   // ← invertido
+```
+
+**Problema:** Rompe la consistencia del objeto API expuesto al renderer. Quien lee el preload directamente (o usa autocompletado) encontrará `projectGetMetrics` al buscar funciones de `project*` en lugar de `get*`.
+
+**Fix recomendado:** Renombrar en `preload.ts` a `getProjectMetrics` y actualizar la referencia en `ipc.bridge.ts`:
+```typescript
+// preload.ts
+getProjectMetrics: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_METRICS, projectId),
+
+// ipc.bridge.ts
+return getApi().getProjectMetrics(projectId) as Promise<IpcResponse<ProjectMetrics>>
+```
+
+---
+
+### M4 — `GeneralTab.tsx`: `key={m.phaseName}` frágil con fases de nombre duplicado
+
+**Archivo:** `src/pages/Projects/tabs/GeneralTab.tsx` · lista de unstable modules
+
 ```tsx
-// Before
-<div className="w-full" aria-label="Bar chart">
-
-// After
-<div className="w-full" role="img" aria-label="Bar chart">
+{metrics.unstableModules.map((m) => (
+    <li key={m.phaseName} ...>
 ```
 
----
+**Problema:** El esquema de `validation_phases` no tiene constraint `UNIQUE(project_id, name)`, por lo que dos fases pueden compartir nombre. Si ocurre, React usará el mismo key para dos nodos distintos, causando bugs de reconciliación silenciosos (elementos no renderizan o el DOM se desincroniza).
 
-### [LOW] `MetricsPage.tsx` — Repo progress bars lacking ARIA attributes (FIXED)
-
-**File:** `src/pages/Metrics/MetricsPage.tsx`  
-**Severity:** Low — Screen readers could not convey progress bar semantics.
-
-Progress bar `<div>` elements representing time share per repository had no `role`, `aria-valuenow`, `aria-valuemin`, or `aria-valuemax`.
-
-**Fix applied:**
+**Fix recomendado — opción A** (mínimo cambio):
 ```tsx
-// Before
-<div
-  className="h-1 rounded-full bg-evergreen-accent-bright transition-all"
-  style={{ width: `${Math.min(pct, 100)}%` }}
-/>
+key={`${m.phaseName}-${index}`}
+```
 
-// After
-<div
-  role="progressbar"
-  aria-valuenow={Math.round(pct)}
-  aria-valuemin={0}
-  aria-valuemax={100}
-  aria-label={`${repo.repo_name} time share`}
-  className="h-1 rounded-full bg-evergreen-accent-bright transition-all"
-  style={{ width: `${Math.min(pct, 100)}%` }}
-/>
+**Fix recomendado — opción B** (más robusto): incluir `phaseId` en `UnstableModule` desde la query y usarlo como key.
+
+---
+
+## Issues Bajos
+
+### L1 — Test faltante: comportamiento del `LIMIT` en `getValidationProgressByDay`
+
+**Archivo:** `electron/db/__tests__/metrics.test.ts`
+
+La suite cubre bien los casos básicos, pero no hay ningún test que verifique:
+- Que se devuelven máximo 30 entradas cuando hay más de 30 días con actividad.
+- Que el orden final devuelto es ascendente (el JSDoc documenta explícitamente que se invierte el resultado para que los charts rendericen izquierda-derecha).
+
+El test "groups items correctly by day" verifica el orden relativo de 2 días, pero no el contrato del `LIMIT`.
+
+---
+
+### L2 — `GeneralTab.tsx`: sin guard de desmontaje en el fetch asíncrono
+
+**Archivo:** `src/pages/Projects/tabs/GeneralTab.tsx` · `useEffect` de métricas
+
+```typescript
+useEffect(() => {
+    if (isEditing) return
+    setMetricsLoading(true)
+    ipc.getProjectMetrics(project.id)
+        .then((res) => {
+            if (res.success && res.data) setMetrics(res.data)
+        })
+        .catch(() => { /* metrics are non-critical; ignore errors */ })
+        .finally(() => setMetricsLoading(false))
+}, [project.id, isEditing])
+```
+
+**Problema:** Si el usuario navega fuera del tab antes de que la promesa resuelva, los callbacks `.then/.finally` intentan actualizar estado de un componente desmontado. En React 18 no produce crash pero sí es un memory leak latente.
+
+**Fix recomendado:**
+```typescript
+useEffect(() => {
+    if (isEditing) return
+    let cancelled = false
+    setMetricsLoading(true)
+    ipc.getProjectMetrics(project.id)
+        .then((res) => {
+            if (!cancelled && res.success && res.data) setMetrics(res.data)
+        })
+        .catch(() => {})
+        .finally(() => { if (!cancelled) setMetricsLoading(false) })
+    return () => { cancelled = true }
+}, [project.id, isEditing])
 ```
 
 ---
 
-## No-Issue Items
+### L3 — `docs/architecture/projects.md`: typo en tabla de canales IPC
 
-### `MetricCard.tsx`
-- Clean presentational component, fully typed.
-- No `any`, no Spanish strings, no side effects.
-
-### `MetricsPage.tsx` — IPC / Error handling
-- `getAllMetrics()` wrapped in `try/catch` inside `useEffect`.
-- Three separate UI branches for loading, error, and empty states.
-- `IpcResponse.success` and `IpcResponse.error` checked correctly.
-
-### `MetricsPage.tsx` — `formatMs`
-- Correctly handles `0ms` → `"0m"`, minutes-only, hours-only, and `h m` compound.
-- Edge case: values < 1 minute (e.g., 30 000 ms) display as `"0m"` — acceptable for
-  the session-level granularity of this dashboard.
-
-### `MetricsPage.tsx` — String literals
-- All user-visible strings are English (`"Total time"`, `"Today"`, `"Active repos"`,
-  `"Weekly Activity"`, `"Time by Repository"`, `"Repositories"`).
-- Day abbreviations use `DAY_LABELS` record indexed by SQLite `strftime('%w')`.
-
-### `ipc.bridge.ts` — `getAllMetrics`
-- Explicit `Promise<IpcResponse<MetricsData>>` return type.
-- Uses `getApi()` guard that throws if called outside Electron renderer.
-
----
-
-## Infrastructure Fix
-
-**Issue:** `better-sqlite3` native bindings were compiled for a different Node.js ABI.  
-**Fix:** Ran `npm rebuild better-sqlite3` to recompile for Node.js 24.11.0.  
-**Result:** All 42 tests pass (3 suites: db queries, ipc, auth store).
-
----
-
-## Test Results
+**Archivo:** `docs/architecture/projects.md` · tabla IPC channels
 
 ```
-✓ src/store/__tests__/auth.store.test.ts  (6 tests)
-✓ electron/ipc/__tests__/ipc.test.ts     (10 tests)
-✓ electron/db/__tests__/queries.test.ts  (26 tests)
-────────────────────────────────────────
-  Test Files: 3 passed
-       Tests: 42 passed
+| `projects:update` | `handleUpdate Project` | Partially updates project fields |
 ```
+
+`handleUpdate Project` tiene un espacio en medio. El nombre real de la función es `handleUpdateProject`.
 
 ---
 
-## Summary
+## Positivos destacados
 
-2 issues fixed (1 medium, 1 low) — both accessibility-related.  
-No TypeScript errors. All tests passing. Feature 8 is production-ready.
+- **Query layer limpio:** Los tres helpers en `project-metrics.queries.ts` son simples, enfocados y sin side effects. El patrón de prepared statements inline (justificado en el JSDoc por el ciclo de inicialización de la DB) es consistente con todo el proyecto.
+- **IPC handler robusto:** `handleGetProjectMetrics` valida el input antes de tocar la DB. Las tres queries se ejecutan independientemente (sin transacción innecesaria ya que son lecturas). Errores propagados como `IpcResponse<T>`.
+- **Tests de calidad:** `metrics.test.ts` tiene helpers reutilizables bien factorizados (`insertProject`, `insertSession`, `insertPhase`, `insertItem`, `linkItemToPhase`) y cubre edge cases importantes: isolation entre proyectos, `null` duration, límite de 5 módulos, mezcla de statuses.
+- **UI correctamente estructurada:** Skeleton loading con `aria-busy`, empty states diferenciados por sección, y el chart solo se renderiza si hay datos — sin over-engineering.
+- **Documentación:** Los dos archivos en `docs/architecture/` son claros y completos, con ERDs Mermaid, tablas de tipos, y descripciones de todos los canales IPC.
+
+---
+
+## Tabla resumen
+
+| ID | Severidad | Archivo | Descripción |
+|---|---|---|---|
+| M1 | **Medio** | `project-metrics.queries.ts` | `LIMIT 30` ≠ "últimos 30 días calendario" |
+| M2 | **Medio** | `project-metrics.queries.ts` | Broken/partial cuentan como "progreso" en el gráfico |
+| M3 | **Medio** | `preload.ts` | `projectGetMetrics` rompe convención `verbNoun` |
+| M4 | **Medio** | `GeneralTab.tsx` | `key={m.phaseName}` frágil con fases de nombre duplicado |
+| L1 | Bajo | `metrics.test.ts` | Sin test para comportamiento del LIMIT en daily progress |
+| L2 | Bajo | `GeneralTab.tsx` | Sin cleanup guard en fetch asíncrono de métricas |
+| L3 | Bajo | `docs/architecture/projects.md` | Typo: `handleUpdate Project` (espacio extra) |

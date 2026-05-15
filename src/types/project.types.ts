@@ -28,6 +28,26 @@ export interface ProjectWithProgress extends Project {
     }
 }
 
+/** A single day's validated item count for the daily progress chart. */
+export interface DailyProgress {
+    day: string
+    count: number
+}
+
+/** A validation phase with the count of broken/partial items. */
+export interface UnstableModule {
+    phaseName: string
+    unstableCount: number
+}
+
+/** Aggregated per-project metrics returned by the `projects:get-metrics` IPC channel. */
+export interface ProjectMetrics {
+    totalMs: number
+    sessionCount: number
+    dailyProgress: DailyProgress[]
+    unstableModules: UnstableModule[]
+}
+
 /** Input shape for creating a new project. */
 export interface CreateProjectInput {
     name: string

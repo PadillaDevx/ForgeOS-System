@@ -137,24 +137,23 @@ Add `project_id` column to `work_sessions`. Update session creation to optionall
   - [x] Run build check
   - [x] Write tests — cover `getSessionsByProject` query and verify sessions:create correctly stores project_id
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ---
 
 ### Feature 8: Project Metrics
 Add per-project metrics: total time invested, validation progress over time, unstable modules. Surface in GeneralTab.
 
-  - [ ] Create `electron/db/queries/project-metrics.queries.ts` — export: `getProjectTimeInvested(db, projectId)` (SUM duration_ms WHERE project_id = ?), `getValidationProgressByDay(db, projectId)` (COUNT of validated items grouped by DATE(validated_at) for last 30 days), `getUnstableModules(db, projectId)` (per-phase count of broken+partial items, ORDER BY count DESC LIMIT 5)
-  - [ ] Update `electron/ipc/projects.ipc.ts` — add `projects:get-metrics` handler that calls all three metric queries and returns `ProjectMetrics` object
-  - [ ] Update `src/constants/ipc.constants.ts` — add `PROJECTS_GET_METRICS: 'projects:get-metrics'`
-  - [ ] Add `ProjectMetrics` interface to `src/types/project.types.ts` — `{ timeInvestedMs: number, progressByDay: Array<{ date: string, count: number }>, unstableModules: Array<{ phaseName: string, issues: number }> }`
-  - [ ] Update `src/services/ipc.bridge.ts` — add `getProjectMetrics(projectId: string)` bridge function
-  - [ ] Update `src/pages/Projects/tabs/GeneralTab.tsx` — after metadata section add "Project Metrics" section: `<MetricCard>` for total time (formatted Xh Xm using existing MetricCard component), bar chart (recharts BarChart) for daily validation progress (last 30 days), ordered list of top unstable modules with issue counts; show skeleton placeholders while loading; graceful empty state if no data
-  - [ ] Create `docs/architecture/projects.md` — ERD diagram (Mermaid) of new project-related tables, description of each table's role, data flow diagram for projects module
-  - [ ] Create `docs/architecture/validation.md` — data flow: JSON import → parser → IPC → DB → UI; schema description for validation_phases, validation_items, validation_item_phases, templates; phase reordering mechanism
-  - [ ] Run `npm run typecheck` and fix any TypeScript errors
-  - [ ] Run `npm run test:coverage` and verify overall coverage >= 80% on new files
-  - [ ] Run build check — `electron-vite build` must complete without errors
-  - [ ] Write tests for `project-metrics.queries.ts` — cover getProjectTimeInvested with known session data, getUnstableModules with mixed item statuses
-  - [ ] Pass code review
-  - [ ] Commit
+  - [x] Create `electron/db/queries/project-metrics.queries.ts` — export: `getProjectTimeInvested(db, projectId)` (SUM duration_ms WHERE project_id = ?), `getValidationProgressByDay(db, projectId)` (COUNT of validated items grouped by DATE(validated_at) for last 30 days), `getUnstableModules(db, projectId)` (per-phase count of broken+partial items, ORDER BY count DESC LIMIT 5)
+  - [x] Update `electron/ipc/projects.ipc.ts` — add `projects:get-metrics` handler that calls all three metric queries and returns `ProjectMetrics` object
+  - [x] Update `src/constants/ipc.constants.ts` — add `PROJECTS_GET_METRICS: 'projects:get-metrics'`
+  - [x] Add `ProjectMetrics` interface to `src/types/project.types.ts` — `{ totalMs, sessionCount, dailyProgress, unstableModules }`
+  - [x] Update `src/services/ipc.bridge.ts` — add `getProjectMetrics(projectId: string)` bridge function
+  - [x] Update `src/pages/Projects/tabs/GeneralTab.tsx` — after metadata section add "Project Metrics" section: `<MetricCard>` for total time (formatted Xh Xm using existing MetricCard component), bar chart (recharts BarChart) for daily validation progress (last 30 days), ordered list of top unstable modules with issue counts; show skeleton placeholders while loading; graceful empty state if no data
+  - [x] Create `docs/architecture/projects.md` — ERD diagram (Mermaid) of new project-related tables, description of each table's role, data flow diagram for projects module
+  - [x] Create `docs/architecture/validation.md` — data flow: JSON import → parser → IPC → DB → UI; schema description for validation_phases, validation_items, validation_item_phases, templates; phase reordering mechanism
+  - [x] Run `npm run typecheck` and fix any TypeScript errors
+  - [x] Run `npm run test:coverage` and verify overall coverage >= 80% on new files
+  - [x] Run build check — `electron-vite build` must complete without errors
+  - [x] Write tests for `project-metrics.queries.ts` — cover getProjectTimeInvested with known session data, getUnstableModules with mixed item statuses
+  - [x] Pass code review
