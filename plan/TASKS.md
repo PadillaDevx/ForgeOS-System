@@ -94,7 +94,7 @@ Build the full validation UI: summary metrics header, collapsible phase cards wi
   - [x] Run build check and verify drag & drop renders without errors
   - [x] Write Vitest tests for `CriticalityBadge`, `StatusIcon`, and `validation-import.service` (created next feature); mock IPC calls in `ValidationTab` test
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ---
 
