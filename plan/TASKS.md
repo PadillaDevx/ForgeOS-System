@@ -25,7 +25,7 @@ Initialize the entire project structure: tooling, config files, folder hierarchy
   - [x] Add npm scripts to package.json: dev (electron-vite dev), build (electron-vite build && electron-builder), preview, test (vitest), test:coverage (vitest --coverage).
   - [x] Run build/syntax check: execute npm run dev briefly to verify Vite starts without errors, check TypeScript with tsc --noEmit, run prettier --check on all ts/tsx files (install prettier if needed).
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ### Feature 2: Database
 Implement SQLite connection, migrations, and all query functions for sessions, checklist (including templates), and notes.
