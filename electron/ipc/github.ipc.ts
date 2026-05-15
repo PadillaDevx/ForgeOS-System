@@ -1,4 +1,226 @@
 /**
  * @file github.ipc.ts
- * @description IPC handlers for GitHub API calls (repositories, issues, user). Includes local cache fallback.
+ * @description IPC handlers for GitHub API calls (repositories, issues, authenticated user).
+ * Includes local SQLite cache fallback for offline usage via repo_cache and issue_cache tables.
  */
+
+import { ipcMain } from 'electron'
+import { Octokit } from '@octokit/rest'
+import { IPC_CHANNELS } from '../../src/constants/ipc.constants'
+import { getDb } from '../db/database'
+import type { IpcResponse } from '../../src/types/ipc.types'
+import type { GitHubRepo, GitHubIssue, GitHubUser } from '../../src/types/github.types'
+import { getSessionToken, setSessionToken } from './session-token'
+
+/**
+ * Creates an authenticated Octokit instance using the stored token.
+ */
+function createOctokit(token: string): Octokit {
+  return new Octokit({ auth: token })
+}
+
+/**
+ * Upserts a repository into the local cache.
+ */
+function upsertRepoCache(repo: GitHubRepo): void {
+  const db = getDb()
+  db.prepare(`
+    INSERT OR REPLACE INTO repo_cache (full_name, data, cached_at)
+    VALUES (@full_name, @data, @cached_at)
+  `).run({
+    full_name: repo.full_name,
+    data: JSON.stringify(repo),
+    cached_at: new Date().toISOString(),
+  })
+}
+
+/**
+ * Retrieves all cached repositories.
+ */
+function getRepoCache(): GitHubRepo[] {
+  const db = getDb()
+  const rows = db.prepare('SELECT data FROM repo_cache ORDER BY cached_at DESC').all() as {
+    data: string
+  }[]
+  return rows.map((r) => JSON.parse(r.data) as GitHubRepo)
+}
+
+/**
+ * Upserts an issue into the local cache.
+ */
+function upsertIssueCache(issue: GitHubIssue): void {
+  const db = getDb()
+  db.prepare(`
+    INSERT OR REPLACE INTO issue_cache (id, repo_name, data, cached_at)
+    VALUES (@id, @repo_name, @data, @cached_at)
+  `).run({
+    id: String(issue.id),
+    repo_name: issue.repository_full_name,
+    data: JSON.stringify(issue),
+    cached_at: new Date().toISOString(),
+  })
+}
+
+/**
+ * Retrieves cached issues for a repository.
+ */
+function getIssueCache(repoName: string): GitHubIssue[] {
+  const db = getDb()
+  const rows = db
+    .prepare('SELECT data FROM issue_cache WHERE repo_name = ? ORDER BY cached_at DESC')
+    .all(repoName) as { data: string }[]
+  return rows.map((r) => JSON.parse(r.data) as GitHubIssue)
+}
+
+/**
+ * Fetches the authenticated user's GitHub repositories with local cache fallback.
+ */
+async function handleGetRepos(): Promise<IpcResponse<GitHubRepo[]>> {
+  try {
+    const token = getSessionToken()
+    if (!token) {
+      return { success: false, error: 'Not authenticated. Please log in first.' }
+    }
+
+    const octokit = createOctokit(token)
+    const response = await octokit.repos.listForAuthenticatedUser({
+      sort: 'updated',
+      per_page: 50,
+    })
+
+    const repos: GitHubRepo[] = response.data.map((repo) => ({
+      id: repo.id,
+      name: repo.name,
+      full_name: repo.full_name,
+      description: repo.description ?? null,
+      stargazers_count: repo.stargazers_count,
+      updated_at: repo.updated_at ?? new Date().toISOString(),
+      open_issues_count: repo.open_issues_count,
+      html_url: repo.html_url,
+      owner: { login: repo.owner.login },
+    }))
+
+    for (const repo of repos) {
+      upsertRepoCache(repo)
+    }
+
+    return { success: true, data: repos }
+  } catch (error) {
+    const cached = getRepoCache()
+    if (cached.length > 0) {
+      return { success: true, data: cached, cached: true }
+    }
+
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error fetching repositories',
+    }
+  }
+}
+
+/**
+ * Fetches open issues for a specific GitHub repository with local cache fallback.
+ */
+async function handleGetIssues(
+  owner: string,
+  repo: string
+): Promise<IpcResponse<GitHubIssue[]>> {
+  try {
+    const token = getSessionToken()
+    if (!token) {
+      return { success: false, error: 'Not authenticated. Please log in first.' }
+    }
+
+    const octokit = createOctokit(token)
+    const response = await octokit.issues.listForRepo({
+      owner,
+      repo,
+      state: 'open',
+      per_page: 50,
+    })
+
+    const repoFullName = `${owner}/${repo}`
+    const issues: GitHubIssue[] = response.data
+      .filter((issue) => !issue.pull_request)
+      .map((issue) => ({
+        id: issue.id,
+        number: issue.number,
+        title: issue.title,
+        body: issue.body ?? null,
+        state: issue.state as 'open' | 'closed',
+        labels: issue.labels.map((label) =>
+          typeof label === 'string'
+            ? { id: 0, name: label, color: '000000', description: null }
+            : {
+                id: label.id ?? 0,
+                name: label.name ?? '',
+                color: label.color ?? '000000',
+                description: label.description ?? null,
+              }
+        ),
+        created_at: issue.created_at,
+        updated_at: issue.updated_at,
+        html_url: issue.html_url,
+        repository_full_name: repoFullName,
+      }))
+
+    for (const issue of issues) {
+      upsertIssueCache(issue)
+    }
+
+    return { success: true, data: issues }
+  } catch (error) {
+    const repoFullName = `${owner}/${repo}`
+    const cached = getIssueCache(repoFullName)
+    if (cached.length > 0) {
+      return { success: true, data: cached, cached: true }
+    }
+
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error fetching issues',
+    }
+  }
+}
+
+/**
+ * Fetches the authenticated GitHub user's profile.
+ */
+async function handleGetUser(): Promise<IpcResponse<GitHubUser>> {
+  try {
+    const token = getSessionToken()
+    if (!token) {
+      return { success: false, error: 'Not authenticated. Please log in first.' }
+    }
+
+    const octokit = createOctokit(token)
+    const response = await octokit.users.getAuthenticated()
+
+    const user: GitHubUser = {
+      login: response.data.login,
+      name: response.data.name ?? null,
+      avatar_url: response.data.avatar_url,
+      html_url: response.data.html_url,
+    }
+
+    setSessionToken(token)
+
+    return { success: true, data: user }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error fetching user',
+    }
+  }
+}
+
+/**
+ * Registers all GitHub API IPC handlers with the main process.
+ */
+export function registerGithubHandlers(): void {
+  ipcMain.handle(IPC_CHANNELS.GITHUB_GET_REPOS, () => handleGetRepos())
+  ipcMain.handle(IPC_CHANNELS.GITHUB_GET_ISSUES, (_, owner: string, repo: string) =>
+    handleGetIssues(owner, repo)
+  )
+  ipcMain.handle(IPC_CHANNELS.GITHUB_GET_USER, () => handleGetUser())
+}

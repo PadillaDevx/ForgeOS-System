@@ -1,5 +1,110 @@
 /**
  * @file main.ts
- * @description Main Electron process entry point. Creates BrowserWindow, initializes database,
- * registers IPC handlers, and manages app lifecycle events.
+ * @description Main Electron process entry point. Creates the BrowserWindow,
+ * initializes the SQLite database, registers all IPC handlers, and manages
+ * app lifecycle events including auto-pausing active sessions on quit.
  */
+
+import { app, BrowserWindow } from 'electron'
+import * as path from 'path'
+import { initDatabase, closeDatabase } from './db/database'
+import { getActiveSession, updateSession } from './db/queries/sessions.queries'
+import { registerAuthHandlers } from './ipc/auth.ipc'
+import { registerSessionHandlers } from './ipc/sessions.ipc'
+import { registerGithubHandlers } from './ipc/github.ipc'
+
+// Determine renderer URL based on environment
+const IS_DEV = process.env['NODE_ENV'] === 'development' || !app.isPackaged
+const RENDERER_DEV_URL = 'http://localhost:5173'
+
+let mainWindow: BrowserWindow | null = null
+
+/**
+ * Creates and configures the main application window.
+ */
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 900,
+    minHeight: 600,
+    backgroundColor: '#0e0e0e',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false, // Required for contextBridge to work with electron-vite
+    },
+  })
+
+  if (IS_DEV) {
+    mainWindow.loadURL(RENDERER_DEV_URL)
+    mainWindow.webContents.openDevTools()
+  } else {
+    mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
+  }
+
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
+}
+
+/**
+ * Auto-pauses any active work session when the app is about to quit.
+ * This prevents timer data loss on unexpected close.
+ */
+function handleActiveSessionOnQuit(): void {
+  try {
+    const activeSession = getActiveSession()
+    if (activeSession) {
+      updateSession(activeSession.id, {
+        status: 'pausada',
+      })
+      console.log(`[Main] Auto-paused active session: ${activeSession.id}`)
+    }
+  } catch (error) {
+    console.error('[Main] Failed to auto-pause active session:', error)
+  }
+}
+
+// ─── App Lifecycle ─────────────────────────────────────────────────────────────
+
+app.whenReady().then(() => {
+  // Load env variables for development
+  if (IS_DEV) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const dotenv = require('dotenv')
+      dotenv.config()
+    } catch {
+      // dotenv is optional — skip silently if not available
+    }
+  }
+
+  initDatabase()
+  registerAuthHandlers()
+  registerSessionHandlers()
+  registerGithubHandlers()
+
+  createWindow()
+
+  app.on('activate', () => {
+    // On macOS re-create window when dock icon is clicked and no windows are open
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow()
+    }
+  })
+})
+
+app.on('will-quit', () => {
+  handleActiveSessionOnQuit()
+  closeDatabase()
+})
+
+app.on('window-all-closed', () => {
+  // On macOS keep the app running in the menu bar
+  if (process.platform !== 'darwin') {
+    app.quit()
+  }
+})
