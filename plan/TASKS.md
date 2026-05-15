@@ -55,7 +55,7 @@ Implement the full Electron IPC layer: preload contextBridge, typed renderer bri
   - [x] Run all tests: vitest run electron/ipc/__tests__/ — fix any failures before proceeding.
   - [x] Run build/syntax check: tsc --noEmit, prettier --check.
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ### Feature 4: GitHub Authentication
 Implement GitHub OAuth device flow in AuthPage, auth Zustand store, React Router setup, and app entry point.
