@@ -267,7 +267,21 @@ const IPC_CHANNELS = {
   PROJECTS_ARCHIVE: "projects:archive",
   PROJECTS_DELETE: "projects:delete",
   // Shell utilities
-  SHELL_OPEN_EXTERNAL: "shell:open-external"
+  SHELL_OPEN_EXTERNAL: "shell:open-external",
+  // Validation
+  VALIDATION_GET_PHASES: "validation:get-phases",
+  VALIDATION_GET_PHASE_ITEMS: "validation:get-phase-items",
+  VALIDATION_CREATE_PHASE: "validation:create-phase",
+  VALIDATION_UPDATE_PHASE: "validation:update-phase",
+  VALIDATION_DELETE_PHASE: "validation:delete-phase",
+  VALIDATION_REORDER_PHASES: "validation:reorder-phases",
+  VALIDATION_CREATE_ITEM: "validation:create-item",
+  VALIDATION_UPDATE_ITEM_STATUS: "validation:update-item-status",
+  VALIDATION_UPDATE_ITEM: "validation:update-item",
+  VALIDATION_REMOVE_ITEM_FROM_PHASE: "validation:remove-item-from-phase",
+  VALIDATION_DELETE_ITEM: "validation:delete-item",
+  VALIDATION_GET_SUMMARY: "validation:get-summary",
+  VALIDATION_IMPORT_JSON: "validation:import-json"
 };
 let _sessionToken = null;
 let _currentLogin = null;
@@ -663,7 +677,7 @@ function getActiveReposCount() {
   const row = stmt.get();
   return row.count;
 }
-async function safeHandle(fn) {
+async function safeHandle$1(fn) {
   try {
     return { success: true, data: await fn() };
   } catch (error) {
@@ -681,68 +695,68 @@ function registerSessionHandlers() {
     if (typeof input.issue_id !== "number") {
       return { success: false, error: "Invalid input: issue_id must be a number" };
     }
-    return safeHandle(() => createSession({ ...input, github_login: getCurrentLogin() ?? "" }));
+    return safeHandle$1(() => createSession({ ...input, github_login: getCurrentLogin() ?? "" }));
   });
   electron.ipcMain.handle(
     IPC_CHANNELS.SESSIONS_UPDATE,
-    (_, id, input) => safeHandle(() => updateSession(id, input))
+    (_, id, input) => safeHandle$1(() => updateSession(id, input))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.SESSIONS_GET_ALL,
-    () => safeHandle(() => getAllSessions(getCurrentLogin() ?? void 0))
+    () => safeHandle$1(() => getAllSessions(getCurrentLogin() ?? void 0))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.SESSIONS_GET_BY_REPO,
-    (_, repoName) => safeHandle(() => getSessionsByRepo(repoName))
+    (_, repoName) => safeHandle$1(() => getSessionsByRepo(repoName))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.SESSIONS_GET_ACTIVE,
-    () => safeHandle(() => getActiveSession(getCurrentLogin() ?? void 0))
+    () => safeHandle$1(() => getActiveSession(getCurrentLogin() ?? void 0))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.CHECKLIST_GET,
-    (_, sessionId) => safeHandle(() => getChecklistBySession(sessionId))
+    (_, sessionId) => safeHandle$1(() => getChecklistBySession(sessionId))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.CHECKLIST_ADD,
-    (_, sessionId, text) => safeHandle(() => addChecklistItem(sessionId, text))
+    (_, sessionId, text) => safeHandle$1(() => addChecklistItem(sessionId, text))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.CHECKLIST_TOGGLE,
-    (_, id, checked) => safeHandle(() => toggleChecklistItem(id, checked))
+    (_, id, checked) => safeHandle$1(() => toggleChecklistItem(id, checked))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.CHECKLIST_DELETE,
-    (_, id) => safeHandle(() => deleteChecklistItem(id))
+    (_, id) => safeHandle$1(() => deleteChecklistItem(id))
   );
-  electron.ipcMain.handle(IPC_CHANNELS.TEMPLATES_GET, () => safeHandle(() => getTemplates()));
+  electron.ipcMain.handle(IPC_CHANNELS.TEMPLATES_GET, () => safeHandle$1(() => getTemplates()));
   electron.ipcMain.handle(
     IPC_CHANNELS.TEMPLATES_CREATE,
-    (_, name) => safeHandle(() => createTemplate(name))
+    (_, name) => safeHandle$1(() => createTemplate(name))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.TEMPLATES_GET_ITEMS,
-    (_, templateId) => safeHandle(() => getTemplateItems(templateId))
+    (_, templateId) => safeHandle$1(() => getTemplateItems(templateId))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.TEMPLATES_DELETE,
-    (_, id) => safeHandle(() => deleteTemplate(id))
+    (_, id) => safeHandle$1(() => deleteTemplate(id))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.TEMPLATES_ADD_ITEM,
-    (_, templateId, text, position) => safeHandle(() => addTemplateItem(templateId, text, position))
+    (_, templateId, text, position) => safeHandle$1(() => addTemplateItem(templateId, text, position))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.NOTES_GET,
-    (_, sessionId) => safeHandle(() => getNoteBySession(sessionId))
+    (_, sessionId) => safeHandle$1(() => getNoteBySession(sessionId))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.NOTES_UPSERT,
-    (_, sessionId, content) => safeHandle(() => upsertNote(sessionId, content))
+    (_, sessionId, content) => safeHandle$1(() => upsertNote(sessionId, content))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.METRICS_GET_ALL,
-    () => safeHandle(() => ({
+    () => safeHandle$1(() => ({
       weeklyByDay: getWeeklyTimeByDay(),
       byRepo: getTimeByRepo(),
       completionRate: getChecklistCompletionRate(),
@@ -4720,7 +4734,7 @@ function listProjectsWithProgress() {
     }
   }));
 }
-const VALID_STATUSES = ["active", "paused", "completed", "archived"];
+const VALID_STATUSES$1 = ["active", "paused", "completed", "archived"];
 function handleListProjects() {
   try {
     const projects = listProjectsWithProgress();
@@ -4750,7 +4764,7 @@ function handleCreateProject(_event, input) {
   if (input.name.trim().length > 200) {
     return { success: false, error: "Project name must be 200 characters or less" };
   }
-  if (input.status !== void 0 && !VALID_STATUSES.includes(input.status)) {
+  if (input.status !== void 0 && !VALID_STATUSES$1.includes(input.status)) {
     return { success: false, error: `Invalid project status: ${String(input.status)}` };
   }
   if (input.tags !== void 0 && !Array.isArray(input.tags)) {
@@ -4778,7 +4792,7 @@ function handleUpdateProject(_event, id, patch) {
       return { success: false, error: "Project name must be 200 characters or less" };
     }
   }
-  if (patch.status !== void 0 && !VALID_STATUSES.includes(patch.status)) {
+  if (patch.status !== void 0 && !VALID_STATUSES$1.includes(patch.status)) {
     return { success: false, error: `Invalid project status: ${String(patch.status)}` };
   }
   if (patch.tags !== void 0 && !Array.isArray(patch.tags)) {
@@ -4841,6 +4855,303 @@ function registerShellHandlers() {
     }
   });
 }
+function getPhasesWithProgress(projectId) {
+  const db2 = getDb();
+  const stmt = db2.prepare(`
+    SELECT
+      p.id,
+      p.project_id   AS projectId,
+      p.name,
+      p.description,
+      p.order_index  AS orderIndex,
+      p.created_at   AS createdAt,
+      COUNT(vip.item_id)                                   AS total,
+      COALESCE(SUM(CASE WHEN vi.status = 'ok' THEN 1 ELSE 0 END), 0) AS ok
+    FROM validation_phases p
+    LEFT JOIN validation_item_phases vip ON vip.phase_id = p.id
+    LEFT JOIN validation_items vi        ON vi.id = vip.item_id
+    WHERE p.project_id = ?
+    GROUP BY p.id
+    ORDER BY p.order_index ASC
+  `);
+  return stmt.all(projectId);
+}
+function getPhaseWithItems(phaseId) {
+  const db2 = getDb();
+  const stmt = db2.prepare(`
+    SELECT
+      vi.id,
+      vi.project_id   AS projectId,
+      vi.text,
+      vi.status,
+      vi.criticality,
+      vi.notes,
+      vi.validated_at AS validatedAt,
+      vi.created_at   AS createdAt
+    FROM validation_items vi
+    INNER JOIN validation_item_phases vip ON vip.item_id = vi.id
+    WHERE vip.phase_id = ?
+    ORDER BY vip.order_index ASC
+  `);
+  return stmt.all(phaseId);
+}
+function createPhase(projectId, name, description) {
+  if (!name || name.trim() === "") throw new Error("Phase name cannot be empty");
+  const db2 = getDb();
+  const id = crypto$1.randomUUID();
+  const created_at = (/* @__PURE__ */ new Date()).toISOString();
+  const maxRow = db2.prepare("SELECT COALESCE(MAX(order_index), -1) AS max FROM validation_phases WHERE project_id = ?").get(projectId);
+  const order_index = maxRow.max + 1;
+  db2.prepare(`
+    INSERT INTO validation_phases (id, project_id, name, description, order_index, created_at)
+    VALUES (@id, @project_id, @name, @description, @order_index, @created_at)
+  `).run({ id, project_id: projectId, name, description: description ?? null, order_index, created_at });
+  return getPhaseById(id);
+}
+function updatePhase(id, patch) {
+  const db2 = getDb();
+  const allowed = ["name", "description"];
+  const fields = allowed.filter((k) => k in patch && patch[k] !== void 0).map((k) => `${k} = @${k}`).join(", ");
+  if (!fields) return getPhaseById(id);
+  db2.prepare(`UPDATE validation_phases SET ${fields} WHERE id = @id`).run({ id, ...patch });
+  return getPhaseById(id);
+}
+function deletePhase(id) {
+  const db2 = getDb();
+  db2.prepare("DELETE FROM validation_phases WHERE id = ?").run(id);
+}
+function reorderPhases(projectId, orderedIds) {
+  const db2 = getDb();
+  const existingRows = db2.prepare("SELECT id FROM validation_phases WHERE project_id = ?").all(projectId);
+  if (orderedIds.length !== existingRows.length) {
+    throw new Error(
+      `reorderPhases: expected ${existingRows.length} phase IDs but got ${orderedIds.length}`
+    );
+  }
+  const existingIds = new Set(existingRows.map((r) => r.id));
+  for (const id of orderedIds) {
+    if (!existingIds.has(id)) {
+      throw new Error(`reorderPhases: phase ID "${id}" does not belong to project "${projectId}"`);
+    }
+  }
+  const update = db2.prepare(
+    "UPDATE validation_phases SET order_index = @order_index WHERE id = @id AND project_id = @project_id"
+  );
+  const tx = db2.transaction((ids) => {
+    ids.forEach((phaseId, index) => {
+      update.run({ order_index: index, id: phaseId, project_id: projectId });
+    });
+  });
+  tx(orderedIds);
+}
+function createItem(projectId, text, criticality = "normal") {
+  if (!text || text.trim() === "") throw new Error("Item text cannot be empty");
+  const db2 = getDb();
+  const id = crypto$1.randomUUID();
+  const created_at = (/* @__PURE__ */ new Date()).toISOString();
+  db2.prepare(`
+    INSERT INTO validation_items (id, project_id, text, status, criticality, created_at)
+    VALUES (@id, @project_id, @text, 'pending', @criticality, @created_at)
+  `).run({ id, project_id: projectId, text, criticality, created_at });
+  return getItemById(id);
+}
+function addItemToPhase(itemId, phaseId, orderIndex) {
+  const db2 = getDb();
+  let idx = orderIndex;
+  if (idx === void 0) {
+    const maxRow = db2.prepare(
+      "SELECT COALESCE(MAX(order_index), -1) AS max FROM validation_item_phases WHERE phase_id = ?"
+    ).get(phaseId);
+    idx = maxRow.max + 1;
+  }
+  db2.prepare(`
+    INSERT INTO validation_item_phases (item_id, phase_id, order_index)
+    VALUES (@item_id, @phase_id, @order_index)
+  `).run({ item_id: itemId, phase_id: phaseId, order_index: idx });
+}
+function updateItemStatus(id, status, notes) {
+  const db2 = getDb();
+  const resolvedStatuses = ["ok", "broken", "partial"];
+  const validated_at = resolvedStatuses.includes(status) ? (/* @__PURE__ */ new Date()).toISOString() : null;
+  const notesClause = notes !== void 0 ? ", notes = @notes" : "";
+  db2.prepare(
+    `UPDATE validation_items SET status = @status, validated_at = @validated_at${notesClause} WHERE id = @id`
+  ).run({ id, status, validated_at, ...notes !== void 0 ? { notes } : {} });
+  return getItemById(id);
+}
+function updateItem(id, patch) {
+  const db2 = getDb();
+  const allowed = ["text", "criticality"];
+  const fields = allowed.filter((k) => k in patch && patch[k] !== void 0).map((k) => `${k} = @${k}`).join(", ");
+  if (!fields) return getItemById(id);
+  db2.prepare(`UPDATE validation_items SET ${fields} WHERE id = @id`).run({ id, ...patch });
+  return getItemById(id);
+}
+function removeItemFromPhase(itemId, phaseId) {
+  const db2 = getDb();
+  db2.prepare(
+    "DELETE FROM validation_item_phases WHERE item_id = ? AND phase_id = ?"
+  ).run(itemId, phaseId);
+}
+function deleteItem(id) {
+  const db2 = getDb();
+  db2.prepare("DELETE FROM validation_items WHERE id = ?").run(id);
+}
+function getValidationSummary(projectId) {
+  const db2 = getDb();
+  const row = db2.prepare(`
+    SELECT
+      COUNT(*)                                                              AS total,
+      COALESCE(SUM(CASE WHEN status = 'ok'          THEN 1 ELSE 0 END), 0) AS ok,
+      COALESCE(SUM(CASE WHEN status = 'broken'      THEN 1 ELSE 0 END), 0) AS broken,
+      COALESCE(SUM(CASE WHEN status = 'partial'     THEN 1 ELSE 0 END), 0) AS partial,
+      COALESCE(SUM(CASE WHEN status = 'unvalidated' THEN 1 ELSE 0 END), 0) AS unvalidated,
+      COALESCE(SUM(CASE WHEN criticality = 'critical' AND status IN ('pending','broken') THEN 1 ELSE 0 END), 0) AS criticalPending
+    FROM validation_items
+    WHERE project_id = ?
+  `).get(projectId);
+  return row;
+}
+function getPhaseById(id) {
+  const db2 = getDb();
+  const row = db2.prepare(`
+    SELECT
+      id,
+      project_id  AS projectId,
+      name,
+      description,
+      order_index AS orderIndex,
+      created_at  AS createdAt
+    FROM validation_phases WHERE id = ?
+  `).get(id);
+  return row ?? null;
+}
+function getItemById(id) {
+  const db2 = getDb();
+  const row = db2.prepare(`
+    SELECT
+      id,
+      project_id   AS projectId,
+      text,
+      status,
+      criticality,
+      notes,
+      validated_at AS validatedAt,
+      created_at   AS createdAt
+    FROM validation_items WHERE id = ?
+  `).get(id);
+  return row ?? null;
+}
+const VALID_STATUSES = ["pending", "ok", "broken", "partial", "unvalidated"];
+const VALID_CRITICALITIES = ["critical", "high", "normal", "low"];
+async function safeHandle(fn) {
+  try {
+    return { success: true, data: await fn() };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error"
+    };
+  }
+}
+function registerValidationIpc(ipcMainInstance) {
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_GET_PHASES,
+    (_, projectId) => safeHandle(() => getPhasesWithProgress(projectId))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_GET_PHASE_ITEMS,
+    (_, phaseId) => safeHandle(() => getPhaseWithItems(phaseId))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_CREATE_PHASE,
+    (_, projectId, name, description) => safeHandle(() => {
+      if (!name || name.trim() === "") throw new Error("Phase name cannot be empty");
+      return createPhase(projectId, name, description);
+    })
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_UPDATE_PHASE,
+    (_, id, patch) => safeHandle(() => updatePhase(id, patch))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_DELETE_PHASE,
+    (_, id) => safeHandle(() => deletePhase(id))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_REORDER_PHASES,
+    (_, projectId, orderedIds) => safeHandle(() => reorderPhases(projectId, orderedIds))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_CREATE_ITEM,
+    (_, projectId, text, criticality, phaseId) => safeHandle(() => {
+      if (!text || text.trim() === "") throw new Error("Item text cannot be empty");
+      if (criticality !== void 0 && !VALID_CRITICALITIES.includes(criticality)) {
+        throw new Error(`Invalid criticality: ${criticality}`);
+      }
+      const db2 = getDb();
+      return db2.transaction(() => {
+        const item = createItem(projectId, text, criticality);
+        addItemToPhase(item.id, phaseId);
+        return item;
+      })();
+    })
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_UPDATE_ITEM_STATUS,
+    (_, id, status, notes) => safeHandle(() => {
+      if (!VALID_STATUSES.includes(status)) throw new Error(`Invalid status: ${status}`);
+      return updateItemStatus(id, status, notes);
+    })
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_UPDATE_ITEM,
+    (_, id, patch) => safeHandle(() => {
+      if (patch.criticality !== void 0 && !VALID_CRITICALITIES.includes(patch.criticality)) {
+        throw new Error(`Invalid criticality: ${patch.criticality}`);
+      }
+      return updateItem(id, patch);
+    })
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_REMOVE_ITEM_FROM_PHASE,
+    (_, itemId, phaseId) => safeHandle(() => removeItemFromPhase(itemId, phaseId))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_DELETE_ITEM,
+    (_, id) => safeHandle(() => deleteItem(id))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_GET_SUMMARY,
+    (_, projectId) => safeHandle(() => getValidationSummary(projectId))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_IMPORT_JSON,
+    (_, payload) => safeHandle(() => {
+      const db2 = getDb();
+      const { projectId, phases, mode } = payload;
+      const tx = db2.transaction(() => {
+        if (mode === "replace") {
+          db2.prepare("DELETE FROM validation_phases WHERE project_id = ?").run(projectId);
+        }
+        let createdPhases = 0;
+        let createdItems = 0;
+        for (const phaseData of phases) {
+          const phase = createPhase(projectId, phaseData.name, phaseData.description);
+          createdPhases++;
+          for (const itemData of phaseData.items) {
+            const criticality = itemData.criticality ?? "normal";
+            const item = createItem(projectId, itemData.text, criticality);
+            addItemToPhase(item.id, phase.id);
+            createdItems++;
+          }
+        }
+        return { createdPhases, createdItems };
+      });
+      return tx();
+    })
+  );
+}
 const IS_DEV = process.env["NODE_ENV"] === "development" || !electron.app.isPackaged;
 const RENDERER_DEV_URL = "http://localhost:5173";
 let mainWindow = null;
@@ -4897,6 +5208,7 @@ electron.app.whenReady().then(() => {
   registerGithubHandlers();
   registerProjectsHandlers();
   registerShellHandlers();
+  registerValidationIpc(electron.ipcMain);
   createWindow();
   electron.app.on("activate", () => {
     if (electron.BrowserWindow.getAllWindows().length === 0) {

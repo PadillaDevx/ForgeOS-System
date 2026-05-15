@@ -166,6 +166,33 @@ export type TranslationKey =
     | 'projects.totalTime'
     | 'projects.comingSoon'
     | 'projects.comingSoonHint'
+    // Validation
+    | 'validation.status.pending'
+    | 'validation.status.ok'
+    | 'validation.status.broken'
+    | 'validation.status.partial'
+    | 'validation.status.unvalidated'
+    | 'validation.criticality.critical'
+    | 'validation.criticality.high'
+    | 'validation.criticality.normal'
+    | 'validation.criticality.low'
+    | 'validation.addPhase'
+    | 'validation.addItem'
+    | 'validation.importJson'
+    | 'validation.loadTemplate'
+    | 'validation.emptyPhases'
+    | 'validation.emptyPhasesHint'
+    | 'validation.deletePhase'
+    | 'validation.deleteItem'
+    | 'validation.removeFromPhase'
+    | 'validation.total'
+    | 'validation.completed'
+    | 'validation.progress'
+    | 'validation.criticalPending'
+    | 'validation.notes'
+    | 'validation.notesPlaceholder'
+    | 'validation.phaseNamePlaceholder'
+    | 'validation.itemTextPlaceholder'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -329,6 +356,33 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.totalTime': 'Tiempo total',
         'projects.comingSoon': 'Próximamente',
         'projects.comingSoonHint': 'La pestaña de Validación estará disponible en la Feature 5.',
+        // Validation
+        'validation.status.pending': 'Pendiente',
+        'validation.status.ok': 'OK',
+        'validation.status.broken': 'Roto',
+        'validation.status.partial': 'Parcial',
+        'validation.status.unvalidated': 'Sin validar',
+        'validation.criticality.critical': 'Crítico',
+        'validation.criticality.high': 'Alto',
+        'validation.criticality.normal': 'Normal',
+        'validation.criticality.low': 'Bajo',
+        'validation.addPhase': 'Añadir fase',
+        'validation.addItem': 'Añadir ítem',
+        'validation.importJson': 'Importar JSON',
+        'validation.loadTemplate': 'Cargar plantilla',
+        'validation.emptyPhases': 'Sin fases de validación',
+        'validation.emptyPhasesHint': 'Agrega una fase para empezar a rastrear puntos de validación.',
+        'validation.deletePhase': 'Eliminar fase',
+        'validation.deleteItem': 'Eliminar ítem',
+        'validation.removeFromPhase': 'Quitar de la fase',
+        'validation.total': 'Total',
+        'validation.completed': 'Completados',
+        'validation.progress': 'Progreso',
+        'validation.criticalPending': 'Críticos pendientes',
+        'validation.notes': 'Notas',
+        'validation.notesPlaceholder': 'Añade notas…',
+        'validation.phaseNamePlaceholder': 'Nombre de la fase…',
+        'validation.itemTextPlaceholder': 'Texto del ítem…',
     },
     en: {
         // Auth
@@ -491,5 +545,32 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.totalTime': 'Total time',
         'projects.comingSoon': 'Coming soon',
         'projects.comingSoonHint': 'The Validation tab will be available in Feature 5.',
+        // Validation
+        'validation.status.pending': 'Pending',
+        'validation.status.ok': 'OK',
+        'validation.status.broken': 'Broken',
+        'validation.status.partial': 'Partial',
+        'validation.status.unvalidated': 'Unvalidated',
+        'validation.criticality.critical': 'Critical',
+        'validation.criticality.high': 'High',
+        'validation.criticality.normal': 'Normal',
+        'validation.criticality.low': 'Low',
+        'validation.addPhase': 'Add Phase',
+        'validation.addItem': 'Add Item',
+        'validation.importJson': 'Import JSON',
+        'validation.loadTemplate': 'Load Template',
+        'validation.emptyPhases': 'No validation phases yet',
+        'validation.emptyPhasesHint': 'Add a phase to start tracking validation checkpoints.',
+        'validation.deletePhase': 'Delete phase',
+        'validation.deleteItem': 'Delete item',
+        'validation.removeFromPhase': 'Remove from phase',
+        'validation.total': 'Total',
+        'validation.completed': 'Completed',
+        'validation.progress': 'Progress',
+        'validation.criticalPending': 'Critical pending',
+        'validation.notes': 'Notes',
+        'validation.notesPlaceholder': 'Add notes…',
+        'validation.phaseNamePlaceholder': 'Phase name…',
+        'validation.itemTextPlaceholder': 'Item text…',
     },
 }

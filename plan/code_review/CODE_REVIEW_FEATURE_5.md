@@ -1,267 +1,226 @@
-# Code Review - Feature 5: Repos & Issues
+# Code Review — Feature 5: Validation Tab UI
 
-## Summary
-
-TypeScript typecheck passes cleanly (0 errors). The overall architecture is solid: thin service layer,
-clean IPC bridge delegation, and correct React Router `location.state` usage for passing repo data between pages.
-The most significant problems are a missing `try/catch` in the async hook (causes infinite spinner on throw),
-dead code from a misunderstanding of how `useGitHub` is instantiated, missing label color validation,
-and accessibility gaps in focus management and `aria-label` coverage.
+**Rama:** `feat/projects-db-layer`
+**Fecha:** 2026-05-15
+**Archivos revisados:**
+- `src/components/validation/CriticalityBadge.tsx`
+- `src/components/validation/StatusButton.tsx`
+- `src/components/validation/ValidationItemRow.tsx`
+- `src/components/validation/PhaseCard.tsx`
+- `src/components/validation/ValidationSummaryHeader.tsx`
+- `src/pages/Projects/tabs/ValidationTab.tsx`
+- `src/components/validation/__tests__/validation.test.tsx`
 
 ---
 
-## Critical Issues
+## Resumen
 
-### C1 — `loadRepos` / `loadIssues` have no `try/catch`: spinner freezes on throw
-**File:** `src/hooks/useGitHub.ts` — `loadRepos` (line 41) and `loadIssues` (line 55)
+La feature implementa un sistema de validación completo: fases arrastrables (dnd-kit), ítems con estado/criticidad, edición inline, notas y resumen estadístico. La arquitectura es sólida, el código está bien estructurado y los 133 tests pasan. Sin embargo, hay **2 bugs críticos** (uno de pérdida silenciosa de datos y otro de fallos IPC sin feedback), varios problemas medianos de accesibilidad y optimistic-update incompleto, y algunos menores de rendimiento y a11y.
 
-Both `useCallback` handlers `await` the IPC call without wrapping it in `try/catch`. The IPC bridge
-`getApi()` throws a plain `Error` if `window.electronAPI` is unavailable:
+---
 
-```typescript
-// ipc.bridge.ts
-function getApi(): ElectronAPI {
-  if (!window.electronAPI) {
-    throw new Error('electronAPI is not available…')
-  }
-  return window.electronAPI
+## 🔴 Críticos
+
+### C-1: Las notas nunca se persisten (pérdida silenciosa de datos)
+
+**Archivo:** `src/components/validation/ValidationItemRow.tsx`
+
+```tsx
+const commitNotes = (): void => {
+    const trimmed = notesValue.trim()
+    if (trimmed !== (item.notes ?? '')) {
+        // Persist notes via updateItemStatus (notes param) — caller handles IPC
+        onStatusChange(item.id, item.status) // re-use to trigger save with notes
+    }
+    setShowNotes(false)
 }
 ```
 
-If this throws, execution jumps out of `loadRepos` before `setIsLoadingRepos(false)` is reached.
-The loading spinner enters an infinite state with no error message shown to the user.
+**Problema:** El comentario asume que `onStatusChange` pasará `notesValue` al IPC, pero `notesValue` es estado local privado de `ValidationItemRow` — jamás se pasa hacia afuera. `PhaseCard.handleStatusChange` sólo llama a `ipc.validationUpdateItemStatus(itemId, status)`, sin parámetro de notas. El campo `notes` no tiene callback propio en la interfaz de props (`onUpdateNotes` no existe). Toda edición de notas se **descarta silenciosamente** al hacer blur en el textarea.
 
-```typescript
-// Current (broken on throw)
-const loadRepos = useCallback(async () => {
-  setIsLoadingRepos(true)
-  setReposError(null)
-  const result = await fetchUserRepos()   // ← throws, skips everything below
-  setIsLoadingRepos(false)                // ← never called
-  // ...
-}, [])
-```
-
-The fix requires wrapping in `try/catch` and calling `setIsLoadingRepos(false)` in a `finally` block
-(or resetting in the catch path) and writing to `setReposError` / `setIssuesError`.
+**Fix necesario:** Añadir `onUpdateNotes: (itemId: string, notes: string) => void` a `ValidationItemRowProps` y llamarlo en `commitNotes`, mapeado a `ipc.validationUpdateItem(itemId, { notes })` en `PhaseCard`.
 
 ---
 
-### C2 — `selectRepo(repo)` in `ReposPage.handleSelectRepo` is dead code (state isolation misunderstanding)
-**File:** `src/pages/Repos/ReposPage.tsx` — `handleSelectRepo` (line ~110)
+### C-2: Fallos de IPC silenciados sin feedback al usuario
 
-`useGitHub()` is not a shared context — every component that calls it receives an **independent hook instance**
-with its own local state. `ReposPage` and `IssuesPage` each instantiate separate copies.
+**Archivo:** `src/components/validation/PhaseCard.tsx`
 
-```typescript
-// ReposPage.tsx
-const handleSelectRepo = (repo: GitHubRepo): void => {
-  selectRepo(repo)  // ← updates ReposPage's private hook copy
-  navigate(`/repos/${repo.owner.login}/${repo.name}/issues`, { state: { repo } })
-  // ↑ immediately unmounts ReposPage, discarding its hook state
+```tsx
+const handleStatusChange = async (itemId: string, status: ValidationStatus): Promise<void> => {
+    const res = await ipc.validationUpdateItemStatus(itemId, status)
+    if (res.success && res.data) {
+        setItems((prev) => prev.map((it) => (it.id === itemId ? res.data! : it)))
+        onItemsChange(phase.id)
+    }
+    // res.success === false → sin revert, sin toast, sin log
 }
 ```
 
-The `selectRepo(repo)` call sets `selectedRepo` in a hook instance that is about to be destroyed.
-`IssuesPage` creates a brand-new `useGitHub()` instance where `selectedRepo` is `null`.
-The repo data reaches `IssuesPage` correctly — but only via `location.state`, not via the hook.
-The `selectRepo` call here is entirely wasted.
+El mismo patrón se repite en `handleUpdateText`, `handleUpdateCriticality`, `handleRemoveFromPhase` y `handleDeleteItem`: si el IPC falla, la UI queda en un estado inconsistente (el estado optimista del ítem permanece, pero el dato no se guardó en DB). El usuario no recibe ningún aviso.
 
-The same misunderstanding applies in `IssuesPage`'s `useEffect`:
+Asimismo, `ValidationTab.handleDeletePhase` elimina la fase del estado sin verificar el éxito del IPC:
 
-```typescript
-// IssuesPage.tsx — useEffect
-selectRepo(repo)       // ← resets issues/issuesError in a fresh hook instance
-                       //   that already has those values as initial state
+```tsx
+const handleDeletePhase = useCallback(async (phaseId: string): Promise<void> => {
+    await ipc.validationDeletePhase(phaseId)
+    setPhases((prev) => prev.filter((p) => p.id !== phaseId))  // sin comprobar éxito
+    void refreshSummary()
+}, [refreshSummary])
 ```
 
-This is harmless (just redundant) in `IssuesPage` but shows the same conceptual confusion about shared state.
+**Fix necesario:** Añadir bloque `else` (o `try/catch`) con revert del estado y notificación al usuario (toast/banner de error) en todos los handlers IPC críticos.
 
 ---
 
-## Medium Issues
+## 🟡 Medianos
 
-### M1 — `ROUTES.ISSUES` constant is never used for navigation; hardcoded path strings can drift
-**Files:** `src/constants/routes.constants.ts`, `src/pages/Repos/ReposPage.tsx`
+### M-1: `handleMoveUp` / `handleMoveDown` no revierten el optimistic update
 
-```typescript
-// routes.constants.ts
-ISSUES: '/repos/:owner/:repo/issues',
+**Archivo:** `src/pages/Projects/tabs/ValidationTab.tsx`
 
-// ReposPage.tsx — actual navigation
-navigate(`/repos/${repo.owner.login}/${repo.name}/issues`, { state: { repo } })
+```tsx
+const handleMoveUp = useCallback(async (phaseId: string): Promise<void> => {
+    const reordered = arrayMove(phases, idx, idx - 1)
+    setPhases(reordered)                                          // optimistic
+    await ipc.validationReorderPhases(project.id, ...)           // si falla, no hay revert
+}, [phases, project.id])
 ```
 
-`ROUTES.ISSUES` serves only as a route pattern in `App.tsx`. All navigation to the issues page uses a
-manually constructed string. If the route pattern changes (e.g., adding a query param or changing segment
-names), the `navigate()` call will silently diverge. A path-builder helper would close this gap:
-
-```typescript
-// e.g., buildIssuesPath(owner: string, repo: string): string
-// => `/repos/${owner}/${repo}/issues`
-```
+`handleDragEnd` sí revierte (`setPhases(phases)` en el `else`), pero `handleMoveUp`/`handleMoveDown` no. Inconsistencia en el contrato de robustez.
 
 ---
 
-### M2 — `isCached` state is not reset on failed refetch
-**File:** `src/hooks/useGitHub.ts` — `loadRepos`
+### M-2: Botón de eliminar ítem inaccesible a teclado y dispositivos táctiles
 
-On success: `setIsCached(result.cached === true)` — correct.
-On failure: `setIsCached` is not called. If the previous load was cached (`isCached === true`) and the
-next load fails, `isCached` remains `true`. The yellow "Showing cached data" banner stays visible even
-though the error state is now dominant, which is confusing.
+**Archivo:** `src/components/validation/ValidationItemRow.tsx`
 
----
-
-### M3 — `LabelBadge` does not validate `label.color` before parsing
-**File:** `src/pages/Issues/IssuesPage.tsx` — `LabelBadge` (line ~21)
-
-```typescript
-const bgColor = `#${label.color}`
-const r = parseInt(label.color.slice(0, 2), 16)
-const g = parseInt(label.color.slice(2, 4), 16)
-const b = parseInt(label.color.slice(4, 6), 16)
-const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-const textColor = luminance > 0.5 ? '#000000' : '#ffffff'
-```
-
-`GitHubLabel.color` is typed as `string` with no length/format constraint. Edge cases:
-- **Color shorter than 6 chars** (e.g., `"abc"`): `slice(4, 6)` returns `""`, `parseInt("", 16)` → `NaN`.
-  `luminance` becomes `NaN`, `NaN > 0.5` is `false` → text color defaults to `#ffffff` silently.
-  This may produce invisible white text on a light badge background.
-- **CSS injection risk via `style` prop**: Low/none. React's `style={{ backgroundColor: bgColor }}`
-  assigns the value directly to `element.style.backgroundColor`, which the browser parses as a CSS color
-  value. This cannot break out of the property or inject arbitrary CSS. No XSS vector here.
-
-The fix is a lightweight guard before rendering:
-```typescript
-const isValidColor = /^[0-9a-fA-F]{6}$/.test(label.color)
-```
-Use a fallback color (e.g., `#888888`) when the value is not a valid 6-char hex.
-
----
-
-### M4 — Race condition: concurrent `loadRepos` / `loadIssues` calls with no cancellation
-**File:** `src/hooks/useGitHub.ts`
-
-There is no AbortController, flag, or request deduplication. If the user clicks "Refresh" twice quickly,
-two IPC calls are in-flight simultaneously. Both update `repos`/`issues` state on completion — the slower
-response wins, potentially showing stale data. More critically, if the component unmounts while a fetch
-is in-progress (navigate away mid-fetch), setState is called on an unmounted tree.
-
-React 18 no longer throws on this, but the state update is silently dropped and the loading flag remains
-`true` in the now-discarded instance. No memory leak occurs because the hook instance is GC'd, but the
-pattern is fragile. Adding a `let cancelled = false` flag in the effect or moving to an `AbortController`
-(once IPC supports it) would prevent both races.
-
----
-
-### M5 — Refresh in `ReposPage` provides no visual feedback when repos are already loaded
-**File:** `src/pages/Repos/ReposPage.tsx` (line ~204)
-
-```typescript
-{isLoadingRepos && repos.length === 0 && (
-  <div>  {/* spinner */}  </div>
+```tsx
+{isHovered && (
+    <button type="button" onClick={handleDeleteClick} ...>
+        {confirmDelete ? <span>del?</span> : <Trash2 size={13} />}
+    </button>
 )}
 ```
 
-The full-page spinner only renders on the initial empty load. On a refresh (repos already populated),
-`repos.length > 0` so the spinner never appears. Only the small rotating icon on the refresh button
-provides visual feedback. This is acceptable as a design choice, but the condition should be intentional
-and documented; it currently reads as an oversight.
+`isHovered` sólo se activa mediante `onMouseEnter`. Usuarios de teclado o pantallas táctiles **nunca** pueden eliminar ítems. Además, `confirmDelete` no tiene `onBlur` de reset (a diferencia del botón de eliminar fase en `PhaseCard` que sí lo tiene), dejando el estado `confirmDelete: true` atrapado si el usuario hace click y luego tabula.
 
 ---
 
-## Minor Issues
+### M-3: Drag & drop sin soporte de teclado (KeyboardSensor ausente)
 
-### m1 — Search input missing `aria-label`
-**File:** `src/pages/Repos/ReposPage.tsx`
+**Archivo:** `src/pages/Projects/tabs/ValidationTab.tsx`
 
 ```tsx
-<input
-  type="search"
-  placeholder="Search repositories…"
-  // ← no aria-label
+const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+)
 ```
 
-`placeholder` text is not reliably announced by all screen readers as a label. Add `aria-label="Search repositories"`.
+Solo se registra `PointerSensor`. dnd-kit ofrece `KeyboardSensor` que permite reordenar fases con teclas de flecha. Sin él, el drag handle tiene `aria-label="Drag to reorder"` pero pulsar Enter/Space sobre él no inicia ninguna interacción. Los botones ▲/▼ son un buen complemento, pero no reemplazan un drag accesible.
 
 ---
 
-### m2 — Back button in `IssuesPage` has `focus:outline-none` without a replacement focus style
-**File:** `src/pages/Issues/IssuesPage.tsx`
+### M-4: Memory leak potencial en el loader de ítems de `PhaseCard`
+
+**Archivo:** `src/components/validation/PhaseCard.tsx`
+
+```tsx
+useEffect(() => {
+    if (!expanded) return
+    const load = async (): Promise<void> => {
+        setLoadingItems(true)
+        try {
+            const res = await ipc.validationGetPhaseItems(phase.id)
+            if (res.success && res.data) setItems(res.data)
+        } finally {
+            setLoadingItems(false)
+        }
+    }
+    void load()
+}, [phase.id, expanded])
+```
+
+No hay cleanup ni abort. Si el componente se desmonta mientras la petición IPC está en vuelo, se llamará `setItems`/`setLoadingItems` sobre un componente desmontado. En React 18 ya no produce crash, pero puede generar actualizaciones fantasma si el componente remonta rápidamente con el mismo `phase.id`.
+
+**Fix:** Añadir flag de cancelación con `let cancelled = false` y `return () => { cancelled = true }`, o usar `AbortController` si el IPC lo admite.
+
+---
+
+### M-5: Re-renders innecesarios — handlers en `PhaseCard` sin `useCallback`
+
+**Archivo:** `src/components/validation/PhaseCard.tsx`
+
+Los handlers `handleStatusChange`, `handleUpdateText`, `handleUpdateCriticality`, `handleRemoveFromPhase`, `handleDeleteItem` y `commitNewItem` se redefinen en cada render de `PhaseCard`. Como se pasan como props a cada `ValidationItemRow`, todos los ítems re-renderizan cuando cambia cualquier estado del padre (p. ej. `addingItem`, `loadingItems`, `newItemText`). Con listas largas, esto es un costo observable.
+
+---
+
+## 🔵 Menores
+
+### m-1: `focus:outline-none` sin fallback `focus-visible`
+
+Todos los botones e inputs interactivos usan `focus:outline-none` a secas, eliminando el ring de foco para usuarios de teclado. El patrón correcto en Tailwind es `focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400` para mantener accesibilidad sin afectar la estética con el mouse.
+
+Afecta: todos los botones en `PhaseCard`, `ValidationItemRow`, `StatusButton`, `ValidationTab`.
+
+---
+
+### m-2: `aria-expanded` ausente en botón de colapso de fase
+
+**Archivo:** `src/components/validation/PhaseCard.tsx`
 
 ```tsx
 <button
-  className="rounded p-1 text-evergreen-muted … focus:outline-none"
-  aria-label="Back to repositories"
+    aria-label={expanded ? 'Collapse phase' : 'Expand phase'}
+    ...
 >
 ```
 
-`focus:outline-none` removes the browser's default focus ring with no Tailwind `focus:ring-*` replacement.
-This button is invisible to keyboard users who rely on focus indicators. Compare with `RepoCard` and the
-refresh button in `ReposPage`, which correctly add `focus:ring-2 focus:ring-evergreen-accent-bright`.
+El `aria-label` cambia, pero `aria-expanded={expanded}` es el atributo semántico estándar para este patrón. Los lectores de pantalla lo esperan para anunciar el estado correctamente.
 
 ---
 
-### m3 — "Start" button in `IssueRow` has no contextual `aria-label`
-**File:** `src/pages/Issues/IssuesPage.tsx`
+### m-3: Tests cubren solo lógica pura, sin cobertura de rendering
+
+**Archivo:** `src/components/validation/__tests__/validation.test.tsx`
+
+Los tests verifican `nextStatus`, los mapas de clases/etiquetas y el cálculo de progreso, pero no hay tests de rendering con `@testing-library/react`. Quedan sin cobertura:
+- Que `StatusButton` llame a `onClick` con el status correcto al hacer click.
+- Que `CriticalityBadge` renderice el texto y la clase correcta según la prop.
+- Que `ValidationSummaryHeader` muestre los valores del `summary`.
+- Que `ValidationItemRow` entre en modo edición al hacer click/Enter sobre el texto.
+
+---
+
+### m-4: Objeto de opciones de `useSensor` recreado en cada render
+
+**Archivo:** `src/pages/Projects/tabs/ValidationTab.tsx`
 
 ```tsx
-<button onClick={() => onStartSession(issue)} className="…">
-  Start
-</button>
+useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
 ```
 
-A screen reader announces this as simply "Start" with no indication of which issue it acts on.
-Suggested: `aria-label={`Start session for issue #${issue.number}`}`.
+El objeto `{ activationConstraint: { distance: 5 } }` es nuevo en cada render. Aunque dnd-kit probablemente lo memoíza internamente, el patrón correcto es elevar la constante fuera del componente o memorizarla con `useMemo`.
 
 ---
 
-### m4 — Cached data banner lacks `role="status"` and error message lacks `role="alert"`
-**File:** `src/pages/Repos/ReposPage.tsx`, `src/pages/Issues/IssuesPage.tsx`
+### m-5: `span[role="button"]` podría ser `button` nativo
 
-The yellow "Showing cached data" banner and the red error paragraphs are rendered as plain `div`/`p`
-elements. Screen readers will not proactively announce dynamic changes to these elements unless they carry
-`role="status"` (polite, for cache notice) or `role="alert"` (assertive, for errors).
+**Archivos:** `ValidationItemRow.tsx` y `PhaseCard.tsx`
 
----
-
-### m5 — `repo.full_name.split('/')` silently does nothing on malformed data
-**File:** `src/pages/Issues/IssuesPage.tsx` — `useEffect` and the "Retry" button handler
-
-```typescript
-const [owner, repoName] = repo.full_name.split('/')
-if (owner && repoName) {
-  void loadIssues(owner, repoName)
-}
-```
-
-If `full_name` is malformed (no `/`), the guard silently prevents `loadIssues` from being called.
-The UI enters a permanent loading state (spinner never starts, issues never load, no error shown).
-An `else` branch writing to `setIssuesError` would make this failure visible.
+Los spans con `role="button"` + `tabIndex={0}` + `onKeyDown` son funcionalmente equivalentes a un `<button>`, pero el elemento nativo ofrece semántica mejor, soporte de formularios y eventos de teclado (Space/Enter) por defecto sin necesidad de handlers manuales.
 
 ---
 
-## Overall Assessment
+## Veredicto
 
-| Area | Status |
-|---|---|
-| TypeScript | ✅ Zero errors |
-| Navigation state (Repos→Issues→Session) | ✅ Correct via `location.state` |
-| `useGitHub` hook isolation (no shared state) | ⚠️ Misunderstood — see C2 |
-| Async error handling (try/catch) | ❌ Missing — see C1 |
-| Label color rendering | ⚠️ No validation guard — see M3 |
-| Loading state UX | ⚠️ Refresh feedback gap — see M5 |
-| Accessibility | ⚠️ Three gaps — see m1, m2, m3 |
-| Race conditions | ⚠️ No cancellation — see M4 |
-| Security (CSS injection) | ✅ Not vulnerable (React inline styles) |
+| Categoría | Cant. |
+|-----------|-------|
+| 🔴 Críticos | 2 |
+| 🟡 Medianos | 5 |
+| 🔵 Menores  | 5 |
 
-**Priority order for fixes:**
-1. **C1** — Add `try/catch` + `finally` to `loadRepos` and `loadIssues` (user-visible breakage)
-2. **C2** — Remove dead `selectRepo(repo)` call from `ReposPage.handleSelectRepo` and document the hook isolation
-3. **M3** — Add hex-format validation to `LabelBadge` with a safe fallback
-4. **M2** — Reset `isCached` to `false` on the error path in `loadRepos`
-5. **m2** — Add `focus:ring-2 focus:ring-evergreen-accent-bright` to the back button
-6. **m3** — Add contextual `aria-label` to the "Start" buttons
-7. **M1** — Introduce a `buildIssuesPath` helper to avoid hardcoded route strings
+**❌ NO aprobado para merge.**
+
+Los dos críticos son bloqueantes: **C-1** (notas perdidas en silencio) es una regresión funcional confirmada — el usuario edita, guarda y los datos desaparecen. **C-2** (fallos IPC sin feedback ni revert) hace la UI infiable bajo condiciones de error. Ambos deben corregirse antes de merge. Los medianos M-2 y M-3 (accesibilidad de delete y teclado en dnd) son recomendados resolver también en la misma iteración dada la complejidad baja del fix.
+

@@ -45,7 +45,21 @@ const IPC_CHANNELS = {
   PROJECTS_ARCHIVE: "projects:archive",
   PROJECTS_DELETE: "projects:delete",
   // Shell utilities
-  SHELL_OPEN_EXTERNAL: "shell:open-external"
+  SHELL_OPEN_EXTERNAL: "shell:open-external",
+  // Validation
+  VALIDATION_GET_PHASES: "validation:get-phases",
+  VALIDATION_GET_PHASE_ITEMS: "validation:get-phase-items",
+  VALIDATION_CREATE_PHASE: "validation:create-phase",
+  VALIDATION_UPDATE_PHASE: "validation:update-phase",
+  VALIDATION_DELETE_PHASE: "validation:delete-phase",
+  VALIDATION_REORDER_PHASES: "validation:reorder-phases",
+  VALIDATION_CREATE_ITEM: "validation:create-item",
+  VALIDATION_UPDATE_ITEM_STATUS: "validation:update-item-status",
+  VALIDATION_UPDATE_ITEM: "validation:update-item",
+  VALIDATION_REMOVE_ITEM_FROM_PHASE: "validation:remove-item-from-phase",
+  VALIDATION_DELETE_ITEM: "validation:delete-item",
+  VALIDATION_GET_SUMMARY: "validation:get-summary",
+  VALIDATION_IMPORT_JSON: "validation:import-json"
 };
 const api = {
   // Authentication
@@ -91,6 +105,20 @@ const api = {
   archiveProject: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_ARCHIVE, id),
   deleteProject: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_DELETE, id),
   // Shell utilities
-  openExternal: (url) => electron.ipcRenderer.invoke(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, url)
+  openExternal: (url) => electron.ipcRenderer.invoke(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, url),
+  // Validation
+  validationGetPhases: (projectId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_GET_PHASES, projectId),
+  validationGetPhaseItems: (phaseId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_GET_PHASE_ITEMS, phaseId),
+  validationCreatePhase: (projectId, name, description) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_CREATE_PHASE, projectId, name, description),
+  validationUpdatePhase: (id, patch) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_UPDATE_PHASE, id, patch),
+  validationDeletePhase: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_DELETE_PHASE, id),
+  validationReorderPhases: (projectId, orderedIds) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_REORDER_PHASES, projectId, orderedIds),
+  validationCreateItem: (projectId, text, criticality, phaseId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_CREATE_ITEM, projectId, text, criticality, phaseId),
+  validationUpdateItemStatus: (id, status, notes) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_UPDATE_ITEM_STATUS, id, status, notes),
+  validationUpdateItem: (id, patch) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_UPDATE_ITEM, id, patch),
+  validationRemoveItemFromPhase: (itemId, phaseId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_REMOVE_ITEM_FROM_PHASE, itemId, phaseId),
+  validationDeleteItem: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_DELETE_ITEM, id),
+  validationGetSummary: (projectId) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_GET_SUMMARY, projectId),
+  validationImportJson: (payload) => electron.ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_IMPORT_JSON, payload)
 };
 electron.contextBridge.exposeInMainWorld("electronAPI", api);

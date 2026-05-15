@@ -75,25 +75,25 @@ Create `validation_phases`, `validation_items`, and `validation_item_phases` tab
   - [x] Run `npm run typecheck` and fix any TypeScript errors
   - [x] Write tests in `electron/db/__tests__/queries.test.ts` — cover validation query functions: createPhase, createItem, addItemToPhase, updateItemStatus, getValidationSummary, reorderPhases; use in-memory SQLite with both 003 and 004 migrations applied
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ---
 
 ### Feature 5: Validation Tab UI
 Build the full validation UI: summary metrics header, collapsible phase cards with drag & drop reordering via dnd-kit, item rows with status cycling and inline notes, criticality badges. Install dnd-kit.
 
-  - [ ] Install `@dnd-kit/core` and `@dnd-kit/sortable` — run `npm install @dnd-kit/core @dnd-kit/sortable` and verify in `package.json`
-  - [ ] Create `src/components/validation/CriticalityBadge.tsx` — small badge component; prop: `criticality: ValidationCriticality`; background/text color map: critical=red-900/red-300, high=orange-900/orange-300, normal=zinc-700/zinc-400, low=zinc-800/zinc-500
-  - [ ] Create `src/components/validation/StatusIcon.tsx` — renders Lucide icon for each status: ok=CheckCircle2 (green-400), broken=XCircle (red-400), partial=AlertCircle (yellow-400), pending=Circle (zinc-500), unvalidated=MinusCircle (zinc-600); prop: `status: ValidationStatus`
-  - [ ] Create `src/components/validation/ValidationItemRow.tsx` — renders one validation item: status cycle button (click cycles pending→ok→broken→partial→unvalidated→pending), item text (click to edit inline with input, saves on Enter/blur), `<CriticalityBadge>`, notes toggle button; notes textarea appears inline below and saves on blur; delete button; calls IPC on each action
-  - [ ] Create `src/components/validation/PhaseCard.tsx` — collapsible card; header: drag handle (useSortable from dnd-kit), order number, phase name, `X/Y` progress fraction, up-arrow button, down-arrow button, collapse/expand chevron, delete button; body (when expanded): list of `<ValidationItemRow>` + "Add item" inline form; uses `useSortable` hook for dnd integration
-  - [ ] Create `src/components/validation/ValidationSummaryHeader.tsx` — 4 metric stat cards in a row: Total items (zinc), Completed ok (green), Progress % (blue), Critical pending (red); receives `ValidationSummary` prop; updates when summary changes
-  - [ ] Create `src/pages/Projects/tabs/ValidationTab.tsx` — fetches summary + phases on mount; renders `<ValidationSummaryHeader>` then `<DndContext onDragEnd={handleReorder}>` wrapping `<SortableContext items={phaseIds}>` with list of `<PhaseCard>`; optimistic phase reorder: update local state first, then IPC `validation:reorder-phases`; if IPC fails, revert; "Add phase" button at bottom
-  - [ ] Wire `ValidationTab` into `ProjectDetailPage.tsx` — import and render when active tab is 'validation'
-  - [ ] Run `npm run typecheck` and fix any TypeScript errors
-  - [ ] Run build check and verify drag & drop renders without errors
-  - [ ] Write Vitest tests for `CriticalityBadge`, `StatusIcon`, and `validation-import.service` (created next feature); mock IPC calls in `ValidationTab` test
-  - [ ] Pass code review
+  - [x] Install `@dnd-kit/core` and `@dnd-kit/sortable` — run `npm install @dnd-kit/core @dnd-kit/sortable` and verify in `package.json`
+  - [x] Create `src/components/validation/CriticalityBadge.tsx` — small badge component; prop: `criticality: ValidationCriticality`; background/text color map: critical=red-900/red-300, high=orange-900/orange-300, normal=zinc-700/zinc-400, low=zinc-800/zinc-500
+  - [x] Create `src/components/validation/StatusIcon.tsx` — renders Lucide icon for each status: ok=CheckCircle2 (green-400), broken=XCircle (red-400), partial=AlertCircle (yellow-400), pending=Circle (zinc-500), unvalidated=MinusCircle (zinc-600); prop: `status: ValidationStatus`
+  - [x] Create `src/components/validation/ValidationItemRow.tsx` — renders one validation item: status cycle button (click cycles pending→ok→broken→partial→unvalidated→pending), item text (click to edit inline with input, saves on Enter/blur), `<CriticalityBadge>`, notes toggle button; notes textarea appears inline below and saves on blur; delete button; calls IPC on each action
+  - [x] Create `src/components/validation/PhaseCard.tsx` — collapsible card; header: drag handle (useSortable from dnd-kit), order number, phase name, `X/Y` progress fraction, up-arrow button, down-arrow button, collapse/expand chevron, delete button; body (when expanded): list of `<ValidationItemRow>` + "Add item" inline form; uses `useSortable` hook for dnd integration
+  - [x] Create `src/components/validation/ValidationSummaryHeader.tsx` — 4 metric stat cards in a row: Total items (zinc), Completed ok (green), Progress % (blue), Critical pending (red); receives `ValidationSummary` prop; updates when summary changes
+  - [x] Create `src/pages/Projects/tabs/ValidationTab.tsx` — fetches summary + phases on mount; renders `<ValidationSummaryHeader>` then `<DndContext onDragEnd={handleReorder}>` wrapping `<SortableContext items={phaseIds}>` with list of `<PhaseCard>`; optimistic phase reorder: update local state first, then IPC `validation:reorder-phases`; if IPC fails, revert; "Add phase" button at bottom
+  - [x] Wire `ValidationTab` into `ProjectDetailPage.tsx` — import and render when active tab is 'validation'
+  - [x] Run `npm run typecheck` and fix any TypeScript errors
+  - [x] Run build check and verify drag & drop renders without errors
+  - [x] Write Vitest tests for `CriticalityBadge`, `StatusIcon`, and `validation-import.service` (created next feature); mock IPC calls in `ValidationTab` test
+  - [x] Pass code review
   - [ ] Commit
 
 ---

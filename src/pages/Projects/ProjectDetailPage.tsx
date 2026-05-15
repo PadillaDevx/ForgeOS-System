@@ -7,7 +7,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeftIcon, FolderIcon, ClockIcon } from 'lucide-react'
+import { ArrowLeftIcon, FolderIcon } from 'lucide-react'
 import type { Project } from '../../types/project.types'
 import { resolveProjectIcon } from '../../constants/project.constants'
 import { Button } from '../../components/ui/Button'
@@ -20,6 +20,7 @@ import { GeneralTab } from './tabs/GeneralTab'
 import { GitHubTab } from './tabs/GitHubTab'
 import { IssuesTab } from './tabs/IssuesTab'
 import { SessionsTab } from './tabs/SessionsTab'
+import { ValidationTab } from './tabs/ValidationTab'
 
 // ─── Tab IDs ──────────────────────────────────────────────────────────────────
 
@@ -29,24 +30,6 @@ const VALID_TABS: TabId[] = ['general', 'github', 'issues', 'sessions', 'validat
 
 function resolveTab(t: string | undefined): TabId {
     return (VALID_TABS as string[]).includes(t ?? '') ? (t as TabId) : 'general'
-}
-
-// ─── Coming Soon placeholder ──────────────────────────────────────────────────
-
-/**
- * Placeholder rendered for the Validation tab until Feature 5 implements it.
- */
-function ComingSoon(): React.JSX.Element {
-    const { t } = useTranslation()
-    return (
-        <div className="p-6">
-            <EmptyState
-                icon={<ClockIcon size={20} />}
-                title={t('projects.comingSoon')}
-                subtitle={t('projects.comingSoonHint')}
-            />
-        </div>
-    )
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -258,7 +241,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
                     />
                 )}
                 {activeTab === 'sessions' && <SessionsTab project={project} />}
-                {activeTab === 'validation' && <ComingSoon />}
+                {activeTab === 'validation' && <ValidationTab project={project} />}
             </div>
         </div>
     )
