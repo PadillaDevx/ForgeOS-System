@@ -19,6 +19,8 @@ import type {
     ValidationCriticality,
     ValidationSummary,
     ParsedImport,
+    ValidationTemplate,
+    TemplateWithPhases,
 } from '../types/validation.types'
 
 declare global {
@@ -415,6 +417,62 @@ export function validationImportJson(payload: {
     mode: 'append' | 'replace'
 }): Promise<IpcResponse<{ createdPhases: number; createdItems: number }>> {
     return getApi().validationImportJson(payload) as Promise<
+        IpcResponse<{ createdPhases: number; createdItems: number }>
+    >
+}
+
+// ─── Validation Templates ─────────────────────────────────────────────────────
+
+/**
+ * Returns all saved validation templates.
+ */
+export function validationTemplatesList(): Promise<IpcResponse<ValidationTemplate[]>> {
+    return getApi().validationTemplatesList() as Promise<IpcResponse<ValidationTemplate[]>>
+}
+
+/**
+ * Returns a single template with all its phases and items.
+ */
+export function validationTemplatesGet(templateId: string): Promise<IpcResponse<TemplateWithPhases | null>> {
+    return getApi().validationTemplatesGet(templateId) as Promise<IpcResponse<TemplateWithPhases | null>>
+}
+
+/**
+ * Creates a new empty template and returns its id.
+ */
+export function validationTemplatesCreate(name: string, description?: string): Promise<IpcResponse<string>> {
+    return getApi().validationTemplatesCreate(name, description) as Promise<IpcResponse<string>>
+}
+
+/**
+ * Deletes a template and all its phases/items.
+ */
+export function validationTemplatesDelete(templateId: string): Promise<IpcResponse<void>> {
+    return getApi().validationTemplatesDelete(templateId) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Saves the current project's validation phases as a new template.
+ * Returns the new template id.
+ */
+export function validationTemplatesSaveFromProject(
+    projectId: string,
+    name: string,
+    description?: string
+): Promise<IpcResponse<string>> {
+    return getApi().validationTemplatesSaveFromProject(projectId, name, description) as Promise<IpcResponse<string>>
+}
+
+/**
+ * Applies a template to a project by creating phases and items.
+ * Mode 'replace' deletes all existing phases first; 'append' adds to existing.
+ */
+export function validationTemplatesApply(
+    projectId: string,
+    templateId: string,
+    mode: 'append' | 'replace'
+): Promise<IpcResponse<{ createdPhases: number; createdItems: number }>> {
+    return getApi().validationTemplatesApply(projectId, templateId, mode) as Promise<
         IpcResponse<{ createdPhases: number; createdItems: number }>
     >
 }

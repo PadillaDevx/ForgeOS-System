@@ -8,7 +8,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '../src/constants/ipc.constants'
 import type { ValidationStatus, ValidationCriticality } from '../src/types/validation.types'
-
 /**
  * Typed interface for all methods exposed to the renderer process.
  * Must stay in sync with the IPC handlers registered in the main process.
@@ -81,6 +80,14 @@ export interface ElectronAPI {
     validationDeleteItem: (id: string) => Promise<unknown>
     validationGetSummary: (projectId: string) => Promise<unknown>
     validationImportJson: (payload: { projectId: string; phases: unknown[]; mode: 'append' | 'replace' }) => Promise<unknown>
+
+    // Validation Templates
+    validationTemplatesList: () => Promise<unknown>
+    validationTemplatesGet: (templateId: string) => Promise<unknown>
+    validationTemplatesCreate: (name: string, description?: string) => Promise<unknown>
+    validationTemplatesDelete: (templateId: string) => Promise<unknown>
+    validationTemplatesSaveFromProject: (projectId: string, name: string, description?: string) => Promise<unknown>
+    validationTemplatesApply: (projectId: string, templateId: string, mode: 'append' | 'replace') => Promise<unknown>
 }
 
 const api: ElectronAPI = {
@@ -157,6 +164,18 @@ const api: ElectronAPI = {
     validationDeleteItem: (id) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_DELETE_ITEM, id),
     validationGetSummary: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_GET_SUMMARY, projectId),
     validationImportJson: (payload) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_IMPORT_JSON, payload),
+
+    // Validation Templates
+    validationTemplatesList: () => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_LIST),
+    validationTemplatesGet: (templateId) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_GET, templateId),
+    validationTemplatesCreate: (name, description) =>
+        ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_CREATE, name, description),
+    validationTemplatesDelete: (templateId) =>
+        ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_DELETE, templateId),
+    validationTemplatesSaveFromProject: (projectId, name, description) =>
+        ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_SAVE_FROM_PROJECT, projectId, name, description),
+    validationTemplatesApply: (projectId, templateId, mode) =>
+        ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_APPLY, projectId, templateId, mode),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)

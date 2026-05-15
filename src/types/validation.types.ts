@@ -69,3 +69,36 @@ export interface ParsedImport {
   projectName?: string
   phases: ImportPhase[]
 }
+
+// ─── Validation Templates ────────────────────────────────────────────────────
+
+/** A saved validation template (metadata only). */
+export interface ValidationTemplate {
+  id: string
+  name: string
+  description?: string
+  createdAt: string
+}
+
+/** A phase within a validation template. */
+export interface TemplatePhase {
+  id: string
+  templateId: string
+  name: string
+  description?: string
+  orderIndex: number
+  items: TemplateItem[]
+}
+
+/** An item within a template phase. */
+export interface TemplateItem {
+  id: string
+  phaseId: string
+  text: string
+  criticality: ValidationCriticality
+}
+
+/** A template with all its phases and items. */
+export interface TemplateWithPhases extends ValidationTemplate {
+  phases: TemplatePhase[]
+}

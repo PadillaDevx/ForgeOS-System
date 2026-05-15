@@ -163,6 +163,7 @@ export function registerValidationIpc(ipcMainInstance: typeof ipcMain): void {
 
         const tx = db.transaction(() => {
           if (mode === 'replace') {
+            db.prepare('DELETE FROM validation_items WHERE project_id = ?').run(projectId)
             db.prepare('DELETE FROM validation_phases WHERE project_id = ?').run(projectId)
           }
 

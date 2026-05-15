@@ -4,7 +4,7 @@
  * a sortable list of phase cards, and controls to add phases or import JSON.
  */
 
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import {
     DndContext,
     closestCenter,
@@ -20,13 +20,16 @@ import {
     arrayMove,
     sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
-import { ShieldCheck, Plus } from 'lucide-react'
+import { ShieldCheck, Plus, FileJson, LayoutTemplate } from 'lucide-react'
 import type { Project } from '../../../types/project.types'
-import type { ValidationPhaseWithProgress, ValidationSummary } from '../../../types/validation.types'
+import type { ValidationPhaseWithProgress, ValidationSummary, ParsedImport } from '../../../types/validation.types'
 import { ValidationSummaryHeader } from '../../../components/validation/ValidationSummaryHeader'
 import { PhaseCard } from '../../../components/validation/PhaseCard'
+import { ImportPreviewModal } from '../../../components/validation/ImportPreviewModal'
+import { TemplatesModal } from '../../../components/validation/TemplatesModal'
 import { EmptyState } from '../../../components/EmptyState'
 import { Spinner } from '../../../components/ui/Spinner'
+import { parseValidationJson, ValidationImportError } from '../../../services/validation-import.service'
 import * as ipc from '../../../services/ipc.bridge'
 
 // ─── Default summary ──────────────────────────────────────────────────────────
@@ -60,6 +63,15 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
     const [addingPhase, setAddingPhase] = useState(false)
     const [newPhaseName, setNewPhaseName] = useState('')
     const [error, setError]       = useState<string | null>(null)
+
+    // Import JSON state
+    const fileInputRef = useRef<HTMLInputElement>(null)
+    const isSubmittingPhaseRef = useRef(false)
+    const [parsedImport, setParsedImport] = useState<ParsedImport | null>(null)
+    const [importLoading, setImportLoading] = useState(false)
+
+    // Templates modal state
+    const [showTemplatesModal, setShowTemplatesModal] = useState(false)
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -192,25 +204,102 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         [project.id, refreshSummary]
     )
 
+    // ── Import JSON ───────────────────────────────────────────────────────────
+
+    const handleFileChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>): void => {
+            const file = e.target.files?.[0]
+            if (!file) return
+            const reader = new FileReader()
+            reader.onload = (event) => {
+                const text = event.target?.result
+                if (typeof text !== 'string') return
+                try {
+                    const parsed = parseValidationJson(text)
+                    setParsedImport(parsed)
+                } catch (err) {
+                    const msg = err instanceof ValidationImportError ? err.message : 'Invalid JSON file'
+                    setError(msg)
+                } finally {
+                    // Reset input so the same file can be re-selected
+                    if (fileInputRef.current) fileInputRef.current.value = ''
+                }
+            }
+            reader.readAsText(file)
+        },
+        []
+    )
+
+    const handleImportConfirm = useCallback(
+        async (mode: 'append' | 'replace'): Promise<void> => {
+            if (!parsedImport) return
+            setImportLoading(true)
+            const res = await ipc.validationImportJson({
+                projectId: project.id,
+                phases: parsedImport.phases,
+                mode,
+            })
+            setImportLoading(false)
+            setParsedImport(null)
+            if (res.success) {
+                void fetchAll()
+            } else {
+                setError(res.error ?? 'Import failed. Please try again.')
+            }
+        },
+        [parsedImport, project.id, fetchAll]
+    )
+
+    // ── Templates ─────────────────────────────────────────────────────────────
+
+    const handleTemplateApply = useCallback(
+        async (templateId: string, mode: 'append' | 'replace'): Promise<void> => {
+            const res = await ipc.validationTemplatesApply(project.id, templateId, mode)
+            if (res.success) {
+                setShowTemplatesModal(false)
+                void fetchAll()
+            } else {
+                setError(res.error ?? 'Failed to apply template.')
+            }
+        },
+        [project.id, fetchAll]
+    )
+
+    const handleTemplateSave = useCallback(
+        async (name: string, description?: string): Promise<void> => {
+            const res = await ipc.validationTemplatesSaveFromProject(project.id, name, description)
+            if (!res.success) {
+                setError(res.error ?? 'Failed to save template.')
+            }
+        },
+        [project.id]
+    )
+
     // ── Add phase ─────────────────────────────────────────────────────────────
 
-    const commitNewPhase = async (): Promise<void> => {
+    const commitNewPhase = useCallback(async (): Promise<void> => {
+        if (isSubmittingPhaseRef.current) return
         const trimmed = newPhaseName.trim()
         if (!trimmed) {
             setAddingPhase(false)
             setNewPhaseName('')
             return
         }
-        const res = await ipc.validationCreatePhase(project.id, trimmed)
-        if (res.success && res.data) {
-            setPhases((prev) => [
-                ...prev,
-                { ...res.data!, total: 0, ok: 0 },
-            ])
+        isSubmittingPhaseRef.current = true
+        try {
+            const res = await ipc.validationCreatePhase(project.id, trimmed)
+            if (res.success && res.data) {
+                setPhases((prev) => [
+                    ...prev,
+                    { ...res.data!, total: 0, ok: 0 },
+                ])
+            }
+        } finally {
+            isSubmittingPhaseRef.current = false
+            setNewPhaseName('')
+            setAddingPhase(false)
         }
-        setNewPhaseName('')
-        setAddingPhase(false)
-    }
+    }, [newPhaseName, project.id])
 
     const handleNewPhaseKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
         if (e.key === 'Enter') void commitNewPhase()
@@ -264,20 +353,32 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                     <Plus size={13} />
                     Add Phase
                 </button>
+
+                {/* Hidden file input for JSON import */}
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json"
+                    onChange={handleFileChange}
+                    className="sr-only"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                />
                 <button
                     type="button"
-                    disabled
-                    title="Coming in Feature 6"
-                    className="flex cursor-not-allowed items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-600 opacity-50"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex items-center gap-1.5 rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-700 focus:outline-none"
                 >
+                    <FileJson size={13} />
                     Import JSON
                 </button>
+
                 <button
                     type="button"
-                    disabled
-                    title="Coming soon"
-                    className="flex cursor-not-allowed items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-600 opacity-50"
+                    onClick={() => setShowTemplatesModal(true)}
+                    className="flex items-center gap-1.5 rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-700 focus:outline-none"
                 >
+                    <LayoutTemplate size={13} />
                     Load Template
                 </button>
             </div>
@@ -341,6 +442,26 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                         className="w-full rounded bg-zinc-800 px-2 py-1.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:ring-1 focus:ring-zinc-500"
                     />
                 </div>
+            )}
+
+            {/* Import preview modal */}
+            {parsedImport && (
+                <ImportPreviewModal
+                    parsedImport={parsedImport}
+                    hasExistingPhases={phases.length > 0}
+                    onConfirm={(mode) => void handleImportConfirm(mode)}
+                    onCancel={() => setParsedImport(null)}
+                    loading={importLoading}
+                />
+            )}
+
+            {/* Templates modal */}
+            {showTemplatesModal && (
+                <TemplatesModal
+                    onApply={(templateId, mode) => handleTemplateApply(templateId, mode)}
+                    onSave={(name, desc) => handleTemplateSave(name, desc)}
+                    onClose={() => setShowTemplatesModal(false)}
+                />
             )}
         </div>
     )

@@ -74,6 +74,14 @@ export const IPC_CHANNELS = {
     VALIDATION_DELETE_ITEM: 'validation:delete-item',
     VALIDATION_GET_SUMMARY: 'validation:get-summary',
     VALIDATION_IMPORT_JSON: 'validation:import-json',
+
+    // Validation Templates
+    VALIDATION_TEMPLATES_LIST: 'validation-templates:list',
+    VALIDATION_TEMPLATES_GET: 'validation-templates:get',
+    VALIDATION_TEMPLATES_CREATE: 'validation-templates:create',
+    VALIDATION_TEMPLATES_DELETE: 'validation-templates:delete',
+    VALIDATION_TEMPLATES_SAVE_FROM_PROJECT: 'validation-templates:save-from-project',
+    VALIDATION_TEMPLATES_APPLY: 'validation-templates:apply',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

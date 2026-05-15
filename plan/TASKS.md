@@ -117,7 +117,7 @@ Implement the JSON import pipeline: file drop zone, parser/validator service, pr
   - [ ] Run build check
   - [ ] Write Vitest tests for `validation-import.service.ts` — cover valid JSON, missing phases, missing item text, invalid criticality (should default), empty phases array, malformed JSON
   - [ ] Write tests for `validation-templates.queries.ts` — cover saveAsTemplate and listTemplates
-  - [ ] Pass code review
+  - [x] Pass code review
   - [ ] Commit
 
 ---

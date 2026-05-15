@@ -193,6 +193,27 @@ export type TranslationKey =
     | 'validation.notesPlaceholder'
     | 'validation.phaseNamePlaceholder'
     | 'validation.itemTextPlaceholder'
+    | 'validation.importPreview'
+    | 'validation.importAppend'
+    | 'validation.importReplace'
+    | 'validation.importConfirm'
+    | 'validation.importError'
+    | 'validation.templates'
+    | 'validation.saveAsTemplate'
+    | 'validation.templateName'
+    | 'validation.templateNamePlaceholder'
+    | 'validation.templateDescription'
+    | 'validation.templateDescriptionPlaceholder'
+    | 'validation.templateApplied'
+    | 'validation.templateSaved'
+    | 'validation.noTemplates'
+    | 'validation.noTemplatesHint'
+    | 'validation.deleteTemplate'
+    | 'validation.applyTemplate'
+    | 'validation.phaseCount'
+    | 'validation.itemCount'
+    | 'validation.appendMode'
+    | 'validation.replaceMode'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -383,6 +404,27 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'validation.notesPlaceholder': 'Añade notas…',
         'validation.phaseNamePlaceholder': 'Nombre de la fase…',
         'validation.itemTextPlaceholder': 'Texto del ítem…',
+        'validation.importPreview': 'Vista previa de importación',
+        'validation.importAppend': 'Agregar a existentes',
+        'validation.importReplace': 'Reemplazar todas las fases',
+        'validation.importConfirm': 'Importar',
+        'validation.importError': 'Archivo JSON inválido',
+        'validation.templates': 'Plantillas',
+        'validation.saveAsTemplate': 'Guardar como plantilla',
+        'validation.templateName': 'Nombre de la plantilla',
+        'validation.templateNamePlaceholder': 'Mi plantilla…',
+        'validation.templateDescription': 'Descripción (opcional)',
+        'validation.templateDescriptionPlaceholder': 'Descripción de la plantilla…',
+        'validation.templateApplied': 'Plantilla aplicada',
+        'validation.templateSaved': 'Plantilla guardada',
+        'validation.noTemplates': 'Sin plantillas guardadas',
+        'validation.noTemplatesHint': 'Guarda la configuración actual como plantilla para reutilizarla.',
+        'validation.deleteTemplate': 'Eliminar plantilla',
+        'validation.applyTemplate': 'Aplicar',
+        'validation.phaseCount': 'fases',
+        'validation.itemCount': 'ítems',
+        'validation.appendMode': 'Agregar a existentes',
+        'validation.replaceMode': 'Reemplazar todo',
     },
     en: {
         // Auth
@@ -572,5 +614,26 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'validation.notesPlaceholder': 'Add notes…',
         'validation.phaseNamePlaceholder': 'Phase name…',
         'validation.itemTextPlaceholder': 'Item text…',
+        'validation.importPreview': 'Import Preview',
+        'validation.importAppend': 'Append to existing',
+        'validation.importReplace': 'Replace all phases',
+        'validation.importConfirm': 'Import',
+        'validation.importError': 'Invalid JSON file',
+        'validation.templates': 'Templates',
+        'validation.saveAsTemplate': 'Save as Template',
+        'validation.templateName': 'Template name',
+        'validation.templateNamePlaceholder': 'My template…',
+        'validation.templateDescription': 'Description (optional)',
+        'validation.templateDescriptionPlaceholder': 'Template description…',
+        'validation.templateApplied': 'Template applied',
+        'validation.templateSaved': 'Template saved',
+        'validation.noTemplates': 'No templates saved yet',
+        'validation.noTemplatesHint': 'Save your current setup as a template to reuse it.',
+        'validation.deleteTemplate': 'Delete template',
+        'validation.applyTemplate': 'Apply',
+        'validation.phaseCount': 'phases',
+        'validation.itemCount': 'items',
+        'validation.appendMode': 'Append to existing',
+        'validation.replaceMode': 'Replace all',
     },
 }
