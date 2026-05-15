@@ -1,207 +1,192 @@
-# Code Review - Feature 4: GitHub Authentication
+# Code Review — Feature 4: Validation DB Schema & IPC Layer
 
-## Summary
-
-Feature 4 implementa el flujo OAuth device flow de GitHub sin backend, con almacenamiento seguro del token vía `safeStorage` y restauración del estado de autenticación al arrancar la app. El código es en general limpio, bien tipado y sin errores de TypeScript. Sin embargo, hay un problema crítico de memory leak en el polling, un estado muerto en la máquina de estados, y cobertura de tests insuficiente.
-
-**Tests:** 6/6 ✅  
-**TypeCheck:** 0 errores ✅
+**Rama:** `feat/projects-db-layer`
+**Fecha:** 2026-05-15
+**Revisor:** GitHub Copilot (Claude Sonnet 4.6)
+**Estado de tests:** ✅ 105/105 passing
 
 ---
 
-## Critical Issues
+## Resumen
 
-### C1 — Polling sin cleanup: memory leak garantizado
-
-**Archivo:** `src/pages/Auth/AuthPage.tsx`, líneas 65–101  
-**Severidad:** CRÍTICO
-
-La función `poll` se llama recursivamente vía `setTimeout` sin ningún mecanismo de cancelación. Si el componente desmonta durante el polling (navegación, hot reload, React StrictMode), los timers continúan ejecutándose indefinidamente en background.
-
-```tsx
-// Problema: estos setTimeout no son cancelables
-const poll = async (): Promise<void> => {
-  // ...
-  if (tokenResult.error === 'authorization_pending') {
-    setTimeout(() => { void poll() }, pollIntervalMs)  // ← sin cleanup
-    return
-  }
-  // Unknown error — continue polling
-  setTimeout(() => { void poll() }, pollIntervalMs)  // ← sin cleanup
-}
-setTimeout(() => { void poll() }, pollIntervalMs)  // ← primer kick-off tampoco cancelable
-```
-
-Adicionalmente, el caso de **error desconocido** (última rama) dispara polling infinito sin límite de reintentos, por ejemplo ante fallos de red persistentes.
-
-**Fix recomendado:** Usar un `useRef<boolean>` para "cancelled" o almacenar el `setTimeout` ID en un ref, y cancelarlo en el cleanup de un `useEffect`.
+Feature sólida en su conjunto. El esquema SQL está bien normalizado con la arquitectura many-to-many correcta, los handlers IPC usan el wrapper `safeHandle` de forma consistente, y los tests de queries tienen buena cobertura de los flujos principales. Se detecta un bug crítico de atomicidad en el handler `VALIDATION_CREATE_ITEM`, varios problemas medianos de validación de inputs, y ausencias de tests en los casos edge más importantes.
 
 ---
 
-### C2 — Polling continúa tras desmontar: setState en componente desmontado
+## Archivos revisados
 
-**Archivo:** `src/pages/Auth/AuthPage.tsx`, líneas 75–87  
-**Severidad:** CRÍTICO
-
-Cuando el polling tiene éxito después de desmontar, el callback intenta ejecutar `setIsAuthenticated(true)`, `setUser(...)`, y `navigate(ROUTES.REPOS)`. Aunque en React 18 los state setters de Zustand no lanzan error tras desmontar, el `navigate` de React Router sí puede producir comportamiento indefinido. El store queda mutado sin que ningún componente lo haya pedido.
-
-```tsx
-// Esto puede ejecutarse tras unmount:
-setIsAuthenticated(true)
-setIsLoading(false)
-setUser(userResult.data)
-setError(null)
-navigate(ROUTES.REPOS)
-```
+| Archivo | Rol |
+|---|---|
+| `electron/db/migrations/004_validation_schema.sql` | DDL — tablas y constraints |
+| `electron/db/queries/validation.queries.ts` | Queries SQLite |
+| `electron/ipc/validation.ipc.ts` | Handlers IPC main process |
+| `electron/main.ts` | Registro del módulo |
+| `electron/preload.ts` | contextBridge API |
+| `src/constants/ipc.constants.ts` | Constantes de canales |
+| `src/types/validation.types.ts` | Tipos TypeScript |
+| `src/services/ipc.bridge.ts` | Wrapper renderer |
+| `electron/db/__tests__/queries.test.ts` | Tests de integración |
 
 ---
 
-## Medium Issues
+## 🔴 Críticos
 
-### M1 — Estado `awaiting_user` es código muerto (never rendered)
+### C-1: `VALIDATION_CREATE_ITEM` — createItem + addItemToPhase no son atómicos
 
-**Archivo:** `src/pages/Auth/AuthPage.tsx`, líneas 59–64  
-**Severidad:** MEDIO
-
-Dos `setStep` se ejecutan sincrónicamente en el mismo async callback sin ningún `await` entre ellos:
-
-```tsx
-setStep('awaiting_user')   // ← sobreescrito antes del próximo render
-// Start polling
-setStep('polling')
-```
-
-React 18 hace batching automático de todas las actualizaciones de estado, incluso dentro de `async` callbacks. El estado `awaiting_user` nunca se renderiza: el componente pasa directamente a `polling`. La UI que condiciona `step === 'awaiting_user' || step === 'polling'` funciona por casualidad, pero el estado es engañoso y la máquina de estados queda inconsistente con la intención del diseño.
-
-Si la intención era mostrar el código al usuario ANTES de empezar a hacer polling, se necesita un `await` real o separar la lógica en dos pasos con un botón "Continuar".
-
----
-
-### M2 — `setIsLoading(false)` en el flujo de auth es engañoso
-
-**Archivo:** `src/pages/Auth/AuthPage.tsx`, línea 78  
-**Severidad:** MEDIO
-
-```tsx
-setIsAuthenticated(true)
-setIsLoading(false)  // ← isLoading nunca fue set a true en este flujo
-setUser(userResult.data)
-```
-
-`isLoading` en el `auth.store` es únicamente establecido a `true` por `AuthInitializer` en `App.tsx`. En el flujo de `AuthPage`, el loading visual se maneja con el estado local `step`. Llamar a `setIsLoading(false)` en el store desde `handleStartAuth` mezcla responsabilidades y puede confundir a futuros mantenedores sobre qué controla `isLoading`.
-
----
-
-### M3 — Cobertura de tests insuficiente para el flujo crítico
-
-**Archivo:** `src/store/__tests__/auth.store.test.ts`  
-**Severidad:** MEDIO
-
-Los 6 tests solo verifican mutaciones simples del store (setUser, setIsAuthenticated, etc.). No existe ningún test para:
-
-- `AuthPage.tsx`: inicio del device flow, polling, manejo de errores, estado `expired_token`
-- `App.tsx > AuthInitializer`: restauración de sesión con token válido, con token inválido, sin token
-- `ProtectedRoute`: redirección cuando no autenticado, spinner durante `isLoading`
-
-Dado que el flujo de autenticación es el punto de entrada de toda la aplicación, la ausencia de estos tests es un riesgo significativo.
-
----
-
-### M4 — Error desconocido produce polling infinito sin límite
-
-**Archivo:** `src/pages/Auth/AuthPage.tsx`, líneas 96–99  
-**Severidad:** MEDIO
-
-```tsx
-// Unknown error — continue polling
-setTimeout(() => { void poll() }, pollIntervalMs)
-```
-
-Errores persistentes (red caída, respuesta inesperada del IPC, JSON malformado) provocan polling indefinido. Debe implementarse un contador de intentos máximos (e.g. 10) que lleve al estado `error` con mensaje descriptivo.
-
----
-
-## Minor Issues
-
-### Mi1 — Catch-all route produce doble redirección para usuarios no autenticados
-
-**Archivo:** `src/App.tsx`, línea 97  
-**Severidad:** MENOR
-
-```tsx
-<Route path="*" element={<Navigate to={ROUTES.REPOS} replace />} />
-```
-
-Un usuario no autenticado que visita una ruta desconocida es redirigido a `/repos`, donde `ProtectedRoute` lo redirige a `/auth`. La navegación funciona, pero el doble salto es innecesario. Sería más limpio redirigir directamente a `ROUTES.AUTH`.
-
----
-
-### Mi2 — `ROUTES.ISSUES` no puede usarse directamente para navegación
-
-**Archivo:** `src/constants/routes.constants.ts`, línea 5  
+**Archivo:** `electron/ipc/validation.ipc.ts` (líneas ~84–92)
 
 ```ts
-ISSUES: '/repos/:owner/:repo/issues',
+safeHandle(() => {
+  const item = createItem(projectId, text, criticality)  // ← INSERT en validation_items
+  addItemToPhase(item.id, phaseId)                        // ← INSERT en junction table
+  return item
+})
 ```
 
-La constante contiene parámetros de ruta (`:owner`, `:repo`). Usarla directamente en `navigate(ROUTES.ISSUES)` navegaría a la cadena literal, no a una ruta real. No hay ninguna función helper que construya esta URL. Al implementar `IssuesPage` en Feature 5, esto requerirá o bien una helper function o template strings inline, creando posibilidad de inconsistencias.
+**Problema:** Las dos operaciones no están envueltas en una transacción. Si `addItemToPhase` falla (p.ej. `phaseId` inválido dispara la FK constraint, o error interno), el item queda creado en `validation_items` sin ninguna asignación de fase. Estos items "huérfanos" son invisibles en la UI (que sólo lee items a través de fases) pero se acumulan en la base de datos sin ninguna ruta de recuperación expuesta.
 
----
+**Impacto:** Corrupción silenciosa de datos en un flujo de usuario normal (crear un item con un phase ID inválido).
 
-### Mi3 — Enlace externo en Electron puede abrir nueva ventana en lugar del navegador del sistema
-
-**Archivo:** `src/pages/Auth/AuthPage.tsx`, línea 172  
-
-```tsx
-<a href={deviceData.verification_uri} target="_blank" rel="noopener noreferrer">
+**Corrección sugerida:**
+```ts
+safeHandle(() => {
+  const db = getDb()
+  return db.transaction(() => {
+    const item = createItem(projectId, text, criticality)
+    addItemToPhase(item.id, phaseId)
+    return item
+  })()
+})
 ```
 
-En Electron, sin configurar `webContents.setWindowOpenHandler` en el proceso principal, `target="_blank"` abre una nueva ventana de Electron en lugar del navegador del sistema. El usuario debe ingresar el código en su navegador real para autenticarse. Si `setWindowOpenHandler` no redirige a `shell.openExternal`, el device flow es inutilizable.
-
 ---
 
-### Mi4 — `step` y `deviceData` podrían ser un único estado con discriminated union
+## 🟠 Medianos
 
-**Archivo:** `src/pages/Auth/AuthPage.tsx`, líneas 31–34  
+### M-1: Sin validación runtime de `status` y `criticality` en IPC handlers
 
-El estado local usa tres variables independientes (`step`, `deviceData`, `userCode`, `errorMessage`) que siempre deben ser consistentes entre sí. Un discriminated union (`{ step: 'idle' } | { step: 'polling', deviceData: DeviceFlowData } | ...`) haría imposibles los estados inconsistentes a nivel de tipos. No es un bug en el código actual, pero es una oportunidad de mejora de robustez.
+**Archivo:** `electron/ipc/validation.ipc.ts`
 
----
+Los handlers `VALIDATION_UPDATE_ITEM_STATUS` y `VALIDATION_CREATE_ITEM` reciben `status: ValidationStatus` y `criticality: ValidationCriticality` pero en runtime no existen los tipos TypeScript. Un valor inválido (p.ej. `status: "done"`) llega hasta la query SQLite y es rechazado por el `CHECK` constraint de SQLite, que lanza un error con el mensaje:
 
-### Mi5 — `AppShell.tsx` tiene sidebar placeholder que no renderiza nada visible
+> `CHECK constraint failed: validation_items`
 
-**Archivo:** `src/components/Layout/AppShell.tsx`, línea 16  
+Este mensaje se expone en el `error` del `IpcResponse`, filtrando detalles internos del esquema. Además no hay forma en el renderer de distinguir entre "error de constraint" y "error de lógica".
 
-```tsx
-<aside className="w-56 shrink-0 border-r border-evergreen-border bg-evergreen-sidebar" />
+**Corrección sugerida:** Validar contra los arrays de valores válidos antes de llamar a las queries:
+```ts
+const VALID_STATUSES: ValidationStatus[] = ['pending','ok','broken','partial','unvalidated']
+if (!VALID_STATUSES.includes(status)) {
+  return { success: false, error: `Invalid status: ${status}` }
+}
 ```
 
-El elemento `<aside>` es `w-56` (224px) vacío. Las páginas autenticadas tienen ~20% del viewport ocupado por un elemento decorativo sin función. Esto es intencional (Feature 9), pero debe asegurarse que los tests de integración futuros no asuman el layout final.
+---
+
+### M-2: `reorderPhases` acepta arrays parciales sin error
+
+**Archivo:** `electron/db/queries/validation.queries.ts` (línea ~137)
+
+Si `orderedIds` tiene menos elementos que las fases existentes para el proyecto, las fases no incluidas conservan su `order_index` original. Esto produce **índices duplicados** sin ningún error ni aviso.
+
+Ejemplo: proyecto con fases A(0), B(1), C(2). Si se llama `reorderPhases(projectId, [C.id, A.id])`, quedaría: C(0), A(1), B(1) — B y A con el mismo `order_index = 1`.
+
+**Corrección sugerida:** Validar que `orderedIds.length` coincida con el número real de fases del proyecto antes de ejecutar la transacción, o hacer un `UPDATE ... SET order_index = NULL` previo para todas las fases del proyecto y luego asignar los nuevos índices.
 
 ---
 
-## Tests Status
+### M-3: No hay validación de strings vacíos en `createPhase` y `createItem`
 
-| Suite | Tests | Estado |
-|---|---|---|
-| `auth.store.test.ts` | 6/6 | ✅ Todos pasan |
-| `AuthPage.tsx` | — | ❌ Sin tests |
-| `AuthInitializer` | — | ❌ Sin tests |
-| `ProtectedRoute` | — | ❌ Sin tests |
+**Archivo:** `electron/ipc/validation.ipc.ts` y `electron/db/queries/validation.queries.ts`
 
-**TypeCheck:** `tsc --noEmit` → 0 errores ✅
+`createPhase(projectId, "")` y `createItem(projectId, "")` se ejecutan sin error. El esquema SQL no tiene `CHECK (name != '')` ni `CHECK (text != '')`. Se pueden crear fases e items con nombre/texto vacío, lo que causará problemas en la UI.
 
 ---
 
-## Overall Assessment
+### M-4: Tipos débiles en `preload.ts` para `criticality` y `status`
 
-El código es correcto en condiciones normales (happy path) y el TypeScript es limpio. Sin embargo, el **problema de cleanup del polling (C1/C2) debe resolverse antes de cualquier release** — es un memory leak reproducible con React StrictMode en desarrollo y un bug real si el usuario navega o cierra la app mientras hace polling.
+**Archivo:** `electron/preload.ts` (líneas ~74–77)
 
-**Prioridad de acciones:**
+```ts
+validationCreateItem: (projectId: string, text: string, criticality: string | undefined, phaseId: string) => Promise<unknown>
+validationUpdateItemStatus: (id: string, status: string, notes?: string) => Promise<unknown>
+validationUpdateItem: (id: string, patch: { text?: string; criticality?: string }) => Promise<unknown>
+```
 
-1. **[Bloqueante]** Añadir cleanup del polling: usar `useEffect` con un flag de cancelación o `AbortController` para las llamadas IPC.
-2. **[Bloqueante]** Añadir límite de reintentos en el caso de error desconocido.
-3. **[Recomendado]** Verificar en `electron/ipc/auth.ipc.ts` que el handler de `loadToken` efectivamente establece el token en memoria (session-token.ts) para que `getGitHubUser()` funcione correctamente en `AuthInitializer`.
-4. **[Recomendado]** Verificar `setWindowOpenHandler` en `electron/main.ts` para el enlace del device flow.
-5. **[Deuda técnica]** Añadir tests para `AuthInitializer` y el flujo de polling completo.
-6. **[Cosmético]** Aclarar o eliminar el estado `awaiting_user` que nunca se renderiza.
+Los parámetros `status` y `criticality` están tipados como `string` en lugar de `ValidationStatus` / `ValidationCriticality`. TypeScript no podrá detectar valores incorrectos en el renderer cuando se usen estas rutas directamente desde la preload API (en lugar de pasar por `ipc.bridge.ts`).
+
+---
+
+## 🟡 Menores
+
+### m-1: `PRAGMA foreign_keys = ON` en la migración es redundante (no un bug)
+
+**Archivo:** `electron/db/migrations/004_validation_schema.sql` (línea 5)
+
+En SQLite el pragma `foreign_keys` es per-connection y no persistente. Ya está correctamente establecido en `database.ts` vía `db.pragma('foreign_keys = ON')` al abrir la conexión. La línea en la migración es inofensiva pero puede confundir a futuros colaboradores haciéndoles creer que es necesaria ahí.
+
+---
+
+### m-2: Inconsistencia en la firma de `registerValidationIpc`
+
+**Archivo:** `electron/ipc/validation.ipc.ts` (línea ~41) y `electron/main.ts` (línea ~37)
+
+Todos los demás registradores IPC (`registerAuthHandlers`, `registerSessionHandlers`, etc.) importan `ipcMain` directamente en el módulo. `registerValidationIpc` recibe `ipcMain` como parámetro (`registerValidationIpc(ipcMain)`), siendo el único que adopta este patrón.
+
+No es un bug funcional, pero rompe la consistencia del proyecto y genera una pregunta sin respuesta en el sitio de llamada.
+
+---
+
+### m-3: Helpers privados `getPhaseById` / `getItemById` sin JSDoc
+
+**Archivo:** `electron/db/queries/validation.queries.ts` (final del archivo)
+
+Las funciones privadas `getPhaseById` y `getItemById` carecen de comentario JSDoc. Todo el resto del módulo está documentado.
+
+---
+
+### m-4: No hay manera de limpiar `notes` explícitamente
+
+**Archivo:** `electron/db/queries/validation.queries.ts` — `updateItemStatus`
+
+```ts
+const notesClause = notes !== undefined ? ', notes = @notes' : ''
+```
+
+Si `notes` es `undefined`, la columna no se actualiza. No existe un mecanismo para **borrar** notas una vez establecidas (habría que pasar `notes: ''`, lo que sólo vacía el string). No hay un flag explícito "limpiar notas".
+
+---
+
+### m-5: Tests ausentes — casos edge importantes no cubiertos
+
+| Caso no cubierto | Impacto |
+|---|---|
+| Import JSON modo `replace` (limpia fases previas y recrea) | No se verifica que el DELETE previo funcione correctamente |
+| Import JSON modo `append` (fases se añaden a las existentes) | No hay ningún test del flujo completo de importación |
+| Rollback de transacción en import cuando falla `createItem` en medio del loop | No se garantiza que el modo `replace` no deje el proyecto sin fases si falla a mitad |
+| `updatePhase` con ID inexistente (debería retornar `null`) | No hay test — la función llama a `getPhaseById` que retorna `null` pero no hay test que lo confirme |
+| `updateItem` con ID inexistente (debería retornar `null`) | Igual que arriba |
+| `reorderPhases` con array vacío o parcial | Bug M-2 no tiene cobertura |
+| `addItemToPhase` con `phaseId` inválido (FK violation) | No se testa el comportamiento esperado |
+| `createPhase` con `name` vacío | No se verifica si debe fallar o pasar |
+
+---
+
+## Fortalezas destacadas
+
+- ✅ **SQL injection**: todas las queries usan parámetros (`?` o `@named`). Las construcciones dinámicas de SQL en `updatePhase`/`updateItem` están restringidas a arrays `allowed` hardcodeados — seguras.
+- ✅ **Transacción en import**: el handler `VALIDATION_IMPORT_JSON` usa correctamente `db.transaction()` para el bloque completo de replace+insert.
+- ✅ **CASCADE correctamente configurado**: `validation_item_phases` tiene CASCADE en ambas FKs (item_id y phase_id). `validation_phases` y `validation_items` tienen CASCADE hacia `projects`. La jerarquía de borrado es correcta.
+- ✅ **`safeHandle` wrapper**: uso consistente en todos los handlers, garantizando que ningún error sin capturar llegue al renderer.
+- ✅ **`validated_at` semántico**: la lógica que establece/limpia `validated_at` según el status es correcta y está testeada.
+- ✅ **JSDoc**: excelente cobertura de documentación en funciones públicas, types, e IPC handlers.
+- ✅ **Tipos completos**: `validation.types.ts` bien estructurado, `ipc.bridge.ts` con tipos correctos para el renderer.
+- ✅ **`initDatabase` establece `foreign_keys = ON`**: confirmado en `database.ts` — el PRAGMA en la migración es redundante pero la FK enforcement sí funciona.
+
+---
+
+## Veredicto
+
+**NEEDS_CHANGES**
+
+El bug crítico C-1 (atomicidad de `VALIDATION_CREATE_ITEM`) debe corregirse antes de merge. M-1 y M-2 son convenientes corregir para evitar comportamiento silenciosamente incorrecto. Los puntos menores pueden abordarse en un PR de follow-up.

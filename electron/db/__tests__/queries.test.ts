@@ -56,6 +56,21 @@ import {
     deleteProject,
     listProjectsWithProgress,
 } from '../queries/projects.queries'
+import {
+    getPhasesWithProgress,
+    getPhaseWithItems,
+    createPhase,
+    updatePhase,
+    deletePhase,
+    reorderPhases,
+    createItem,
+    addItemToPhase,
+    updateItemStatus,
+    updateItem,
+    removeItemFromPhase,
+    deleteItem,
+    getValidationSummary,
+} from '../queries/validation.queries'
 
 // Helper: create and migrate an in-memory database
 function createTestDatabase(): Database.Database {
@@ -471,6 +486,331 @@ describe('Database Queries', () => {
             `).run(id, now, now)
 
             expect(() => getProjectById(id)).toThrow()
+        })
+    })
+
+    // ─── validation.queries ──────────────────────────────────────────────────
+
+    describe('validation.queries', () => {
+        let projectId: string
+
+        beforeEach(() => {
+            const project = createProject({ name: 'Validation Test Project' })
+            projectId = project.id
+        })
+
+        // ── Phases ─────────────────────────────────────────────────────────────
+
+        it('should create a phase and return it with camelCase fields', () => {
+            const phase = createPhase(projectId, 'Alpha Phase', 'First phase')
+            expect(phase.id).toBeTruthy()
+            expect(phase.projectId).toBe(projectId)
+            expect(phase.name).toBe('Alpha Phase')
+            expect(phase.description).toBe('First phase')
+            expect(phase.orderIndex).toBe(0)
+            expect(phase.createdAt).toBeTruthy()
+        })
+
+        it('should create multiple phases with incrementing orderIndex', () => {
+            const p1 = createPhase(projectId, 'Phase 1')
+            const p2 = createPhase(projectId, 'Phase 2')
+            const p3 = createPhase(projectId, 'Phase 3')
+            expect(p1.orderIndex).toBe(0)
+            expect(p2.orderIndex).toBe(1)
+            expect(p3.orderIndex).toBe(2)
+        })
+
+        it('should update a phase name and description', () => {
+            const phase = createPhase(projectId, 'Old Name')
+            const updated = updatePhase(phase.id, { name: 'New Name', description: 'Updated' })
+            expect(updated).not.toBeNull()
+            expect(updated!.name).toBe('New Name')
+            expect(updated!.description).toBe('Updated')
+        })
+
+        it('should return phase unchanged when update patch is empty', () => {
+            const phase = createPhase(projectId, 'Same')
+            const result = updatePhase(phase.id, {})
+            expect(result).not.toBeNull()
+            expect(result!.name).toBe('Same')
+        })
+
+        it('should delete a phase', () => {
+            const phase = createPhase(projectId, 'To Delete')
+            deletePhase(phase.id)
+            const phases = getPhasesWithProgress(projectId)
+            expect(phases.find((p) => p.id === phase.id)).toBeUndefined()
+        })
+
+        it('should return phases with progress (total and ok counts)', () => {
+            const phase = createPhase(projectId, 'Phase With Items')
+            const item1 = createItem(projectId, 'Item 1')
+            const item2 = createItem(projectId, 'Item 2')
+            addItemToPhase(item1.id, phase.id)
+            addItemToPhase(item2.id, phase.id)
+            updateItemStatus(item1.id, 'ok')
+
+            const phases = getPhasesWithProgress(projectId)
+            const found = phases.find((p) => p.id === phase.id)
+            expect(found).toBeDefined()
+            expect(found!.total).toBe(2)
+            expect(found!.ok).toBe(1)
+        })
+
+        it('should reorder phases via transaction', () => {
+            const p1 = createPhase(projectId, 'First')
+            const p2 = createPhase(projectId, 'Second')
+            const p3 = createPhase(projectId, 'Third')
+
+            // Reverse order
+            reorderPhases(projectId, [p3.id, p2.id, p1.id])
+
+            const phases = getPhasesWithProgress(projectId)
+            expect(phases[0].id).toBe(p3.id)
+            expect(phases[1].id).toBe(p2.id)
+            expect(phases[2].id).toBe(p1.id)
+        })
+
+        // ── Items ──────────────────────────────────────────────────────────────
+
+        it('should create an item with default status pending and normal criticality', () => {
+            const item = createItem(projectId, 'Check DB migrations')
+            expect(item.id).toBeTruthy()
+            expect(item.projectId).toBe(projectId)
+            expect(item.text).toBe('Check DB migrations')
+            expect(item.status).toBe('pending')
+            expect(item.criticality).toBe('normal')
+            expect(item.createdAt).toBeTruthy()
+        })
+
+        it('should create an item with explicit criticality', () => {
+            const item = createItem(projectId, 'Critical check', 'critical')
+            expect(item.criticality).toBe('critical')
+        })
+
+        it('should add an item to a phase and retrieve it via getPhaseWithItems', () => {
+            const phase = createPhase(projectId, 'Phase A')
+            const item = createItem(projectId, 'Validate endpoints')
+            addItemToPhase(item.id, phase.id)
+
+            const items = getPhaseWithItems(phase.id)
+            expect(items.length).toBe(1)
+            expect(items[0].id).toBe(item.id)
+            expect(items[0].text).toBe('Validate endpoints')
+        })
+
+        it('should assign the correct order_index when adding items to a phase', () => {
+            const phase = createPhase(projectId, 'Ordered Phase')
+            const i1 = createItem(projectId, 'First item')
+            const i2 = createItem(projectId, 'Second item')
+            addItemToPhase(i1.id, phase.id)
+            addItemToPhase(i2.id, phase.id)
+
+            const items = getPhaseWithItems(phase.id)
+            expect(items[0].id).toBe(i1.id)
+            expect(items[1].id).toBe(i2.id)
+        })
+
+        it('should update item status and set validated_at for ok/broken/partial', () => {
+            const item = createItem(projectId, 'Status test')
+            const updated = updateItemStatus(item.id, 'ok')
+            expect(updated).not.toBeNull()
+            expect(updated!.status).toBe('ok')
+            expect(updated!.validatedAt).toBeTruthy()
+        })
+
+        it('should NOT set validated_at when status is pending or unvalidated', () => {
+            const item = createItem(projectId, 'Pending test')
+            // first mark ok to set validated_at
+            updateItemStatus(item.id, 'ok')
+            // then revert to pending — validated_at should become null
+            const result = updateItemStatus(item.id, 'pending')
+            expect(result!.validatedAt).toBeNull()
+        })
+
+        it('should update item notes alongside status', () => {
+            const item = createItem(projectId, 'With notes')
+            const updated = updateItemStatus(item.id, 'broken', 'Crashed on input X')
+            expect(updated!.status).toBe('broken')
+            expect(updated!.notes).toBe('Crashed on input X')
+        })
+
+        it('should update item text and criticality via updateItem', () => {
+            const item = createItem(projectId, 'Old text')
+            const updated = updateItem(item.id, { text: 'New text', criticality: 'high' })
+            expect(updated).not.toBeNull()
+            expect(updated!.text).toBe('New text')
+            expect(updated!.criticality).toBe('high')
+        })
+
+        it('should remove an item from a phase without deleting the item', () => {
+            const phase = createPhase(projectId, 'Remove phase')
+            const item = createItem(projectId, 'Removable item')
+            addItemToPhase(item.id, phase.id)
+
+            removeItemFromPhase(item.id, phase.id)
+
+            const items = getPhaseWithItems(phase.id)
+            expect(items.find((i) => i.id === item.id)).toBeUndefined()
+        })
+
+        it('should permanently delete an item (CASCADE removes junction rows)', () => {
+            const phase = createPhase(projectId, 'Phase for delete')
+            const item = createItem(projectId, 'Deletable item')
+            addItemToPhase(item.id, phase.id)
+
+            deleteItem(item.id)
+
+            const items = getPhaseWithItems(phase.id)
+            expect(items.find((i) => i.id === item.id)).toBeUndefined()
+        })
+
+        it('should CASCADE delete junction rows when a phase is deleted', () => {
+            const phase = createPhase(projectId, 'Cascade phase')
+            const item = createItem(projectId, 'Will be orphaned')
+            addItemToPhase(item.id, phase.id)
+
+            deletePhase(phase.id)
+
+            // The junction row should be gone; item itself may still exist
+            const junctionCount = testDb
+                .prepare('SELECT COUNT(*) AS n FROM validation_item_phases WHERE phase_id = ?')
+                .get(phase.id) as { n: number }
+            expect(junctionCount.n).toBe(0)
+        })
+
+        // ── Summary ─────────────────────────────────────────────────────────────
+
+        it('should return zero summary for a project with no items', () => {
+            const summary = getValidationSummary(projectId)
+            expect(summary.total).toBe(0)
+            expect(summary.ok).toBe(0)
+            expect(summary.broken).toBe(0)
+            expect(summary.partial).toBe(0)
+            expect(summary.unvalidated).toBe(0)
+            expect(summary.criticalPending).toBe(0)
+        })
+
+        it('should return correct totals in summary after creating items', () => {
+            const i1 = createItem(projectId, 'OK item')
+            const i2 = createItem(projectId, 'Broken item')
+            const i3 = createItem(projectId, 'Partial item')
+            const i4 = createItem(projectId, 'Pending critical', 'critical')
+            createItem(projectId, 'Normal pending')
+
+            updateItemStatus(i1.id, 'ok')
+            updateItemStatus(i2.id, 'broken')
+            updateItemStatus(i3.id, 'partial')
+            // i4 stays pending (critical)
+
+            const summary = getValidationSummary(projectId)
+            expect(summary.total).toBe(5)
+            expect(summary.ok).toBe(1)
+            expect(summary.broken).toBe(1)
+            expect(summary.partial).toBe(1)
+            expect(summary.criticalPending).toBe(1)
+        })
+
+        it('should count critical+broken items in criticalPending', () => {
+            const item = createItem(projectId, 'Critical broken', 'critical')
+            updateItemStatus(item.id, 'broken')
+            const summary = getValidationSummary(projectId)
+            expect(summary.criticalPending).toBe(1)
+        })
+
+        it('should NOT count critical ok items in criticalPending', () => {
+            const item = createItem(projectId, 'Critical done', 'critical')
+            updateItemStatus(item.id, 'ok')
+            const summary = getValidationSummary(projectId)
+            expect(summary.criticalPending).toBe(0)
+        })
+
+        // ── Edge cases ─────────────────────────────────────────────────────────
+
+        it('should throw when creating a phase with an empty name', () => {
+            expect(() => createPhase(projectId, '')).toThrow('Phase name cannot be empty')
+            expect(() => createPhase(projectId, '   ')).toThrow('Phase name cannot be empty')
+        })
+
+        it('should throw when creating an item with empty text', () => {
+            expect(() => createItem(projectId, '')).toThrow('Item text cannot be empty')
+            expect(() => createItem(projectId, '   ')).toThrow('Item text cannot be empty')
+        })
+
+        it('should throw when reorderPhases receives fewer IDs than phases exist', () => {
+            const p1 = createPhase(projectId, 'R-Phase 1')
+            const p2 = createPhase(projectId, 'R-Phase 2')
+            createPhase(projectId, 'R-Phase 3')
+
+            // Missing third phase
+            expect(() => reorderPhases(projectId, [p1.id, p2.id])).toThrow()
+        })
+
+        it('should throw when reorderPhases receives an ID not belonging to the project', () => {
+            const p1 = createPhase(projectId, 'S-Phase 1')
+            const p2 = createPhase(projectId, 'S-Phase 2')
+
+            expect(() => reorderPhases(projectId, [p1.id, 'non-existent-id'])).toThrow()
+            // Still able to reorder correctly after failed attempt
+            expect(() => reorderPhases(projectId, [p2.id, p1.id])).not.toThrow()
+        })
+
+        it('should rollback createItem when addItemToPhase fails with invalid phaseId', () => {
+            const before = (testDb
+                .prepare('SELECT COUNT(*) AS n FROM validation_items WHERE project_id = ?')
+                .get(projectId) as { n: number }).n
+
+            // Wrap in transaction — same pattern as C-1 fix in VALIDATION_CREATE_ITEM handler
+            const tx = testDb.transaction(() => {
+                const item = createItem(projectId, 'Rollback item')
+                addItemToPhase(item.id, 'non-existent-phase-id') // FK violation
+                return item
+            })
+
+            expect(() => tx()).toThrow()
+
+            const after = (testDb
+                .prepare('SELECT COUNT(*) AS n FROM validation_items WHERE project_id = ?')
+                .get(projectId) as { n: number }).n
+            expect(after).toBe(before) // item was rolled back
+        })
+
+        it('should simulate import JSON in append mode (adds phases without removing existing)', () => {
+            // Pre-existing phase
+            const existing = createPhase(projectId, 'Pre-existing Phase')
+            const existingItem = createItem(projectId, 'Pre-existing item')
+            addItemToPhase(existingItem.id, existing.id)
+
+            // Append mode: create new phase without deleting existing ones
+            const appended = createPhase(projectId, 'Appended Phase')
+            const appendedItem = createItem(projectId, 'Appended item')
+            addItemToPhase(appendedItem.id, appended.id)
+
+            const phases = getPhasesWithProgress(projectId)
+            expect(phases.length).toBe(2)
+            expect(phases.find((p) => p.name === 'Pre-existing Phase')).toBeDefined()
+            expect(phases.find((p) => p.name === 'Appended Phase')).toBeDefined()
+        })
+
+        it('should simulate import JSON in replace mode (clears existing phases before inserting)', () => {
+            // Pre-existing phases
+            createPhase(projectId, 'Old Phase 1')
+            createPhase(projectId, 'Old Phase 2')
+
+            // Replace mode: delete all phases then create new ones in a transaction
+            const tx = testDb.transaction(() => {
+                testDb.prepare('DELETE FROM validation_phases WHERE project_id = ?').run(projectId)
+                const fresh = createPhase(projectId, 'Fresh Phase')
+                const freshItem = createItem(projectId, 'Fresh item')
+                addItemToPhase(freshItem.id, fresh.id)
+            })
+            tx()
+
+            const phases = getPhasesWithProgress(projectId)
+            expect(phases.length).toBe(1)
+            expect(phases[0].name).toBe('Fresh Phase')
+            expect(phases.find((p) => p.name === 'Old Phase 1')).toBeUndefined()
+            expect(phases.find((p) => p.name === 'Old Phase 2')).toBeUndefined()
         })
     })
 })

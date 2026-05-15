@@ -5,7 +5,7 @@
  * app lifecycle events including auto-pausing active sessions on quit.
  */
 
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import * as path from 'path'
 import { initDatabase, closeDatabase } from './db/database'
 import { getActiveSession, updateSession } from './db/queries/sessions.queries'
@@ -14,6 +14,7 @@ import { registerSessionHandlers } from './ipc/sessions.ipc'
 import { registerGithubHandlers } from './ipc/github.ipc'
 import { registerProjectsHandlers } from './ipc/projects.ipc'
 import { registerShellHandlers } from './ipc/shell.ipc'
+import { registerValidationIpc } from './ipc/validation.ipc'
 
 // Determine renderer URL based on environment
 const IS_DEV = process.env['NODE_ENV'] === 'development' || !app.isPackaged
@@ -90,6 +91,7 @@ app.whenReady().then(() => {
     registerGithubHandlers()
     registerProjectsHandlers()
     registerShellHandlers()
+    registerValidationIpc(ipcMain)
 
     createWindow()
 

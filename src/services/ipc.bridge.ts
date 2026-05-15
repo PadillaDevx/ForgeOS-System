@@ -11,6 +11,15 @@ import type { WorkSession } from '../types/session.types'
 import type { GitHubRepo, GitHubIssue, GitHubUser } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
 import type { Project, ProjectWithProgress, CreateProjectInput } from '../types/project.types'
+import type {
+    ValidationPhase,
+    ValidationPhaseWithProgress,
+    ValidationItem,
+    ValidationStatus,
+    ValidationCriticality,
+    ValidationSummary,
+    ParsedImport,
+} from '../types/validation.types'
 
 declare global {
     interface Window {
@@ -284,4 +293,128 @@ export function deleteProject(id: string): Promise<IpcResponse<void>> {
  */
 export async function openExternal(url: string): Promise<void> {
     await getApi().openExternal(url)
+}
+
+// ─── Validation ───────────────────────────────────────────────────────────────
+
+/**
+ * Returns all phases for a project, each enriched with total/ok item counts.
+ */
+export function validationGetPhases(projectId: string): Promise<IpcResponse<ValidationPhaseWithProgress[]>> {
+    return getApi().validationGetPhases(projectId) as Promise<IpcResponse<ValidationPhaseWithProgress[]>>
+}
+
+/**
+ * Returns all validation items assigned to a specific phase.
+ */
+export function validationGetPhaseItems(phaseId: string): Promise<IpcResponse<ValidationItem[]>> {
+    return getApi().validationGetPhaseItems(phaseId) as Promise<IpcResponse<ValidationItem[]>>
+}
+
+/**
+ * Creates a new validation phase for the given project.
+ */
+export function validationCreatePhase(
+    projectId: string,
+    name: string,
+    description?: string
+): Promise<IpcResponse<ValidationPhase>> {
+    return getApi().validationCreatePhase(projectId, name, description) as Promise<IpcResponse<ValidationPhase>>
+}
+
+/**
+ * Updates the name and/or description of an existing phase.
+ */
+export function validationUpdatePhase(
+    id: string,
+    patch: { name?: string; description?: string }
+): Promise<IpcResponse<ValidationPhase | null>> {
+    return getApi().validationUpdatePhase(id, patch) as Promise<IpcResponse<ValidationPhase | null>>
+}
+
+/**
+ * Deletes a validation phase by ID (CASCADE removes junction rows).
+ */
+export function validationDeletePhase(id: string): Promise<IpcResponse<void>> {
+    return getApi().validationDeletePhase(id) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Reorders all phases for a project given an ordered array of phase IDs.
+ */
+export function validationReorderPhases(
+    projectId: string,
+    orderedIds: string[]
+): Promise<IpcResponse<void>> {
+    return getApi().validationReorderPhases(projectId, orderedIds) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Creates a new validation item and adds it to a phase in a single call.
+ */
+export function validationCreateItem(
+    projectId: string,
+    text: string,
+    criticality: ValidationCriticality | undefined,
+    phaseId: string
+): Promise<IpcResponse<ValidationItem>> {
+    return getApi().validationCreateItem(projectId, text, criticality, phaseId) as Promise<IpcResponse<ValidationItem>>
+}
+
+/**
+ * Updates the status (and optionally notes) of a validation item.
+ */
+export function validationUpdateItemStatus(
+    id: string,
+    status: ValidationStatus,
+    notes?: string
+): Promise<IpcResponse<ValidationItem | null>> {
+    return getApi().validationUpdateItemStatus(id, status, notes) as Promise<IpcResponse<ValidationItem | null>>
+}
+
+/**
+ * Updates the text and/or criticality of a validation item.
+ */
+export function validationUpdateItem(
+    id: string,
+    patch: { text?: string; criticality?: ValidationCriticality }
+): Promise<IpcResponse<ValidationItem | null>> {
+    return getApi().validationUpdateItem(id, patch) as Promise<IpcResponse<ValidationItem | null>>
+}
+
+/**
+ * Removes a validation item from a phase (junction row only; item stays in DB).
+ */
+export function validationRemoveItemFromPhase(
+    itemId: string,
+    phaseId: string
+): Promise<IpcResponse<void>> {
+    return getApi().validationRemoveItemFromPhase(itemId, phaseId) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Permanently deletes a validation item (CASCADE removes junction rows).
+ */
+export function validationDeleteItem(id: string): Promise<IpcResponse<void>> {
+    return getApi().validationDeleteItem(id) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Returns aggregated validation counts (total, ok, broken, partial, criticalPending) for a project.
+ */
+export function validationGetSummary(projectId: string): Promise<IpcResponse<ValidationSummary>> {
+    return getApi().validationGetSummary(projectId) as Promise<IpcResponse<ValidationSummary>>
+}
+
+/**
+ * Imports a JSON validation structure into a project (append or replace mode).
+ */
+export function validationImportJson(payload: {
+    projectId: string
+    phases: ParsedImport['phases']
+    mode: 'append' | 'replace'
+}): Promise<IpcResponse<{ createdPhases: number; createdItems: number }>> {
+    return getApi().validationImportJson(payload) as Promise<
+        IpcResponse<{ createdPhases: number; createdItems: number }>
+    >
 }

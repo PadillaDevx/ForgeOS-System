@@ -59,6 +59,21 @@ export const IPC_CHANNELS = {
 
     // Shell utilities
     SHELL_OPEN_EXTERNAL: 'shell:open-external',
+
+    // Validation
+    VALIDATION_GET_PHASES: 'validation:get-phases',
+    VALIDATION_GET_PHASE_ITEMS: 'validation:get-phase-items',
+    VALIDATION_CREATE_PHASE: 'validation:create-phase',
+    VALIDATION_UPDATE_PHASE: 'validation:update-phase',
+    VALIDATION_DELETE_PHASE: 'validation:delete-phase',
+    VALIDATION_REORDER_PHASES: 'validation:reorder-phases',
+    VALIDATION_CREATE_ITEM: 'validation:create-item',
+    VALIDATION_UPDATE_ITEM_STATUS: 'validation:update-item-status',
+    VALIDATION_UPDATE_ITEM: 'validation:update-item',
+    VALIDATION_REMOVE_ITEM_FROM_PHASE: 'validation:remove-item-from-phase',
+    VALIDATION_DELETE_ITEM: 'validation:delete-item',
+    VALIDATION_GET_SUMMARY: 'validation:get-summary',
+    VALIDATION_IMPORT_JSON: 'validation:import-json',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

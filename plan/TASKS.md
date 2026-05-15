@@ -58,23 +58,23 @@ Create the `/projects/:id` route with a tabbed layout. Implement General, GitHub
   - [x] Run build check and verify routing works end to end
   - [x] Write Vitest tests for route constants and `ProjectDetailPage` mount (mock IPC)
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ---
 
 ### Feature 4: Validation — Database Schema & IPC Layer
 Create `validation_phases`, `validation_items`, and `validation_item_phases` tables (many-to-many). Build all query functions and IPC handlers. Add TypeScript types and IPC constants. Register in `main.ts`.
 
-  - [ ] Create `electron/db/migrations/004_validation_schema.sql` — creates tables: `validation_phases` (id, project_id FK→projects, name, description, order_index, created_at), `validation_items` (id, project_id FK→projects, text, status DEFAULT 'pending', criticality DEFAULT 'normal', notes, validated_at, created_at), `validation_item_phases` (item_id FK→items, phase_id FK→phases, order_index, PRIMARY KEY(item_id, phase_id))
-  - [ ] Create `electron/db/queries/validation.queries.ts` — export: `getPhasesWithProgress`, `getPhaseWithItems`, `createPhase`, `updatePhase`, `deletePhase`, `reorderPhases` (transaction), `createItem`, `addItemToPhase`, `updateItemStatus`, `updateItem`, `removeItemFromPhase`, `deleteItem`, `getValidationSummary`; all use prepared statements and handle FK cascade correctly
-  - [ ] Create `electron/ipc/validation.ipc.ts` — register all IPC handlers for channels: `validation:get-phases`, `validation:get-phase-items`, `validation:create-phase`, `validation:update-phase`, `validation:delete-phase`, `validation:reorder-phases`, `validation:create-item`, `validation:update-item-status`, `validation:update-item`, `validation:remove-item-from-phase`, `validation:delete-item`, `validation:get-summary`, `validation:import-json`; all follow `IpcResponse<T>` pattern
-  - [ ] Update `electron/main.ts` — import `registerValidationIpc` and call it after existing IPC registrations
-  - [ ] Add `src/constants/ipc.constants.ts` — add all `validation:*` channel constants under `// Validation` section
-  - [ ] Create `src/types/validation.types.ts` — define: `ValidationStatus` union, `ValidationCriticality` union, `ValidationPhase`, `ValidationPhaseWithProgress`, `ValidationItem`, `ValidationSummary`, `ImportPhase`, `ImportItem`, `ParsedImport` interfaces
-  - [ ] Update `src/services/ipc.bridge.ts` — add all validation IPC bridge functions
-  - [ ] Run `npm run typecheck` and fix any TypeScript errors
-  - [ ] Write tests in `electron/db/__tests__/queries.test.ts` — cover validation query functions: createPhase, createItem, addItemToPhase, updateItemStatus, getValidationSummary, reorderPhases; use in-memory SQLite with both 003 and 004 migrations applied
-  - [ ] Pass code review
+  - [x] Create `electron/db/migrations/004_validation_schema.sql` — creates tables: `validation_phases` (id, project_id FK→projects, name, description, order_index, created_at), `validation_items` (id, project_id FK→projects, text, status DEFAULT 'pending', criticality DEFAULT 'normal', notes, validated_at, created_at), `validation_item_phases` (item_id FK→items, phase_id FK→phases, order_index, PRIMARY KEY(item_id, phase_id))
+  - [x] Create `electron/db/queries/validation.queries.ts` — export: `getPhasesWithProgress`, `getPhaseWithItems`, `createPhase`, `updatePhase`, `deletePhase`, `reorderPhases` (transaction), `createItem`, `addItemToPhase`, `updateItemStatus`, `updateItem`, `removeItemFromPhase`, `deleteItem`, `getValidationSummary`; all use prepared statements and handle FK cascade correctly
+  - [x] Create `electron/ipc/validation.ipc.ts` — register all IPC handlers for channels: `validation:get-phases`, `validation:get-phase-items`, `validation:create-phase`, `validation:update-phase`, `validation:delete-phase`, `validation:reorder-phases`, `validation:create-item`, `validation:update-item-status`, `validation:update-item`, `validation:remove-item-from-phase`, `validation:delete-item`, `validation:get-summary`, `validation:import-json`; all follow `IpcResponse<T>` pattern
+  - [x] Update `electron/main.ts` — import `registerValidationIpc` and call it after existing IPC registrations
+  - [x] Add `src/constants/ipc.constants.ts` — add all `validation:*` channel constants under `// Validation` section
+  - [x] Create `src/types/validation.types.ts` — define: `ValidationStatus` union, `ValidationCriticality` union, `ValidationPhase`, `ValidationPhaseWithProgress`, `ValidationItem`, `ValidationSummary`, `ImportPhase`, `ImportItem`, `ParsedImport` interfaces
+  - [x] Update `src/services/ipc.bridge.ts` — add all validation IPC bridge functions
+  - [x] Run `npm run typecheck` and fix any TypeScript errors
+  - [x] Write tests in `electron/db/__tests__/queries.test.ts` — cover validation query functions: createPhase, createItem, addItemToPhase, updateItemStatus, getValidationSummary, reorderPhases; use in-memory SQLite with both 003 and 004 migrations applied
+  - [x] Pass code review
   - [ ] Commit
 
 ---

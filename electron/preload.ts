@@ -7,6 +7,7 @@
 
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '../src/constants/ipc.constants'
+import type { ValidationStatus, ValidationCriticality } from '../src/types/validation.types'
 
 /**
  * Typed interface for all methods exposed to the renderer process.
@@ -65,6 +66,21 @@ export interface ElectronAPI {
 
     // Shell utilities
     openExternal: (url: string) => Promise<unknown>
+
+    // Validation
+    validationGetPhases: (projectId: string) => Promise<unknown>
+    validationGetPhaseItems: (phaseId: string) => Promise<unknown>
+    validationCreatePhase: (projectId: string, name: string, description?: string) => Promise<unknown>
+    validationUpdatePhase: (id: string, patch: { name?: string; description?: string }) => Promise<unknown>
+    validationDeletePhase: (id: string) => Promise<unknown>
+    validationReorderPhases: (projectId: string, orderedIds: string[]) => Promise<unknown>
+    validationCreateItem: (projectId: string, text: string, criticality: ValidationCriticality | undefined, phaseId: string) => Promise<unknown>
+    validationUpdateItemStatus: (id: string, status: ValidationStatus, notes?: string) => Promise<unknown>
+    validationUpdateItem: (id: string, patch: { text?: string; criticality?: ValidationCriticality }) => Promise<unknown>
+    validationRemoveItemFromPhase: (itemId: string, phaseId: string) => Promise<unknown>
+    validationDeleteItem: (id: string) => Promise<unknown>
+    validationGetSummary: (projectId: string) => Promise<unknown>
+    validationImportJson: (payload: { projectId: string; phases: unknown[]; mode: 'append' | 'replace' }) => Promise<unknown>
 }
 
 const api: ElectronAPI = {
@@ -121,6 +137,26 @@ const api: ElectronAPI = {
 
     // Shell utilities
     openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, url),
+
+    // Validation
+    validationGetPhases: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_GET_PHASES, projectId),
+    validationGetPhaseItems: (phaseId) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_GET_PHASE_ITEMS, phaseId),
+    validationCreatePhase: (projectId, name, description) =>
+        ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_CREATE_PHASE, projectId, name, description),
+    validationUpdatePhase: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_UPDATE_PHASE, id, patch),
+    validationDeletePhase: (id) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_DELETE_PHASE, id),
+    validationReorderPhases: (projectId, orderedIds) =>
+        ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_REORDER_PHASES, projectId, orderedIds),
+    validationCreateItem: (projectId, text, criticality, phaseId) =>
+        ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_CREATE_ITEM, projectId, text, criticality, phaseId),
+    validationUpdateItemStatus: (id, status, notes) =>
+        ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_UPDATE_ITEM_STATUS, id, status, notes),
+    validationUpdateItem: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_UPDATE_ITEM, id, patch),
+    validationRemoveItemFromPhase: (itemId, phaseId) =>
+        ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_REMOVE_ITEM_FROM_PHASE, itemId, phaseId),
+    validationDeleteItem: (id) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_DELETE_ITEM, id),
+    validationGetSummary: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_GET_SUMMARY, projectId),
+    validationImportJson: (payload) => ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_IMPORT_JSON, payload),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)
