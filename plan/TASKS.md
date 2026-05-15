@@ -98,7 +98,7 @@ Implement the timer hook, session service, session store, checklist template sup
   - [x] Run all tests: vitest run src/__tests__/session.test.ts — fix any failures.
   - [x] Run build/syntax check: tsc --noEmit, prettier --check.
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ### Feature 7: History
 Implement the history page showing past work sessions grouped by repository.
