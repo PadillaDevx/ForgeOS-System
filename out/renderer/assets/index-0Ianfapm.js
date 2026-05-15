@@ -8319,6 +8319,9 @@ async function createSession(data) {
 async function updateSession(id, data) {
   return getApi().updateSession(id, data);
 }
+async function getAllSessions() {
+  return getApi().getAllSessions();
+}
 async function getActiveSession() {
   return getApi().getActiveSession();
 }
@@ -8345,6 +8348,9 @@ async function getRepos() {
 }
 async function getIssues(owner, repo) {
   return getApi().getIssues(owner, repo);
+}
+async function getAllMetrics() {
+  return getApi().getAllMetrics();
 }
 function AuthPage() {
   const navigate = useNavigate();
@@ -8987,7 +8993,7 @@ const useSessionStore = create((set) => ({
   reset: () => set(initialState)
 }));
 const TICK_INTERVAL_MS = 1e3;
-function formatMs(ms) {
+function formatMs$1(ms) {
   const totalSeconds = Math.floor(ms / 1e3);
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor(totalSeconds % 3600 / 60);
@@ -9059,7 +9065,7 @@ function useTimer() {
     pause,
     resume,
     reset,
-    formattedTime: formatMs(elapsedMs)
+    formattedTime: formatMs$1(elapsedMs)
   };
 }
 async function startSession(data) {
@@ -9569,16 +9575,394 @@ function SessionPage() {
     )
   ] });
 }
+function formatDuration(ms) {
+  const totalMinutes = Math.floor(ms / 6e4);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes}m`;
+  if (minutes === 0) return `${hours}h`;
+  return `${hours}h ${minutes}m`;
+}
+function formatDate(isoDate) {
+  return new Date(isoDate).toLocaleDateString(void 0, {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
+}
+function SessionCard({ session, onClick }) {
+  const isCompleted = session.status === "finalizada";
+  const isPaused = session.status === "pausada";
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "article",
+    {
+      className: `rounded-lg border bg-evergreen-card p-4 transition-colors ${onClick ? "cursor-pointer hover:border-evergreen-accent/50" : ""} ${isCompleted ? "border-evergreen-border" : "border-yellow-800/30"}`,
+      onClick: () => onClick?.(session),
+      role: onClick ? "button" : void 0,
+      tabIndex: onClick ? 0 : void 0,
+      onKeyDown: onClick ? (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick(session);
+        }
+      } : void 0,
+      "aria-label": `Session: ${session.issue_title}`,
+      children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-xs text-evergreen-muted", children: session.repo_name }),
+              isPaused && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-full bg-yellow-900/30 px-2 py-0.5 font-sans text-xs text-yellow-500", children: "Paused" })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 truncate font-sans text-sm font-medium text-evergreen-text", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "mr-1.5 font-mono text-xs text-evergreen-muted", children: [
+                "#",
+                session.issue_id
+              ] }),
+              session.issue_title
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "shrink-0 text-right", children: [
+            session.duration_ms != null && session.duration_ms > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-medium text-evergreen-accent-bright", children: formatDuration(session.duration_ms) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm text-evergreen-muted", children: "—" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 font-sans text-xs text-evergreen-muted", children: formatDate(session.started_at) })
+          ] })
+        ] }),
+        session.result_note && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 line-clamp-2 font-sans text-xs text-evergreen-muted", children: session.result_note })
+      ]
+    }
+  );
+}
+function groupSessionsByDate(sessions) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const session of sessions) {
+    const date = new Date(session.started_at).toLocaleDateString(void 0, {
+      weekday: "long",
+      month: "long",
+      day: "numeric"
+    });
+    const existing = groups.get(date) ?? [];
+    groups.set(date, [...existing, session]);
+  }
+  return groups;
+}
+function formatTotalTime(ms) {
+  const totalMinutes = Math.floor(ms / 6e4);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes}m total`;
+  if (minutes === 0) return `${hours}h total`;
+  return `${hours}h ${minutes}m total`;
+}
 function HistoryPage() {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-6", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-sans text-lg font-semibold text-evergreen-text", children: "History" }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 font-sans text-sm text-evergreen-muted", children: "Feature 7 implementation pending." })
+  const navigate = useNavigate();
+  const [sessions, setSessions] = reactExports.useState([]);
+  const [isLoading, setIsLoading] = reactExports.useState(true);
+  const [error, setError] = reactExports.useState(null);
+  const [selectedRepo, setSelectedRepo] = reactExports.useState("all");
+  reactExports.useEffect(() => {
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await getAllSessions();
+        if (result.success && result.data) {
+          const sorted = [...result.data].sort(
+            (a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime()
+          );
+          setSessions(sorted);
+        } else {
+          setError(result.error ?? "Failed to load sessions");
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unexpected error loading sessions");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    void load();
+  }, []);
+  const repoOptions = reactExports.useMemo(() => {
+    const repos = new Set(sessions.map((s) => s.repo_name));
+    return ["all", ...Array.from(repos)];
+  }, [sessions]);
+  const filteredSessions = reactExports.useMemo(() => {
+    if (selectedRepo === "all") return sessions;
+    return sessions.filter((s) => s.repo_name === selectedRepo);
+  }, [sessions, selectedRepo]);
+  const totalTime = reactExports.useMemo(
+    () => filteredSessions.reduce((sum, s) => sum + (s.duration_ms ?? 0), 0),
+    [filteredSessions]
+  );
+  const groupedSessions = reactExports.useMemo(
+    () => groupSessionsByDate(filteredSessions),
+    [filteredSessions]
+  );
+  const handleSessionClick = (session) => {
+    if (session.status === "pausada") {
+      navigate(ROUTES.SESSION);
+    }
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-full flex-col", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-b border-evergreen-border px-6 py-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-sans text-base font-semibold text-evergreen-text", children: "History" }),
+        filteredSessions.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-sans text-xs text-evergreen-muted", children: [
+          filteredSessions.length,
+          " ",
+          filteredSessions.length === 1 ? "session" : "sessions",
+          totalTime > 0 && ` · ${formatTotalTime(totalTime)}`
+        ] })
+      ] }),
+      repoOptions.length > 2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "select",
+        {
+          value: selectedRepo,
+          onChange: (e) => setSelectedRepo(e.target.value),
+          className: "rounded-lg border border-evergreen-border bg-evergreen-card px-3 py-1.5 font-sans text-sm text-evergreen-text focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright",
+          "aria-label": "Filter by repository",
+          children: repoOptions.map((repo) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: repo, children: repo === "all" ? "All repositories" : repo }, repo))
+        }
+      ) })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 overflow-auto px-6 py-4", children: [
+      isLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-40 items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-evergreen-muted", children: "Loading history…" })
+      ] }) }),
+      error && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-40 flex-col items-center justify-center gap-3", role: "alert", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-red-400", children: error }) }),
+      !isLoading && !error && filteredSessions.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-40 flex-col items-center justify-center gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "svg",
+          {
+            className: "h-8 w-8 text-evergreen-muted",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24",
+            "aria-hidden": "true",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "path",
+              {
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                strokeWidth: 1.5,
+                d: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+              }
+            )
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-evergreen-muted", children: sessions.length > 0 ? "No sessions match the filter." : "No sessions yet — start working!" })
+      ] }),
+      !isLoading && !error && filteredSessions.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-6", children: Array.from(groupedSessions.entries()).map(([date, daySessions]) => /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "mb-2 font-sans text-xs font-semibold uppercase tracking-wider text-evergreen-muted", children: date }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2", children: daySessions.map((session) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          SessionCard,
+          {
+            session,
+            onClick: session.status === "pausada" ? handleSessionClick : void 0
+          },
+          session.id
+        )) })
+      ] }, date)) })
+    ] })
   ] });
 }
+function MetricCard({ label, value, subLabel }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-evergreen-border bg-evergreen-card p-4", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-xs text-evergreen-muted", children: label }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-mono text-2xl font-medium text-evergreen-text", children: value }),
+    subLabel && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 font-sans text-xs text-evergreen-muted", children: subLabel })
+  ] });
+}
+function BarChart({
+  data,
+  height = 120,
+  barColor = "#6aaa6a",
+  formatValue = String
+}) {
+  if (data.length === 0) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-center", style: { height }, children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-xs text-evergreen-muted", children: "No data available" }) });
+  }
+  const maxValue = Math.max(...data.map((d) => d.value), 1);
+  const barWidth = 100 / data.length;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full", "aria-label": "Bar chart", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "svg",
+      {
+        width: "100%",
+        height,
+        viewBox: "0 0 100 100",
+        preserveAspectRatio: "none",
+        "aria-hidden": "true",
+        children: data.map((item, i) => {
+          const barHeight = item.value / maxValue * 85;
+          const x = i * barWidth + barWidth * 0.15;
+          const width = barWidth * 0.7;
+          const y = 100 - barHeight - 10;
+          return /* @__PURE__ */ jsxRuntimeExports.jsx("g", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "rect",
+            {
+              x: `${x}%`,
+              y: `${y}%`,
+              width: `${width}%`,
+              height: `${barHeight}%`,
+              fill: item.value > 0 ? barColor : "rgba(255,255,255,0.05)",
+              rx: "1"
+            }
+          ) }, `${item.label}-${i}`);
+        })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-around", children: data.map((item, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-1 flex-col items-center", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-sans text-xs text-evergreen-muted", children: item.label }),
+      item.value > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-xs text-evergreen-accent-bright", children: formatValue(item.value) })
+    ] }, `label-${i}`)) })
+  ] });
+}
+const DAY_LABELS = {
+  0: "Sun",
+  1: "Mon",
+  2: "Tue",
+  3: "Wed",
+  4: "Thu",
+  5: "Fri",
+  6: "Sat"
+};
+function formatMs(ms) {
+  const totalMinutes = Math.floor(ms / 6e4);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (ms === 0) return "0m";
+  if (hours === 0) return `${minutes}m`;
+  if (minutes === 0) return `${hours}h`;
+  return `${hours}h ${minutes}m`;
+}
 function MetricsPage() {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-6", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-sans text-lg font-semibold text-evergreen-text", children: "Metrics" }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 font-sans text-sm text-evergreen-muted", children: "Feature 8 implementation pending." })
+  const [metrics, setMetrics] = reactExports.useState(null);
+  const [isLoading, setIsLoading] = reactExports.useState(true);
+  const [error, setError] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await getAllMetrics();
+        if (result.success && result.data) {
+          setMetrics(result.data);
+        } else {
+          setError(result.error ?? "Failed to load metrics");
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unexpected error loading metrics");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    void load();
+  }, []);
+  if (isLoading) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-full items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" }) });
+  }
+  if (error) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-full items-center justify-center", role: "alert", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-red-400", children: error }) });
+  }
+  if (!metrics) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-full items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-evergreen-muted", children: "No metrics available yet." }) });
+  }
+  const completionPct = metrics.completionRate.total > 0 ? Math.round(metrics.completionRate.checked / metrics.completionRate.total * 100) : 0;
+  const weeklyChartData = metrics.weeklyByDay.map((d) => ({
+    label: DAY_LABELS[d.day] ?? String(d.day),
+    value: d.total_ms
+  }));
+  const repoChartData = metrics.byRepo.slice(0, 6).map((r) => ({
+    label: r.repo_name.split("/").pop() ?? r.repo_name,
+    value: r.total_ms
+  }));
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-full flex-col", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-b border-evergreen-border px-6 py-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-sans text-base font-semibold text-evergreen-text", children: "Metrics" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 font-sans text-xs text-evergreen-muted", children: "Your development activity" })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 overflow-auto px-6 py-6 space-y-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("section", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 sm:grid-cols-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          MetricCard,
+          {
+            label: "Total time",
+            value: formatMs(metrics.totalTime)
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          MetricCard,
+          {
+            label: "Today",
+            value: formatMs(metrics.todayTime)
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          MetricCard,
+          {
+            label: "Active repos",
+            value: metrics.activeReposCount
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          MetricCard,
+          {
+            label: "Checklist rate",
+            value: `${completionPct}%`,
+            subLabel: `${metrics.completionRate.checked}/${metrics.completionRate.total} items`
+          }
+        )
+      ] }) }),
+      weeklyChartData.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "mb-3 font-sans text-xs font-semibold uppercase tracking-wider text-evergreen-muted", children: "Weekly Activity" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-lg border border-evergreen-border bg-evergreen-card p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BarChart,
+          {
+            data: weeklyChartData,
+            height: 120,
+            formatValue: formatMs
+          }
+        ) })
+      ] }),
+      repoChartData.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "mb-3 font-sans text-xs font-semibold uppercase tracking-wider text-evergreen-muted", children: "Time by Repository" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-lg border border-evergreen-border bg-evergreen-card p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BarChart,
+          {
+            data: repoChartData,
+            height: 120,
+            formatValue: formatMs
+          }
+        ) })
+      ] }),
+      metrics.byRepo.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "mb-3 font-sans text-xs font-semibold uppercase tracking-wider text-evergreen-muted", children: "Repositories" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2", children: metrics.byRepo.map((repo) => {
+          const pct = metrics.totalTime > 0 ? repo.total_ms / metrics.totalTime * 100 : 0;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
+            {
+              className: "rounded-lg border border-evergreen-border bg-evergreen-card p-3",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm text-evergreen-text", children: repo.repo_name }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm text-evergreen-accent-bright", children: formatMs(repo.total_ms) })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 h-1 w-full rounded-full bg-evergreen-border", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "div",
+                  {
+                    className: "h-1 rounded-full bg-evergreen-accent-bright transition-all",
+                    style: { width: `${Math.min(pct, 100)}%` }
+                  }
+                ) })
+              ]
+            },
+            repo.repo_name
+          );
+        }) })
+      ] })
+    ] })
   ] });
 }
 function AuthInitializer({ children }) {

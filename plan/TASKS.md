@@ -112,12 +112,12 @@ Implement the history page showing past work sessions grouped by repository.
 ### Feature 8: Metrics and Dashboard
 Implement aggregation queries, MetricsPage with Dashboard landing view and Analytics view using recharts.
 
-  - [ ] Add METRICS_GET_ALL IPC channel to IPC_CHANNELS constant, register handler in sessions.ipc.ts that calls all metrics.queries.ts functions and returns combined metrics object { weeklyByDay, byRepo, completionRate, totalTime, todayTime, activeReposCount }.
-  - [ ] Implement src/pages/Metrics/MetricsPage.tsx top section (Dashboard): greeting text based on time of day ("Buenos días/tardes/noches, artesano."). Today's work time card (JetBrains Mono). Active repos count card. Success rate (checklist completion %) card. "Repositorios Activos" table with last 7 days sessions grouped by repo (name, time invested, sessions count). "Issues Recientes" list (last 5 sessions with issue title and elapsed time).
-  - [ ] Implement MetricsPage Analytics section: tab or scroll section. recharts AreaChart for weekly workflow (x axis: day of week Mon-Sun, y axis: hours). recharts PieChart or RadialBarChart for repo distribution. "Commits Consistentes" static counter display (derived from sessions count). All charts use evergreen colors: stroke #6aaa6a, fill rgba(106,170,106,0.2), dark bg, minimal grid (stroke #333).
-  - [ ] Run build/syntax check: tsc --noEmit, verify recharts renders without console errors.
-  - [ ] Pass code review
-  - [ ] Commit
+  - [x] Add METRICS_GET_ALL IPC channel to IPC_CHANNELS constant, register handler in sessions.ipc.ts that calls all metrics.queries.ts functions and returns combined metrics object { weeklyByDay, byRepo, completionRate, totalTime, todayTime, activeReposCount }.
+  - [x] Implement src/pages/Metrics/MetricsPage.tsx top section (Dashboard): greeting text based on time of day ("Buenos días/tardes/noches, artesano."). Today's work time card (JetBrains Mono). Active repos count card. Success rate (checklist completion %) card. "Repositorios Activos" table with last 7 days sessions grouped by repo (name, time invested, sessions count). "Issues Recientes" list (last 5 sessions with issue title and elapsed time).
+  - [x] Implement MetricsPage Analytics section: tab or scroll section. recharts AreaChart for weekly workflow (x axis: day of week Mon-Sun, y axis: hours). recharts PieChart or RadialBarChart for repo distribution. "Commits Consistentes" static counter display (derived from sessions count). All charts use evergreen colors: stroke #6aaa6a, fill rgba(106,170,106,0.2), dark bg, minimal grid (stroke #333).
+  - [x] Run build/syntax check: tsc --noEmit, verify recharts renders without console errors.
+  - [x] Pass code review
+  - [x] Commit
 
 ### Feature 9: Layout and Final UI Polish
 Implement all UI primitives, the sidebar, AppShell, apply Evergreen design consistently, and verify full app end-to-end.
