@@ -118,25 +118,25 @@ Implement the JSON import pipeline: file drop zone, parser/validator service, pr
   - [ ] Write Vitest tests for `validation-import.service.ts` — cover valid JSON, missing phases, missing item text, invalid criticality (should default), empty phases array, malformed JSON
   - [ ] Write tests for `validation-templates.queries.ts` — cover saveAsTemplate and listTemplates
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ---
 
 ### Feature 7: Sessions ↔ Projects Integration
 Add `project_id` column to `work_sessions`. Update session creation to optionally associate a project. Wire `SessionsTab` to show only project-filtered sessions.
 
-  - [ ] Create `electron/db/migrations/006_work_sessions_project_id.sql` — `ALTER TABLE work_sessions ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL`
-  - [ ] Update `electron/db/queries/sessions.queries.ts` — add `getSessionsByProject(db, projectId)` selecting WHERE project_id = ? ORDER BY started_at DESC
-  - [ ] Update `electron/ipc/sessions.ipc.ts` — add handler for `sessions:get-by-project` using `getSessionsByProject`; update `sessions:create` handler to accept optional `projectId` field in input and persist it
-  - [ ] Update `src/constants/ipc.constants.ts` — add `SESSIONS_GET_BY_PROJECT: 'sessions:get-by-project'`
-  - [ ] Update `src/types/session.types.ts` — add optional `projectId?: string` to `WorkSession` interface and `CreateSessionInput`
-  - [ ] Update `src/services/ipc.bridge.ts` — add `getSessionsByProject(projectId: string)` bridge function
-  - [ ] Update `src/pages/Projects/tabs/SessionsTab.tsx` — call `ipc.getSessionsByProject(projectId)` and remove the client-side filter placeholder from Feature 3; display sessions with `SessionCard`; show total time invested sum formatted as Xh Xm
-  - [ ] Update session start flow in existing `src/pages/Session/` — add optional project selector dropdown populated from `projects:list`; pre-fill `projectId` when launching session from within a project's `SessionsTab`
-  - [ ] Run `npm run typecheck` and fix any TypeScript errors
-  - [ ] Run build check
-  - [ ] Write tests — cover `getSessionsByProject` query and verify sessions:create correctly stores project_id
-  - [ ] Pass code review
+  - [x] Create `electron/db/migrations/006_work_sessions_project_id.sql` — `ALTER TABLE work_sessions ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL`
+  - [x] Update `electron/db/queries/sessions.queries.ts` — add `getSessionsByProject(db, projectId)` selecting WHERE project_id = ? ORDER BY started_at DESC
+  - [x] Update `electron/ipc/sessions.ipc.ts` — add handler for `sessions:get-by-project` using `getSessionsByProject`; update `sessions:create` handler to accept optional `projectId` field in input and persist it
+  - [x] Update `src/constants/ipc.constants.ts` — add `SESSIONS_GET_BY_PROJECT: 'sessions:get-by-project'`
+  - [x] Update `src/types/session.types.ts` — add optional `projectId?: string` to `WorkSession` interface and `CreateSessionInput`
+  - [x] Update `src/services/ipc.bridge.ts` — add `getSessionsByProject(projectId: string)` bridge function
+  - [x] Update `src/pages/Projects/tabs/SessionsTab.tsx` — call `ipc.getSessionsByProject(projectId)` and remove the client-side filter placeholder from Feature 3; display sessions with `SessionCard`; show total time invested sum formatted as Xh Xm
+  - [x] Update session start flow in existing `src/pages/Session/` — add optional project selector dropdown populated from `projects:list`; pre-fill `projectId` when launching session from within a project's `SessionsTab`
+  - [x] Run `npm run typecheck` and fix any TypeScript errors
+  - [x] Run build check
+  - [x] Write tests — cover `getSessionsByProject` query and verify sessions:create correctly stores project_id
+  - [x] Pass code review
   - [ ] Commit
 
 ---

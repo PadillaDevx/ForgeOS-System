@@ -26,6 +26,7 @@ import {
     getSessionsByRepo,
     getAllSessions,
     getActiveSession,
+    getSessionsByProject,
 } from '../queries/sessions.queries'
 import {
     addChecklistItem,
@@ -175,6 +176,84 @@ describe('Database Queries', () => {
             updateSession(session.id, { status: 'finalizada' })
             const active = getActiveSession()
             expect(active).toBeNull()
+        })
+
+        it('should create a session with a projectId and persist it', () => {
+            // Insert a project to satisfy the FK constraint
+            const projectId = 'test-project-uuid-001'
+            const now = new Date().toISOString()
+            testDb
+                .prepare(
+                    `INSERT INTO projects (id, name, description, status, color, icon, tags, repo_name, created_at, updated_at)
+                     VALUES (?, 'Test Project', '', 'active', '#6366f1', 'Code', '[]', NULL, ?, ?)`
+                )
+                .run(projectId, now, now)
+
+            const session = createSession({
+                repo_name: 'owner/linked-repo',
+                issue_id: 10,
+                issue_title: 'Linked issue',
+                projectId,
+            })
+
+            expect(session.project_id).toBe(projectId)
+        })
+
+        it('should create a session without projectId and store null', () => {
+            const session = createSession({
+                repo_name: 'owner/unlinked-repo',
+                issue_id: 5,
+                issue_title: 'No project',
+            })
+            expect(session.project_id).toBeNull()
+        })
+
+        it('should return only sessions for the given projectId', () => {
+            const projectId = 'test-project-uuid-002'
+            const now = new Date().toISOString()
+            testDb
+                .prepare(
+                    `INSERT INTO projects (id, name, description, status, color, icon, tags, repo_name, created_at, updated_at)
+                     VALUES (?, 'Filter Project', '', 'active', '#6366f1', 'Code', '[]', NULL, ?, ?)`
+                )
+                .run(projectId, now, now)
+
+            const other = createSession({ repo_name: 'owner/other', issue_id: 99, issue_title: 'Other' })
+            updateSession(other.id, { status: 'finalizada', duration_ms: 1000 })
+            const s1 = createSession({ repo_name: 'owner/linked', issue_id: 1, issue_title: 'S1', projectId })
+            updateSession(s1.id, { status: 'finalizada', duration_ms: 2000 })
+            const s2 = createSession({ repo_name: 'owner/linked', issue_id: 2, issue_title: 'S2', projectId })
+            updateSession(s2.id, { status: 'finalizada', duration_ms: 3000 })
+
+            const sessions = getSessionsByProject(projectId)
+            expect(sessions.length).toBe(2)
+            expect(sessions.every((s) => s.project_id === projectId)).toBe(true)
+        })
+
+        it('should return an empty array for an unknown projectId', () => {
+            const sessions = getSessionsByProject('non-existent-project-id')
+            expect(sessions).toEqual([])
+        })
+
+        it('should return sessions ordered by started_at DESC for a given project', () => {
+            const projectId = 'test-project-uuid-003'
+            const now = new Date().toISOString()
+            testDb
+                .prepare(
+                    `INSERT INTO projects (id, name, description, status, color, icon, tags, repo_name, created_at, updated_at)
+                     VALUES (?, 'Order Project', '', 'active', '#6366f1', 'Code', '[]', NULL, ?, ?)`
+                )
+                .run(projectId, now, now)
+
+            const s1 = createSession({ repo_name: 'r/r', issue_id: 1, issue_title: 'First', projectId })
+            updateSession(s1.id, { status: 'finalizada', duration_ms: 1000 })
+            const s2 = createSession({ repo_name: 'r/r', issue_id: 2, issue_title: 'Second', projectId })
+            updateSession(s2.id, { status: 'finalizada', duration_ms: 2000 })
+
+            const sessions = getSessionsByProject(projectId)
+            expect(sessions.length).toBe(2)
+            // Most recent first — s2 was created after s1
+            expect(sessions[0].started_at >= sessions[1].started_at).toBe(true)
         })
     })
 

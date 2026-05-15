@@ -131,8 +131,16 @@ export async function createSession(data: {
     repo_name: string
     issue_id: number
     issue_title: string
+    projectId?: string
 }): Promise<IpcResponse<WorkSession>> {
     return getApi().createSession(data) as Promise<IpcResponse<WorkSession>>
+}
+
+/**
+ * Retrieves all work sessions associated with a specific project.
+ */
+export async function getSessionsByProject(projectId: string): Promise<IpcResponse<WorkSession[]>> {
+    return getApi().getSessionsByProject(projectId) as Promise<IpcResponse<WorkSession[]>>
 }
 
 /**

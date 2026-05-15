@@ -17,6 +17,7 @@ import NewSessionModal from './NewSessionModal'
 interface LocationState {
     repo?: GitHubRepo
     issue?: GitHubIssue
+    projectId?: string
 }
 
 /** Timer display component */
@@ -140,7 +141,7 @@ function EndSessionModal({
 export default function SessionPage(): React.JSX.Element {
     const location = useLocation()
     const navigate = useNavigate()
-    const { repo, issue } = (location.state as LocationState) ?? {}
+    const { repo, issue, projectId } = (location.state as LocationState) ?? {}
     const { activeSession } = useSessionStore()
     const { t } = useTranslation()
 
@@ -172,7 +173,7 @@ export default function SessionPage(): React.JSX.Element {
         if (isLoading) return
 
         if (issue && repo && !activeSession) {
-            void startNewSession(repo, issue)
+            void startNewSession(repo, issue, projectId)
         } else if (!issue && !repo && !activeSession) {
             // No session and no issue — show modal to create one
             setShowNewSessionModal(true)
@@ -387,9 +388,10 @@ export default function SessionPage(): React.JSX.Element {
             {/* New session modal */}
             {showNewSessionModal && (
                 <NewSessionModal
-                    onConfirm={(repo, issue) => {
+                    preselectedProjectId={projectId}
+                    onConfirm={(repo, issue, pid) => {
                         setShowNewSessionModal(false)
-                        void startNewSession(repo, issue)
+                        void startNewSession(repo, issue, pid)
                     }}
                     onCancel={() => {
                         setShowNewSessionModal(false)

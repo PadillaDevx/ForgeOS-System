@@ -70,6 +70,8 @@ export type TranslationKey =
     | 'session.endModal.cancel'
     | 'session.noActive'
     | 'session.goToRepos'
+    | 'session.project'
+    | 'session.noProject'
     // History
     | 'history.title'
     | 'history.empty'
@@ -164,8 +166,10 @@ export type TranslationKey =
     | 'projects.noSessions'
     | 'projects.noSessionsHint'
     | 'projects.totalTime'
+    | 'projects.startSession'
     | 'projects.comingSoon'
     | 'projects.comingSoonHint'
+    | 'projects.sessionsLoadError'
     // Validation
     | 'validation.status.pending'
     | 'validation.status.ok'
@@ -281,6 +285,8 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'session.endModal.cancel': 'Cancelar',
         'session.noActive': 'No hay sesión activa',
         'session.goToRepos': 'Ir a repositorios',
+        'session.project': 'Proyecto',
+        'session.noProject': 'Sin proyecto',
         // History
         'history.title': 'Historial',
         'history.empty': 'No hay sesiones aún — ¡empieza a trabajar!',
@@ -375,8 +381,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.noSessions': 'Sin sesiones de trabajo',
         'projects.noSessionsHint': 'Las sesiones de trabajo vinculadas a este proyecto aparecerán aquí.',
         'projects.totalTime': 'Tiempo total',
+        'projects.startSession': 'Iniciar sesión',
         'projects.comingSoon': 'Próximamente',
         'projects.comingSoonHint': 'La pestaña de Validación estará disponible en la Feature 5.',
+        'projects.sessionsLoadError': 'Error al cargar sesiones',
         // Validation
         'validation.status.pending': 'Pendiente',
         'validation.status.ok': 'OK',
@@ -491,6 +499,8 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'session.endModal.cancel': 'Cancel',
         'session.noActive': 'No active session',
         'session.goToRepos': 'Go to repositories',
+        'session.project': 'Project',
+        'session.noProject': 'No project',
         // History
         'history.title': 'History',
         'history.empty': 'No sessions yet — start working!',
@@ -585,8 +595,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.noSessions': 'No work sessions',
         'projects.noSessionsHint': 'Work sessions linked to this project will appear here.',
         'projects.totalTime': 'Total time',
+        'projects.startSession': 'Start session',
         'projects.comingSoon': 'Coming soon',
         'projects.comingSoonHint': 'The Validation tab will be available in Feature 5.',
+        'projects.sessionsLoadError': 'Error loading sessions',
         // Validation
         'validation.status.pending': 'Pending',
         'validation.status.ok': 'OK',

@@ -9,12 +9,13 @@ import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession, ChecklistItem, SessionNote } from '../types/session.types'
 
 /**
- * Creates a new work session for a GitHub issue.
+ * Creates a new work session for a GitHub issue, optionally linked to a project.
  */
 export async function startSession(data: {
     repo_name: string
     issue_id: number
     issue_title: string
+    projectId?: string
 }): Promise<IpcResponse<WorkSession>> {
     return ipc.createSession(data)
 }

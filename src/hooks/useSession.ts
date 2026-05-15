@@ -27,7 +27,7 @@ interface UseSessionReturn {
     note: string
 
     // Actions
-    startNewSession: (repo: GitHubRepo, issue: { number: number; title: string }) => Promise<void>
+    startNewSession: (repo: GitHubRepo, issue: { number: number; title: string }, projectId?: string) => Promise<void>
     pauseCurrentSession: () => Promise<void>
     resumeCurrentSession: () => Promise<void>
     endCurrentSession: (resultNote?: string) => Promise<void>
@@ -81,13 +81,14 @@ export function useSession(): UseSessionReturn {
     }, [])
 
     const startNewSession = useCallback(
-        async (repo: GitHubRepo, issue: { number: number; title: string }): Promise<void> => {
+        async (repo: GitHubRepo, issue: { number: number; title: string }, projectId?: string): Promise<void> => {
             store.setIsLoading(true)
             try {
                 const result = await sessionService.startSession({
                     repo_name: repo.full_name,
                     issue_id: issue.number,
                     issue_title: issue.title,
+                    projectId,
                 })
 
                 if (result.success && result.data) {

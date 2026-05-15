@@ -3,20 +3,25 @@
  * @description Two-step modal for starting a new work session.
  * Step 1: Select a GitHub repository.
  * Step 2: Select an existing issue or provide a custom title.
+ * Optional: Associate the session with a project.
  */
 
 import React, { useEffect, useState } from 'react'
 import * as ipc from '../../services/ipc.bridge'
 import type { GitHubRepo, GitHubIssue } from '../../types/github.types'
+import type { Project } from '../../types/project.types'
+import { useTranslation } from '../../hooks/useTranslation'
 
 interface NewSessionModalProps {
-    onConfirm: (repo: GitHubRepo, issue: { number: number; title: string }) => void
+    onConfirm: (repo: GitHubRepo, issue: { number: number; title: string }, projectId?: string) => void
     onCancel: () => void
+    preselectedProjectId?: string
 }
 
 type Step = 'repo' | 'issue'
 
-export default function NewSessionModal({ onConfirm, onCancel }: NewSessionModalProps): React.JSX.Element {
+export default function NewSessionModal({ onConfirm, onCancel, preselectedProjectId }: NewSessionModalProps): React.JSX.Element {
+    const { t } = useTranslation()
     const [step, setStep] = useState<Step>('repo')
     const [repos, setRepos] = useState<GitHubRepo[]>([])
     const [reposLoading, setReposLoading] = useState(true)
@@ -27,6 +32,9 @@ export default function NewSessionModal({ onConfirm, onCancel }: NewSessionModal
     const [issuesLoading, setIssuesLoading] = useState(false)
     const [customTitle, setCustomTitle] = useState('')
     const [useCustomTitle, setUseCustomTitle] = useState(false)
+
+    const [projects, setProjects] = useState<Project[]>([])
+    const [selectedProjectId, setSelectedProjectId] = useState<string>(preselectedProjectId ?? '')
 
     // Load repos on mount
     useEffect(() => {
@@ -42,6 +50,21 @@ export default function NewSessionModal({ onConfirm, onCancel }: NewSessionModal
             }
         }
         void loadRepos()
+    }, [])
+
+    // Load projects on mount for the optional project selector
+    useEffect(() => {
+        const loadProjects = async (): Promise<void> => {
+            try {
+                const result = await ipc.listProjects()
+                if (result.success && result.data) {
+                    setProjects(result.data)
+                }
+            } catch {
+                // Non-critical — project association is optional
+            }
+        }
+        void loadProjects()
     }, [])
 
     // Load issues when repo is selected
@@ -63,14 +86,14 @@ export default function NewSessionModal({ onConfirm, onCancel }: NewSessionModal
 
     const handleConfirmIssue = (issue: GitHubIssue): void => {
         if (!selectedRepo) return
-        onConfirm(selectedRepo, { number: issue.number, title: issue.title })
+        onConfirm(selectedRepo, { number: issue.number, title: issue.title }, selectedProjectId || undefined)
     }
 
     const handleConfirmCustom = (): void => {
         if (!selectedRepo) return
         const title = customTitle.trim()
         if (!title) return
-        onConfirm(selectedRepo, { number: 0, title })
+        onConfirm(selectedRepo, { number: 0, title }, selectedProjectId || undefined)
     }
 
     const filteredRepos = repos.filter(
@@ -249,7 +272,28 @@ export default function NewSessionModal({ onConfirm, onCancel }: NewSessionModal
                 </div>
 
                 {/* Footer */}
-                <div className="border-t border-evergreen-border px-5 py-3">
+                <div className="border-t border-evergreen-border px-5 py-3 space-y-3">
+                    {/* Optional project association */}
+                    {projects.length > 0 && (
+                        <div className="flex items-center gap-2">
+                            <label htmlFor="new-session-project" className="font-sans text-xs text-evergreen-muted shrink-0">
+                                {t('session.project')}
+                            </label>
+                            <select
+                                id="new-session-project"
+                                value={selectedProjectId}
+                                onChange={(e) => setSelectedProjectId(e.target.value)}
+                                className="flex-1 rounded-md border border-evergreen-border bg-evergreen-bg px-2 py-1 font-sans text-xs text-evergreen-text focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                            >
+                                <option value="">{t('session.noProject')}</option>
+                                {projects.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
                     <button
                         type="button"
                         onClick={onCancel}

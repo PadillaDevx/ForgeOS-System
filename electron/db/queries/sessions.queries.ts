@@ -13,6 +13,7 @@ interface CreateSessionInput {
     issue_id: number
     issue_title: string
     github_login?: string
+    projectId?: string
 }
 
 interface UpdateSessionInput {
@@ -31,13 +32,14 @@ export function createSession(input: CreateSessionInput): WorkSession {
     const id = randomUUID()
     const started_at = new Date().toISOString()
     const github_login = input.github_login ?? ''
+    const project_id = input.projectId ?? null
 
     const stmt = db.prepare(`
-    INSERT INTO work_sessions (id, repo_name, issue_id, issue_title, started_at, status, github_login)
-    VALUES (@id, @repo_name, @issue_id, @issue_title, @started_at, 'activa', @github_login)
+    INSERT INTO work_sessions (id, repo_name, issue_id, issue_title, started_at, status, github_login, project_id)
+    VALUES (@id, @repo_name, @issue_id, @issue_title, @started_at, 'activa', @github_login, @project_id)
   `)
 
-    stmt.run({ id, repo_name: input.repo_name, issue_id: input.issue_id, issue_title: input.issue_title, started_at, github_login })
+    stmt.run({ id, repo_name: input.repo_name, issue_id: input.issue_id, issue_title: input.issue_title, started_at, github_login, project_id })
 
     return getSessionById(id) as WorkSession
 }
@@ -117,4 +119,15 @@ export function getActiveSession(githubLogin?: string): WorkSession | null {
     }
     const stmt = db.prepare("SELECT * FROM work_sessions WHERE status = 'activa' LIMIT 1")
     return (stmt.get() as WorkSession | undefined) ?? null
+}
+
+/**
+ * Retrieves all work sessions associated with a specific project, sorted by start time descending.
+ */
+export function getSessionsByProject(projectId: string): WorkSession[] {
+    const db = getDb()
+    const stmt = db.prepare(
+        'SELECT * FROM work_sessions WHERE project_id = ? ORDER BY started_at DESC'
+    )
+    return stmt.all(projectId) as WorkSession[]
 }

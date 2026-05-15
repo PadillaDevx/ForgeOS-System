@@ -18,6 +18,7 @@ export const IPC_CHANNELS = {
     SESSIONS_GET_ALL: 'sessions:get-all',
     SESSIONS_GET_BY_REPO: 'sessions:get-by-repo',
     SESSIONS_GET_ACTIVE: 'sessions:get-active',
+    SESSIONS_GET_BY_PROJECT: 'sessions:get-by-project',
 
     // Checklist Items
     CHECKLIST_GET: 'checklist:get',

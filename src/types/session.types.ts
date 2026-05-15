@@ -17,6 +17,15 @@ export interface WorkSession {
     status: SessionStatus
     result_note: string | null
     github_login: string
+    project_id?: string | null
+}
+
+export interface CreateSessionInput {
+    repo_name: string
+    issue_id: number
+    issue_title: string
+    github_login?: string
+    projectId?: string
 }
 
 export interface ChecklistItem {

@@ -35,6 +35,7 @@ vi.mock('../../db/queries/sessions.queries', () => ({
     getAllSessions: vi.fn().mockReturnValue([]),
     getSessionsByRepo: vi.fn().mockReturnValue([]),
     getActiveSession: vi.fn().mockReturnValue(null),
+    getSessionsByProject: vi.fn().mockReturnValue([]),
 }))
 
 vi.mock('../../db/queries/checklist.queries', () => ({
@@ -221,6 +222,51 @@ describe('IPC Handler Registration', () => {
 
             expect(result.success).toBe(true)
             expect(Array.isArray(result.data)).toBe(true)
+        })
+    })
+
+    describe('sessions.ipc - input validation for Feature 7 handlers', () => {
+        it('should normalize empty string projectId to undefined before calling createSession', async () => {
+            vi.clearAllMocks()
+            const { createSession } = await import('../../db/queries/sessions.queries')
+            const { registerSessionHandlers } = await import('../sessions.ipc')
+            registerSessionHandlers()
+
+            const handleCalls = vi.mocked(ipcMain.handle).mock.calls
+            const createCall = handleCalls.find((c) => c[0] === 'sessions:create')
+            expect(createCall).toBeDefined()
+
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const handler = createCall![1] as (event: null, input: any) => Promise<unknown>
+            await handler(null, {
+                repo_name: 'owner/repo',
+                issue_id: 1,
+                issue_title: 'Test issue',
+                projectId: '',
+            })
+
+            expect(createSession).toHaveBeenCalledWith(
+                expect.objectContaining({ projectId: undefined })
+            )
+        })
+
+        it('should return success:false when sessions:get-by-project receives empty projectId', async () => {
+            vi.clearAllMocks()
+            const { registerSessionHandlers } = await import('../sessions.ipc')
+            registerSessionHandlers()
+
+            const handleCalls = vi.mocked(ipcMain.handle).mock.calls
+            const getByProjectCall = handleCalls.find((c) => c[0] === 'sessions:get-by-project')
+            expect(getByProjectCall).toBeDefined()
+
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const handler = getByProjectCall![1] as (event: null, projectId: any) => Promise<unknown>
+
+            const resultEmpty = await handler(null, '')
+            expect(resultEmpty).toMatchObject({ success: false })
+
+            const resultNull = await handler(null, null)
+            expect(resultNull).toMatchObject({ success: false })
         })
     })
 })

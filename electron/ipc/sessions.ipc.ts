@@ -15,6 +15,7 @@ import {
     getAllSessions,
     getSessionsByRepo,
     getActiveSession,
+    getSessionsByProject,
 } from '../db/queries/sessions.queries'
 import {
     addChecklistItem,
@@ -41,6 +42,7 @@ interface CreateSessionInput {
     repo_name: string
     issue_id: number
     issue_title: string
+    projectId?: string
 }
 
 interface UpdateSessionInput {
@@ -76,7 +78,15 @@ export function registerSessionHandlers(): void {
         if (typeof input.issue_id !== 'number') {
             return { success: false, error: 'Invalid input: issue_id must be a number' }
         }
-        return safeHandle(() => createSession({ ...input, github_login: getCurrentLogin() ?? '' }))
+        return safeHandle(() =>
+            createSession({
+                ...input,
+                github_login: getCurrentLogin() ?? '',
+                projectId: typeof input.projectId === 'string' && input.projectId.length > 0
+                    ? input.projectId
+                    : undefined,
+            })
+        )
     })
 
     ipcMain.handle(IPC_CHANNELS.SESSIONS_UPDATE, (_, id: string, input: UpdateSessionInput) =>
@@ -94,6 +104,13 @@ export function registerSessionHandlers(): void {
     ipcMain.handle(IPC_CHANNELS.SESSIONS_GET_ACTIVE, () =>
         safeHandle(() => getActiveSession(getCurrentLogin() ?? undefined))
     )
+
+    ipcMain.handle(IPC_CHANNELS.SESSIONS_GET_BY_PROJECT, (_, projectId: string) => {
+        if (!projectId || typeof projectId !== 'string') {
+            return { success: false, error: 'Invalid input: projectId must be a non-empty string' }
+        }
+        return safeHandle(() => getSessionsByProject(projectId))
+    })
 
     // ─── Checklist Items ────────────────────────────────────────────────────────
     ipcMain.handle(IPC_CHANNELS.CHECKLIST_GET, (_, sessionId: string) =>

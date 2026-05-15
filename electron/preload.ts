@@ -24,11 +24,12 @@ export interface ElectronAPI {
     deleteProfile: (login: string) => Promise<unknown>
 
     // Work Sessions
-    createSession: (data: { repo_name: string; issue_id: number; issue_title: string }) => Promise<unknown>
+    createSession: (data: { repo_name: string; issue_id: number; issue_title: string; projectId?: string }) => Promise<unknown>
     updateSession: (id: string, data: Record<string, unknown>) => Promise<unknown>
     getAllSessions: () => Promise<unknown>
     getSessionsByRepo: (repoName: string) => Promise<unknown>
     getActiveSession: () => Promise<unknown>
+    getSessionsByProject: (projectId: string) => Promise<unknown>
 
     // Checklist Items
     getChecklist: (sessionId: string) => Promise<unknown>
@@ -107,6 +108,7 @@ const api: ElectronAPI = {
     getAllSessions: () => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_ALL),
     getSessionsByRepo: (repoName) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_BY_REPO, repoName),
     getActiveSession: () => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_ACTIVE),
+    getSessionsByProject: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_BY_PROJECT, projectId),
 
     // Checklist Items
     getChecklist: (sessionId) => ipcRenderer.invoke(IPC_CHANNELS.CHECKLIST_GET, sessionId),
