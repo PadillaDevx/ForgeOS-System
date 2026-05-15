@@ -39,7 +39,10 @@ const IPC_CHANNELS = {
   AUTH_DELETE_PROFILE: "auth:delete-profile",
   // Projects
   PROJECTS_LIST: "projects:list",
+  PROJECTS_GET_BY_ID: "projects:get-by-id",
   PROJECTS_CREATE: "projects:create",
+  PROJECTS_UPDATE: "projects:update",
+  PROJECTS_ARCHIVE: "projects:archive",
   PROJECTS_DELETE: "projects:delete"
 };
 const api = {
@@ -80,7 +83,10 @@ const api = {
   getAllMetrics: () => electron.ipcRenderer.invoke(IPC_CHANNELS.METRICS_GET_ALL),
   // Projects
   listProjects: () => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_LIST),
+  getProjectById: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_BY_ID, id),
   createProject: (input) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_CREATE, input),
+  updateProject: (id, patch) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_UPDATE, id, patch),
+  archiveProject: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_ARCHIVE, id),
   deleteProject: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_DELETE, id)
 };
 electron.contextBridge.exposeInMainWorld("electronAPI", api);

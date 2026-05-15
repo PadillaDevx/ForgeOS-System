@@ -23,23 +23,23 @@ Migrate projects from JSON flat file (`userData/projects.json`) to SQLite. Creat
   - [x] Run `vitest run --reporter=verbose` — 42 tests pass (16 new project query tests added)
   - [x] Write tests in `electron/db/__tests__/queries.test.ts` — cover `listProjects`, `getProjectById`, `createProject`, `updateProject`, `deleteProject` using in-memory SQLite
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ---
 
 ### Feature 2: Projects List Page — UI Redesign
 Rebuild `ProjectsPage.tsx` with rich card design. Install `lucide-react`. Create color palette and icon picker components. Add status filter. Create full project creation form with color, icon, tags, and repo fields.
 
-  - [ ] Install `lucide-react` — run `npm install lucide-react` and verify it appears in `package.json` dependencies
-  - [ ] Create `src/constants/project.constants.ts` — define `PROJECT_COLORS` array (12 objects `{ name, hex }` with dark-friendly palette), define `PROJECT_ICONS` array (~20 Lucide icon name strings: Code, Server, Globe, Database, Cpu, Package, Layers, Rocket, Shield, Zap, GitBranch, Monitor, etc.)
-  - [ ] Create `src/components/ui/ColorPalette.tsx` — controlled component `<ColorPalette value onChange />` rendering 4×3 grid of circular swatches; selected swatch shows checkmark ring; keyboard-navigable
-  - [ ] Create `src/components/ui/IconPicker.tsx` — controlled component `<IconPicker value onChange />` rendering scrollable grid of Lucide icons by name; selected icon highlighted with border ring
-  - [ ] Create `src/components/ProjectCard.tsx` — receives `ProjectWithProgress` prop; renders: colored left border using `project.color`, Lucide icon by name, name + description (line-clamp-2), status badge, validation progress bar `ok/total`, tags (overflow hidden), click navigates to `/projects/:id`
-  - [ ] Rewrite `src/pages/Projects/ProjectsPage.tsx` — header with title + "New Project" button; status filter tab bar (All | Active | Paused | Completed | Archived); responsive grid (2-col md, 3-col lg) of `<ProjectCard>`; create panel (modal or slide-over) with all new fields; `<EmptyState>` when no projects
-  - [ ] Run `npm run typecheck` and fix any TypeScript errors
-  - [ ] Run build check with `npm run preview` or `electron-vite build` and verify no compile errors
-  - [ ] Write Vitest component tests for `ColorPalette.tsx` and `IconPicker.tsx` — verify selection behavior and rendering
-  - [ ] Pass code review
+  - [x] Install `lucide-react` — run `npm install lucide-react` and verify it appears in `package.json` dependencies
+  - [x] Create `src/constants/project.constants.ts` — define `PROJECT_COLORS` array (12 objects `{ name, hex }` with dark-friendly palette), define `PROJECT_ICONS` array (~20 Lucide icon name strings: Code, Server, Globe, Database, Cpu, Package, Layers, Rocket, Shield, Zap, GitBranch, Monitor, etc.)
+  - [x] Create `src/components/ui/ColorPalette.tsx` — controlled component `<ColorPalette value onChange />` rendering 4×3 grid of circular swatches; selected swatch shows checkmark ring; keyboard-navigable
+  - [x] Create `src/components/ui/IconPicker.tsx` — controlled component `<IconPicker value onChange />` rendering scrollable grid of Lucide icons by name; selected icon highlighted with border ring
+  - [x] Create `src/components/ProjectCard.tsx` — receives `ProjectWithProgress` prop; renders: colored left border using `project.color`, Lucide icon by name, name + description (line-clamp-2), status badge, validation progress bar `ok/total`, tags (overflow hidden), click navigates to `/projects/:id`
+  - [x] Rewrite `src/pages/Projects/ProjectsPage.tsx` — header with title + "New Project" button; status filter tab bar (All | Active | Paused | Completed | Archived); responsive grid (2-col md, 3-col lg) of `<ProjectCard>`; create panel (modal or slide-over) with all new fields; `<EmptyState>` when no projects
+  - [x] Run `npm run typecheck` and fix any TypeScript errors
+  - [x] Run build check with `npm run preview` or `electron-vite build` and verify no compile errors
+  - [x] Write Vitest component tests for `ColorPalette.tsx` and `IconPicker.tsx` — verify selection behavior and rendering
+  - [x] Pass code review
   - [ ] Commit
 
 ---

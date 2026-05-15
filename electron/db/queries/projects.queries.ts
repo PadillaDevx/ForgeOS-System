@@ -17,16 +17,16 @@ import type { Project, ProjectStatus, ProjectWithProgress, CreateProjectInput } 
  */
 function deserializeProject(row: Record<string, unknown>): Project {
     return {
-        id:          row.id          as string,
-        name:        row.name        as string,
+        id: row.id as string,
+        name: row.name as string,
         description: row.description as string,
-        status:      row.status      as ProjectStatus,
-        color:       row.color       as string,
-        icon:        row.icon        as string,
-        tags:        JSON.parse((row.tags as string | null) ?? '[]') as string[],
-        repoName:    (row.repo_name  as string | null) ?? null,
-        createdAt:   row.created_at  as string,
-        updatedAt:   row.updated_at  as string,
+        status: row.status as ProjectStatus,
+        color: row.color as string,
+        icon: row.icon as string,
+        tags: JSON.parse((row.tags as string | null) ?? '[]') as string[],
+        repoName: (row.repo_name as string | null) ?? null,
+        createdAt: row.created_at as string,
+        updatedAt: row.updated_at as string,
     }
 }
 
@@ -224,7 +224,7 @@ export function listProjectsWithProgress(): ProjectWithProgress[] {
         ...deserializeProject(row),
         validationProgress: {
             total: Number(row.vi_total) || 0,
-            ok:    Number(row.vi_ok)    || 0,
+            ok: Number(row.vi_ok) || 0,
         },
     }))
 }

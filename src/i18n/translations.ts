@@ -130,6 +130,14 @@ export type TranslationKey =
     | 'projects.status.archived'
     | 'projects.filter.all'
     | 'projects.validationProgress'
+    | 'projects.tagsHelp'
+    | 'projects.optional'
+    | 'projects.deleteConfirm.title'
+    | 'projects.deleteConfirm.message'
+    | 'projects.deleteConfirm.confirm'
+    | 'projects.errorLoad'
+    | 'projects.errorCreate'
+    | 'projects.errorDelete'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -257,6 +265,14 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.status.archived': 'Archivado',
         'projects.filter.all': 'Todos',
         'projects.validationProgress': 'Progreso',
+        'projects.tagsHelp': 'Separa las etiquetas con comas',
+        'projects.optional': '(opcional)',
+        'projects.deleteConfirm.title': '¿Eliminar proyecto?',
+        'projects.deleteConfirm.message': 'Esta acción no se puede deshacer.',
+        'projects.deleteConfirm.confirm': 'Eliminar',
+        'projects.errorLoad': 'Error al cargar los proyectos',
+        'projects.errorCreate': 'Error al crear el proyecto',
+        'projects.errorDelete': 'Error al eliminar el proyecto',
     },
     en: {
         // Auth
@@ -383,5 +399,13 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.status.archived': 'Archived',
         'projects.filter.all': 'All',
         'projects.validationProgress': 'Progress',
+        'projects.tagsHelp': 'Separate tags with commas',
+        'projects.optional': '(optional)',
+        'projects.deleteConfirm.title': 'Delete project?',
+        'projects.deleteConfirm.message': 'This action cannot be undone.',
+        'projects.deleteConfirm.confirm': 'Delete',
+        'projects.errorLoad': 'Failed to load projects',
+        'projects.errorCreate': 'Failed to create project',
+        'projects.errorDelete': 'Failed to delete project',
     },
 }

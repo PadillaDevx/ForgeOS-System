@@ -79,6 +79,62 @@ function runMigrations(database) {
     }
   }
 }
+function migrateProjectsFromJson(database) {
+  const jsonPath = path__namespace.join(electron.app.getPath("userData"), "projects.json");
+  if (!fs__namespace.existsSync(jsonPath)) {
+    return;
+  }
+  const count = database.prepare("SELECT COUNT(*) AS cnt FROM projects").get().cnt;
+  if (count > 0) {
+    return;
+  }
+  let legacyProjects;
+  try {
+    const raw = fs__namespace.readFileSync(jsonPath, "utf-8");
+    const parsed = JSON.parse(raw);
+    legacyProjects = Array.isArray(parsed.projects) ? parsed.projects : [];
+  } catch (error) {
+    console.warn("[DB] Failed to read projects.json for migration:", error);
+    return;
+  }
+  if (legacyProjects.length === 0) {
+    return;
+  }
+  const insert = database.prepare(`
+        INSERT INTO projects (id, name, description, status, color, icon, tags, repo_name, created_at, updated_at)
+        VALUES (@id, @name, @description, @status, @color, @icon, @tags, @repo_name, @created_at, @updated_at)
+    `);
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const migrate = database.transaction(() => {
+    for (const p of legacyProjects) {
+      insert.run({
+        id: p.id ?? crypto.randomUUID(),
+        name: p.name ?? "Untitled",
+        description: p.description ?? "",
+        status: "active",
+        color: "#6366f1",
+        icon: "Code",
+        tags: "[]",
+        repo_name: p.repoFullName ?? null,
+        created_at: p.createdAt ?? now,
+        updated_at: now
+      });
+    }
+  });
+  try {
+    migrate();
+    console.log(`[DB] Migrated ${legacyProjects.length} project(s) from projects.json`);
+  } catch (error) {
+    console.error("[DB] Failed to migrate projects.json, skipping:", error);
+    return;
+  }
+  try {
+    fs__namespace.renameSync(jsonPath, `${jsonPath}.bak`);
+    console.log("[DB] Renamed projects.json to projects.json.bak");
+  } catch (error) {
+    console.warn("[DB] Could not rename projects.json:", error);
+  }
+}
 function initDatabase() {
   if (db) {
     console.warn("[DB] Database already initialized");
@@ -90,6 +146,7 @@ function initDatabase() {
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   runMigrations(db);
+  migrateProjectsFromJson(db);
   console.log("[DB] Database initialized successfully");
 }
 function getDb() {
@@ -117,7 +174,7 @@ function createSession(input) {
   stmt.run({ id, repo_name: input.repo_name, issue_id: input.issue_id, issue_title: input.issue_title, started_at, github_login });
   return getSessionById(id);
 }
-const ALLOWED_UPDATE_COLUMNS = [
+const ALLOWED_UPDATE_COLUMNS$1 = [
   "ended_at",
   "duration_ms",
   "status",
@@ -125,7 +182,7 @@ const ALLOWED_UPDATE_COLUMNS = [
 ];
 function updateSession(id, input) {
   const db2 = getDb();
-  const fields = ALLOWED_UPDATE_COLUMNS.filter((key) => key in input && input[key] !== void 0).map((key) => `${key} = @${key}`).join(", ");
+  const fields = ALLOWED_UPDATE_COLUMNS$1.filter((key) => key in input && input[key] !== void 0).map((key) => `${key} = @${key}`).join(", ");
   if (!fields) return getSessionById(id);
   const stmt = db2.prepare(`UPDATE work_sessions SET ${fields} WHERE id = @id`);
   stmt.run({ id, ...input });
@@ -204,7 +261,10 @@ const IPC_CHANNELS = {
   AUTH_DELETE_PROFILE: "auth:delete-profile",
   // Projects
   PROJECTS_LIST: "projects:list",
+  PROJECTS_GET_BY_ID: "projects:get-by-id",
   PROJECTS_CREATE: "projects:create",
+  PROJECTS_UPDATE: "projects:update",
+  PROJECTS_ARCHIVE: "projects:archive",
   PROJECTS_DELETE: "projects:delete"
 };
 let _sessionToken = null;
@@ -4547,29 +4607,121 @@ function registerGithubHandlers() {
   );
   electron.ipcMain.handle(IPC_CHANNELS.GITHUB_GET_USER, () => handleGetUser());
 }
-function getProjectsFilePath() {
-  return path__namespace.join(electron.app.getPath("userData"), "projects.json");
+function deserializeProject(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    status: row.status,
+    color: row.color,
+    icon: row.icon,
+    tags: JSON.parse(row.tags ?? "[]"),
+    repoName: row.repo_name ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
 }
-function readProjects() {
-  const filePath = getProjectsFilePath();
-  if (!fs__namespace.existsSync(filePath)) {
-    return [];
+const ALLOWED_UPDATE_COLUMNS = [
+  "name",
+  "description",
+  "status",
+  "color",
+  "icon",
+  "tags",
+  "repoName",
+  "updatedAt"
+];
+function listProjects() {
+  const db2 = getDb();
+  const rows = db2.prepare("SELECT * FROM projects ORDER BY created_at DESC").all();
+  return rows.map(deserializeProject);
+}
+function getProjectById(id) {
+  const db2 = getDb();
+  const row = db2.prepare("SELECT * FROM projects WHERE id = ?").get(id);
+  return row ? deserializeProject(row) : null;
+}
+function createProject(input) {
+  const db2 = getDb();
+  const id = crypto$1.randomUUID();
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  db2.prepare(`
+        INSERT INTO projects (id, name, description, status, color, icon, tags, repo_name, created_at, updated_at)
+        VALUES (@id, @name, @description, @status, @color, @icon, @tags, @repo_name, @created_at, @updated_at)
+    `).run({
+    id,
+    name: input.name,
+    description: input.description ?? "",
+    status: input.status ?? "active",
+    color: input.color ?? "#6366f1",
+    icon: input.icon ?? "Code",
+    tags: JSON.stringify(input.tags ?? []),
+    repo_name: input.repoName ?? null,
+    created_at: now,
+    updated_at: now
+  });
+  return getProjectById(id);
+}
+function updateProject(id, patch) {
+  const db2 = getDb();
+  const columnMap = {
+    name: "name",
+    description: "description",
+    status: "status",
+    color: "color",
+    icon: "icon",
+    tags: "tags",
+    repoName: "repo_name",
+    updatedAt: "updated_at"
+  };
+  const patchWithTimestamp = { ...patch, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  const setClauses = ALLOWED_UPDATE_COLUMNS.filter((key) => key in patchWithTimestamp && patchWithTimestamp[key] !== void 0).map((key) => `${columnMap[key]} = @${key}`).join(", ");
+  if (!setClauses) return getProjectById(id);
+  const params = { id };
+  for (const key of ALLOWED_UPDATE_COLUMNS) {
+    if (key in patchWithTimestamp && patchWithTimestamp[key] !== void 0) {
+      params[key] = key === "tags" ? JSON.stringify(patchWithTimestamp[key]) : patchWithTimestamp[key];
+    }
   }
-  try {
-    const raw = fs__namespace.readFileSync(filePath, "utf-8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed.projects) ? parsed.projects : [];
-  } catch {
-    return [];
+  db2.prepare(`UPDATE projects SET ${setClauses} WHERE id = @id`).run(params);
+  return getProjectById(id);
+}
+function archiveProject(id) {
+  return updateProject(id, { status: "archived" });
+}
+function deleteProject(id) {
+  const db2 = getDb();
+  const result = db2.prepare("DELETE FROM projects WHERE id = ?").run(id);
+  return result.changes > 0;
+}
+function listProjectsWithProgress() {
+  const db2 = getDb();
+  const tableExists = db2.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='validation_items'`).get();
+  if (!tableExists) {
+    return listProjects().map((p) => ({ ...p, validationProgress: { total: 0, ok: 0 } }));
   }
+  const rows = db2.prepare(`
+        SELECT
+            p.*,
+            COUNT(vi.id)                                        AS vi_total,
+            SUM(CASE WHEN vi.status = 'ok' THEN 1 ELSE 0 END)  AS vi_ok
+        FROM projects p
+        LEFT JOIN validation_items vi ON vi.project_id = p.id
+        GROUP BY p.id
+        ORDER BY p.created_at DESC
+    `).all();
+  return rows.map((row) => ({
+    ...deserializeProject(row),
+    validationProgress: {
+      total: Number(row.vi_total) || 0,
+      ok: Number(row.vi_ok) || 0
+    }
+  }));
 }
-function writeProjects(projects) {
-  const filePath = getProjectsFilePath();
-  fs__namespace.writeFileSync(filePath, JSON.stringify({ projects }, null, 2), "utf-8");
-}
+const VALID_STATUSES = ["active", "paused", "completed", "archived"];
 function handleListProjects() {
   try {
-    const projects = readProjects();
+    const projects = listProjectsWithProgress();
     return { success: true, data: projects };
   } catch (error) {
     return {
@@ -4578,21 +4730,33 @@ function handleListProjects() {
     };
   }
 }
-function handleCreateProject(_event, input) {
+function handleGetProjectById(_event, id) {
   try {
-    const projects = readProjects();
-    const newProject = {
-      id: crypto.randomUUID(),
-      name: input.name,
-      description: input.description,
-      type: input.type,
-      repoFullName: input.repoFullName,
-      repoHtmlUrl: input.repoHtmlUrl,
-      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    const project = getProjectById(id);
+    return { success: true, data: project };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error fetching project"
     };
-    projects.push(newProject);
-    writeProjects(projects);
-    return { success: true, data: newProject };
+  }
+}
+function handleCreateProject(_event, input) {
+  if (!input || typeof input.name !== "string" || input.name.trim().length === 0) {
+    return { success: false, error: "Project name is required" };
+  }
+  if (input.name.trim().length > 200) {
+    return { success: false, error: "Project name must be 200 characters or less" };
+  }
+  if (input.status !== void 0 && !VALID_STATUSES.includes(input.status)) {
+    return { success: false, error: `Invalid project status: ${String(input.status)}` };
+  }
+  if (input.tags !== void 0 && !Array.isArray(input.tags)) {
+    return { success: false, error: "Tags must be an array of strings" };
+  }
+  try {
+    const project = createProject(input);
+    return { success: true, data: project };
   } catch (error) {
     return {
       success: false,
@@ -4600,12 +4764,49 @@ function handleCreateProject(_event, input) {
     };
   }
 }
+function handleUpdateProject(_event, id, patch) {
+  if (typeof id !== "string" || id.trim().length === 0) {
+    return { success: false, error: "Project ID is required" };
+  }
+  if (patch.name !== void 0) {
+    if (typeof patch.name !== "string" || patch.name.trim().length === 0) {
+      return { success: false, error: "Project name cannot be empty" };
+    }
+    if (patch.name.trim().length > 200) {
+      return { success: false, error: "Project name must be 200 characters or less" };
+    }
+  }
+  if (patch.status !== void 0 && !VALID_STATUSES.includes(patch.status)) {
+    return { success: false, error: `Invalid project status: ${String(patch.status)}` };
+  }
+  if (patch.tags !== void 0 && !Array.isArray(patch.tags)) {
+    return { success: false, error: "Tags must be an array of strings" };
+  }
+  try {
+    const project = updateProject(id, patch);
+    return { success: true, data: project };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error updating project"
+    };
+  }
+}
+function handleArchiveProject(_event, id) {
+  try {
+    const project = archiveProject(id);
+    return { success: true, data: project };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error archiving project"
+    };
+  }
+}
 function handleDeleteProject(_event, id) {
   try {
-    const projects = readProjects();
-    const filtered = projects.filter((p) => p.id !== id);
-    writeProjects(filtered);
-    return { success: true, data: void 0 };
+    const deleted = deleteProject(id);
+    return { success: true, data: deleted };
   } catch (error) {
     return {
       success: false,
@@ -4615,7 +4816,10 @@ function handleDeleteProject(_event, id) {
 }
 function registerProjectsHandlers() {
   electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_LIST, () => handleListProjects());
+  electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_GET_BY_ID, handleGetProjectById);
   electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_CREATE, handleCreateProject);
+  electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_UPDATE, handleUpdateProject);
+  electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_ARCHIVE, handleArchiveProject);
   electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_DELETE, handleDeleteProject);
 }
 const IS_DEV = process.env["NODE_ENV"] === "development" || !electron.app.isPackaged;
