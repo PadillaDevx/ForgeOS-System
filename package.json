@@ -2,14 +2,16 @@
   "name": "devtrack",
   "version": "1.0.0",
   "description": "Personal desktop app for software development traceability",
-  "main": "dist/main/index.js",
+  "main": "out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build && electron-builder",
+    "dev": "electron-rebuild -f -w better-sqlite3 && electron-vite dev",
+    "build": "electron-rebuild -f -w better-sqlite3 && electron-vite build && electron-builder",
     "preview": "electron-vite preview",
+    "pretest": "npm rebuild better-sqlite3",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "rebuild:node": "npm rebuild better-sqlite3"
   },
   "keywords": [],
   "author": "",

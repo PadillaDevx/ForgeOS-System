@@ -21,9 +21,14 @@ function getDatabasePath(): string {
 
 /**
  * Returns the path to the migrations directory.
+ * In development, resolves from the project root source directory.
+ * In production, resolves relative to the compiled main process output.
  */
 function getMigrationsDir(): string {
-    return path.join(__dirname, 'migrations')
+    if (app.isPackaged) {
+        return path.join(__dirname, 'migrations')
+    }
+    return path.join(process.cwd(), 'electron', 'db', 'migrations')
 }
 
 /**

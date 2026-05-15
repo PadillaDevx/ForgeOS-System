@@ -1,10 +1,36 @@
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
+import fs from 'fs'
+
+/**
+ * Vite plugin to copy SQL migration files into the main process output directory.
+ * Required so the packaged app can locate migrations at runtime via __dirname.
+ */
+function copyMigrationsPlugin() {
+    return {
+        name: 'copy-migrations',
+        closeBundle() {
+            const src = resolve(__dirname, 'electron', 'db', 'migrations')
+            const dest = resolve(__dirname, 'out', 'main', 'migrations')
+            if (fs.existsSync(src)) {
+                fs.mkdirSync(dest, { recursive: true })
+                for (const file of fs.readdirSync(src)) {
+                    if (file.endsWith('.sql')) {
+                        fs.copyFileSync(resolve(src, file), resolve(dest, file))
+                    }
+                }
+            }
+        },
+    }
+}
 
 export default defineConfig({
     main: {
-        plugins: [externalizeDepsPlugin()],
+        plugins: [
+            externalizeDepsPlugin({ exclude: ['@octokit/rest', '@octokit/core', '@octokit/plugin-paginate-rest', '@octokit/plugin-rest-endpoint-methods'] }),
+            copyMigrationsPlugin(),
+        ],
         build: {
             rollupOptions: {
                 input: {
