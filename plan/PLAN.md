@@ -1,274 +1,288 @@
-# PLAN.md — DevTrack
-> Este archivo es leído por el agente Mimi (Claude Sonnet 4.6).
-> Mimi debe leer este archivo UNA sola vez, hacer preguntas si hay ambigüedad,
-> generar CUSTOM_PLAN.md y luego TASKS.md. No releer archivos ya procesados.
+<ORIGINAL_PLAN>
+
+# PLAN.md — Feature: Proyectos & Validación Funcional
+> Módulo de mejora para ForgeOS (app ya funcional).
+> Leído por Mimi (Claude Sonnet 4.6). Ver Sección 7 para instrucciones de operación.
 
 ---
 
-## 1. Visión del proyecto
+## 1. Contexto
 
-**DevTrack** es una aplicación de escritorio personal para trazabilidad de desarrollo de software.
-No es un gestor de tareas genérico. No usa IA. No tiene backend propio.
+ForgeOS ya está desarrollado y funcional. Esta feature rediseña y expande
+únicamente la sección "Proyectos" del sistema.
 
-Su propósito exacto: ayudar al desarrollador a medir si realmente avanza en sus proyectos
-de GitHub — cuánto tiempo invierte, qué funcionalidades valida, dónde pierde tiempo.
+El cambio conceptual central es:
 
----
+> La entidad principal del sistema deja de ser el **repositorio GitHub**
+> y pasa a ser el **PROYECTO** — una entidad propia que puede o no
+> tener un repo conectado.
 
-## 2. Stack técnico (no negociable)
-
-| Capa | Tecnología |
-|---|---|
-| Desktop | Electron (última versión estable) |
-| Frontend | React 18 + TypeScript (strict) |
-| Estilos | Tailwind CSS v3 |
-| Base de datos | SQLite via `better-sqlite3` (local, sin ORM) |
-| Auth | GitHub OAuth — device flow (sin backend propio) |
-| GitHub API | `@octokit/rest` |
-| Estado global | Zustand |
-| Routing | React Router v6 |
-| Build/empaquetado | electron-builder |
-
-**Prohibido usar:** Redux, Firebase, Prisma, cualquier ORM, Docker, microservicios,
-bases de datos remotas, librerías de UI externas (MUI, shadcn, Ant Design).
+El centro de un proyecto no es el tiempo trabajado ni los issues:
+es el **estado funcional real del software**.
 
 ---
 
-## 3. Diseño visual — referencia
+## 2. Rediseño de la entidad Proyecto
 
-El diseño fue generado en **Google Stitch** con el tema "Evergreen":
-- Fondo oscuro casi negro (`#0e0e0e` aprox)
-- Acento verde musgo / verde técnico (`#2d4a2d` aprox, con variantes más brillantes para estados activos)
-- Tipografía monoespaciada para métricas y tiempo, sans-serif limpia para texto general
-- Layout denso pero legible — más herramienta de ingeniería que app de consumidor
-- Sidebar izquierdo colapsable con íconos + labels
-- Tarjetas con bordes sutiles (`1px solid` con opacidad baja)
-- Sin sombras exageradas, sin gradientes decorativos
+### 2.1 Estructura de un Proyecto
 
-**Pantallas del diseño (4 vistas ya definidas):**
-1. **Repositorios** — listado de repos con buscador, metadata (stars, último update)
-2. **Trabajo Activo** — timer grande central, checklist lateral, notas, botones iniciar/pausar/finalizar
-3. **Analíticas** — gráfica semanal de flujo de trabajo, distribución por repo, commits constantes
-4. **Dashboard** — saludo personalizado, tiempo del día, repos activos, issues recientes
-
-Mimi debe implementar los colores y layout fielmente a esta descripción.
-Si el usuario adjunta imágenes, úsalas como referencia visual prioritaria sobre esta descripción.
-
----
-
-## 4. Arquitectura del proyecto
-
-### Tipo: Monorepo simple (sin Turborepo ni Nx)
+Un proyecto tiene 5 módulos internos:
 
 ```
-devtrack/
-├── PLAN.md
-├── CUSTOM_PLAN.md          # Generado por Mimi tras preguntas
-├── TASKS.md                # Generado por Mimi — tasks atómicos por feature
-├── README.md               # Descripción general (español)
-├── package.json
-├── tsconfig.json
-├── tailwind.config.js
-├── electron-builder.config.js
-│
-├── electron/               # Proceso principal Electron
-│   ├── README.md
-│   ├── main.ts
-│   ├── preload.ts
-│   ├── ipc/
-│   │   ├── auth.ipc.ts
-│   │   ├── sessions.ipc.ts
-│   │   └── github.ipc.ts
-│   └── db/
-│       ├── database.ts
-│       ├── migrations/
-│       │   └── 001_initial.sql
-│       └── queries/
-│           ├── sessions.queries.ts
-│           ├── checklist.queries.ts
-│           └── notes.queries.ts
-│
-└── src/                    # Proceso renderer — React
-    ├── README.md
-    ├── main.tsx
-    ├── App.tsx
-    ├── constants/
-    │   ├── ipc.constants.ts     # Nombres de canales IPC
-    │   ├── routes.constants.ts  # Rutas de navegación
-    │   └── db.constants.ts      # Claves y nombres de tablas
-    ├── types/
-    │   ├── github.types.ts
-    │   ├── session.types.ts
-    │   └── ipc.types.ts
-    ├── store/
-    │   ├── auth.store.ts
-    │   ├── session.store.ts
-    │   └── ui.store.ts
-    ├── services/
-    │   ├── github.service.ts
-    │   ├── session.service.ts
-    │   └── ipc.bridge.ts
-    ├── hooks/
-    │   ├── useTimer.ts
-    │   ├── useGitHub.ts
-    │   └── useSession.ts
-    ├── components/
-    │   ├── Layout/
-    │   │   ├── AppShell.tsx
-    │   │   └── Sidebar.tsx
-    │   └── ui/
-    │       ├── Button.tsx
-    │       ├── Badge.tsx
-    │       ├── Input.tsx
-    │       └── Spinner.tsx
-    └── pages/
-        ├── Auth/
-        ├── Repos/
-        ├── Issues/
-        ├── Session/
-        ├── History/
-        └── Metrics/
+PROYECTO
+├── 1. Información general
+├── 2. Integración GitHub       ← opcional
+├── 3. Issues / Tareas          ← puede venir de GitHub o ser manual
+├── 4. Sesiones de trabajo      ← timer, historial, notas
+└── 5. Validación Funcional     ← ALMA del sistema ★
 ```
 
----
-
-## 5. Esquema de base de datos
+### 2.2 Esquema de base de datos — entidades nuevas
 
 ```sql
--- Sesiones de trabajo
-CREATE TABLE work_sessions (
-  id          TEXT PRIMARY KEY,
-  repo_name   TEXT NOT NULL,
-  issue_id    INTEGER NOT NULL,
-  issue_title TEXT NOT NULL,
-  started_at  TEXT NOT NULL,
-  ended_at    TEXT,
-  duration_ms INTEGER,
-  status      TEXT NOT NULL DEFAULT 'activa',
-  result_note TEXT
+-- Proyecto (entidad central)
+CREATE TABLE projects (
+  id           TEXT PRIMARY KEY,
+  name         TEXT NOT NULL,
+  description  TEXT,
+  status       TEXT NOT NULL DEFAULT 'activo',
+  -- 'activo' | 'pausado' | 'completado' | 'archivado'
+  color        TEXT,            -- hex, para identificación visual
+  icon         TEXT,            -- emoji o nombre de ícono
+  tags         TEXT,            -- JSON array de strings
+  repo_name    TEXT,            -- 'owner/repo' — NULL si no tiene GitHub
+  created_at   TEXT NOT NULL,
+  updated_at   TEXT NOT NULL
 );
 
--- Ítems del checklist
-CREATE TABLE checklist_items (
+-- Fases de validación funcional (agrupadores)
+CREATE TABLE validation_phases (
   id          TEXT PRIMARY KEY,
-  session_id  TEXT NOT NULL REFERENCES work_sessions(id) ON DELETE CASCADE,
-  text        TEXT NOT NULL,
-  checked     INTEGER NOT NULL DEFAULT 0,
+  project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,       -- ej: "Autenticación y sesión"
+  description TEXT,
+  order_index INTEGER NOT NULL DEFAULT 0,
   created_at  TEXT NOT NULL
 );
 
--- Notas de sesión
-CREATE TABLE session_notes (
-  id          TEXT PRIMARY KEY,
-  session_id  TEXT NOT NULL REFERENCES work_sessions(id) ON DELETE CASCADE,
-  content     TEXT NOT NULL,
-  created_at  TEXT NOT NULL
+-- Ítems de validación dentro de cada fase
+CREATE TABLE validation_items (
+  id           TEXT PRIMARY KEY,
+  phase_id     TEXT NOT NULL REFERENCES validation_phases(id) ON DELETE CASCADE,
+  project_id   TEXT NOT NULL,      -- desnormalizado para queries rápidas
+  text         TEXT NOT NULL,      -- ej: "¿El login funciona?"
+  status       TEXT NOT NULL DEFAULT 'pendiente',
+  -- 'pendiente' | 'ok' | 'roto' | 'parcial' | 'sin_validar'
+  criticality  TEXT NOT NULL DEFAULT 'normal',
+  -- 'critico' | 'alto' | 'normal' | 'bajo'
+  notes        TEXT,               -- observaciones al validar
+  validated_at TEXT,               -- cuándo fue marcado por última vez
+  order_index  INTEGER NOT NULL DEFAULT 0,
+  created_at   TEXT NOT NULL
 );
+```
 
--- Snapshot del issue al cerrar sesión
-CREATE TABLE issue_snapshots (
-  id          TEXT PRIMARY KEY,
-  session_id  TEXT NOT NULL REFERENCES work_sessions(id) ON DELETE CASCADE,
-  issue_state TEXT NOT NULL,
-  labels      TEXT,
-  snapshot_at TEXT NOT NULL
-);
+> Las tablas existentes (`work_sessions`, `checklist_items`, etc.) NO se modifican.
+> Solo se agrega `project_id` como foreign key donde corresponda — ver Sección 4.
+
+---
+
+## 3. Feature: Import de Validaciones por JSON ★ MVP crítico
+
+Esta es la feature diferenciadora del sistema. Permite importar una lista completa
+de validaciones funcionales desde un archivo JSON externo.
+
+### Caso de uso real:
+El usuario recibe (o genera) un JSON con las fases y validaciones de su proyecto
+(ej: generado por Claude). Lo importa en ForgeOS y en segundos tiene su tablero
+de validación listo para empezar a probar.
+
+### Formato JSON de import:
+
+```json
+{
+  "project_name": "HematoScan",
+  "version": "1.0",
+  "phases": [
+    {
+      "name": "Autenticación y sesión",
+      "description": "Flujo completo de login, roles y sesión activa",
+      "items": [
+        {
+          "text": "¿Login con email + contraseña funciona?",
+          "criticality": "critico"
+        },
+        {
+          "text": "¿Error visible si credenciales incorrectas?",
+          "criticality": "critico"
+        },
+        {
+          "text": "¿Los 4 roles cargan correctamente tras login?",
+          "criticality": "critico"
+        },
+        {
+          "text": "¿Admin ve todos los estudios, usuario solo los suyos?",
+          "criticality": "critico"
+        }
+      ]
+    },
+    {
+      "name": "Dashboard y navegación",
+      "items": [
+        {
+          "text": "¿El dashboard carga sin errores de consola?",
+          "criticality": "alto"
+        },
+        {
+          "text": "¿La navegación entre secciones no rompe nada?",
+          "criticality": "alto"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Comportamiento del import:
+- Drag & drop del archivo JSON sobre la sección de validación, O botón "Importar JSON"
+- Previsualización antes de confirmar (mostrar cuántas fases e ítems se van a crear)
+- Si el proyecto ya tiene fases: preguntar si reemplaza o agrega
+- Todos los ítems importados inician con `status: 'pendiente'`
+- Import inválido muestra error descriptivo, no rompe nada
+
+---
+
+## 4. Relaciones entre entidades existentes y nuevas
+
+```
+projects (nueva)
+  ├── validation_phases (nueva)
+  │     └── validation_items (nueva)
+  ├── work_sessions (existente) ← agregar project_id nullable
+  └── repo conectado via projects.repo_name → GitHub API
+```
+
+Migración necesaria en tabla existente:
+```sql
+-- Migración: 002_add_project_id.sql
+ALTER TABLE work_sessions ADD COLUMN project_id TEXT
+  REFERENCES projects(id) ON DELETE SET NULL;
 ```
 
 ---
 
-## 6. Estándares de código
+## 5. UX — Pantallas a construir
 
-- **Idioma de comentarios y docs:** español
-- **TypeScript strict:** sin `any` explícito, sin `as unknown`
-- **Comentarios JSDoc** en todas las funciones públicas (español)
-- **Cabecera de archivo** en cada `.ts` / `.tsx` explicando su responsabilidad
-- **Sin lógica en componentes React** — solo render. Lógica en hooks o services
-- **Manejo de errores explícito** — todo async con try/catch, mensajes descriptivos
-- **Naming:** camelCase para variables/funciones, PascalCase para tipos/componentes, UPPER_SNAKE_CASE para constantes globales
-- **Un README.md por carpeta principal** explicando contenido, relaciones y convenciones
+### 5.1 Lista de Proyectos (`/projects`)
+- Grid de tarjetas, una por proyecto
+- Cada tarjeta muestra: nombre, color/ícono, estado, progreso de validación (% de ítems OK), tiempo total invertido
+- Botón "Nuevo proyecto" + botón "Importar JSON" en el header
+- Filtros: por estado, por tag
 
----
+### 5.2 Vista de Proyecto (`/projects/:id`)
+Tabs internos:
+```
+[ General ] [ GitHub ] [ Issues ] [ Sesiones ] [ Validación ★ ]
+```
 
-## 7. Features — orden de implementación
+### 5.3 Tab: Validación Funcional (`/projects/:id/validation`)
 
-Mimi debe convertir cada feature en tasks atómicos en TASKS.md.
-El orden es estricto — no pasar al siguiente hasta completar el anterior.
+Esta es la pantalla más importante. Debe sentirse como las capturas de referencia:
 
-### FEATURE 1 — Scaffolding base
-- Inicializar proyecto Electron + React + TypeScript + Tailwind
-- Configurar `tsconfig.json`, `tailwind.config.js`, `electron-builder.config.js`
-- Crear estructura completa de carpetas vacías con sus READMEs
-- Crear todos los archivos de constantes vacíos con cabecera de comentario
-- Crear todos los archivos de tipos vacíos con cabecera de comentario
+**Header de la pantalla:**
+```
+┌─────────────────────────────────────────────────────┐
+│  58 total   1 completados   2% avance   31 críticos  │
+│  Total items  Completados    Avance     pendientes    │
+└─────────────────────────────────────────────────────┘
+```
 
-### FEATURE 2 — Base de datos
-- Conexión SQLite con `better-sqlite3` en `electron/db/database.ts`
-- Migración inicial `001_initial.sql` con las 4 tablas
-- Queries en `sessions.queries.ts`, `checklist.queries.ts`, `notes.queries.ts`
+**Lista de fases (colapsables):**
+```
+┌─────────────────────────────────────────┐
+│ 1  Autenticación y sesión        1/7  › │
+├─────────────────────────────────────────┤
+│ 2  Dashboard y navegación        0/6  › │
+├─────────────────────────────────────────┤
+│ 3  Creación de estudios          0/8  › │
+└─────────────────────────────────────────┘
+```
 
-### FEATURE 3 — IPC bridge
-- `electron/preload.ts` con contextBridge tipado
-- `src/services/ipc.bridge.ts` con wrapper tipado del lado renderer
-- Handlers en `auth.ipc.ts`, `sessions.ipc.ts`, `github.ipc.ts`
-- Registro limpio de todos los handlers en `main.ts`
+**Dentro de una fase expandida:**
+- Cada ítem con: checkbox de estado, texto, badge de criticidad
+- Estados visuales: ✅ ok (verde) | ❌ roto (rojo) | ⚠️ parcial (amarillo) | ⬜ pendiente
+- Campo de notas inline al marcar un ítem (opcional, aparece al hacer clic)
+- Botón "+" para agregar ítem manualmente dentro de la fase
 
-### FEATURE 4 — Autenticación GitHub
-- Device flow OAuth sin backend
-- Guardar token de forma segura (electron safeStorage)
-- `auth.store.ts` con estado del usuario autenticado
-- Página `Auth/AuthPage.tsx`
-
-### FEATURE 5 — Repositorios e Issues
-- `github.service.ts` con métodos: `getRepos()`, `getIssues(repo)`
-- `useGitHub.ts` hook con caché local en SQLite
-- Páginas `Repos/ReposPage.tsx` e `Issues/IssuesPage.tsx`
-- Caché de metadata de repos/issues para no depender de conexión en métricas
-
-### FEATURE 6 — Sesión de trabajo (core)
-- `session.service.ts`: crear, pausar, reanudar, finalizar sesión
-- `useTimer.ts`: lógica del temporizador con pausa, persistencia entre reinicios
-- `useSession.ts`: estado completo de la sesión activa
-- `session.store.ts`
-- Página `Session/SessionPage.tsx` con Timer, Checklist, SessionNotes
-
-### FEATURE 7 — Historial
-- Página `History/HistoryPage.tsx` — listado de sesiones por repo
-- `SessionCard.tsx` con tiempo acumulado, checklist summary, estado
-
-### FEATURE 8 — Métricas
-- Queries de agregación en SQLite (sin librería externa)
-- Página `Metrics/MetricsPage.tsx`
-- Gráfica semanal de tiempo invertido (usar `recharts` — única excepción de librería UI)
-- Cards: tiempo por repo, tasa de completitud de checklists, issues más pesados
-
-### FEATURE 9 — Layout y UI final
-- `AppShell.tsx` con sidebar colapsable
-- `Sidebar.tsx` con navegación
-- Componentes UI primitivos: `Button`, `Badge`, `Input`, `Spinner`
-- Aplicar diseño Evergreen completo: colores, tipografía, espaciados
-- `EmptyState.tsx` y `ErrorBoundary.tsx`
+**Principios de diseño para esta pantalla:**
+- Fondo oscuro, tipografía limpia, mucho espacio respirable
+- Badges de criticidad con color suave (no agresivo)
+- Transiciones suaves al expandir/colapsar fases
+- Sin modales innecesarios — todo inline
+- Sensación: "dashboard de salud del proyecto", no "lista de tareas"
 
 ---
 
-## 8. Instrucciones específicas para Mimi
+## 6. Features del MVP — orden estricto
+
+### FEATURE A — Entidad Proyecto base
+- Migración SQL: tabla `projects`
+- CRUD completo de proyectos (crear, editar, archivar)
+- Página lista de proyectos con tarjetas
+- Conexión opcional a repo GitHub (campo `repo_name`)
+
+### FEATURE B — Validación Funcional: estructura
+- Migraciones SQL: `validation_phases` + `validation_items`
+- CRUD de fases dentro de un proyecto (crear, renombrar, reordenar, eliminar)
+- CRUD de ítems dentro de una fase
+- Tab "Validación" en la vista de proyecto
+
+### FEATURE C — Import JSON ★
+- Parser y validador del formato JSON definido en Sección 3
+- UI de drag & drop + botón de importar
+- Pantalla de previsualización antes de confirmar
+- Manejo de errores descriptivo
+
+### FEATURE D — Dashboard de validación
+- Header con métricas: total, completados, % avance, críticos pendientes
+- Lista de fases colapsables con progreso `X/Y`
+- Vista expandida de ítems con estados y badges
+- Notas inline al validar un ítem
+
+### FEATURE E — Conectar sesiones con proyectos
+- Migración: agregar `project_id` a `work_sessions`
+- Al iniciar una sesión, asociarla al proyecto activo
+- Tab "Sesiones" en la vista de proyecto muestra historial filtrado
+
+### FEATURE F — Métricas por proyecto
+- Tiempo total invertido por proyecto
+- Progreso de validación a lo largo del tiempo
+- Módulos más inestables (más ítems rotos o parciales)
+- Integración en el tab "General" del proyecto
+
+---
+
+## 7. Instrucciones para Mimi
 
 ### Al leer este PLAN.md:
 1. Leerlo completo UNA sola vez
-2. Identificar ambigüedades o decisiones no tomadas
-3. Hacer TODAS las preguntas de una sola vez (no en rondas separadas)
-4. Generar `CUSTOM_PLAN.md` con las decisiones tomadas
+2. Leer los archivos clave del proyecto existente para entender contexto:
+   - `electron/db/database.ts` — entender cómo están las migraciones
+   - `electron/db/migrations/` — ver última migración para numerar la siguiente
+   - `src/types/` — entender tipos existentes antes de crear nuevos
+   - `src/pages/` — ver estructura de páginas existentes para ser consistente
+   **No leer más archivos que estos 4 puntos al inicio.**
+3. Hacer TODAS las preguntas de una sola vez si hay ambigüedad
+4. Generar `CUSTOM_PLAN.md` con decisiones tomadas
 5. Generar `TASKS.md` con tasks atómicos por feature
 
 ### Al generar TASKS.md:
-- Cada task debe ser completable en una sola sesión de Copilot sin sobrepasar contexto
-- Cada task especifica: qué archivos crear/modificar, qué función implementar, qué no tocar
-- Los tasks de una feature NO deben depender de archivos de features futuras
-- Formato de cada task:
+- Cada task: un solo archivo o una responsabilidad clara
+- Formato obligatorio:
 
 ```markdown
-## TASK-[N] — [Nombre del task]
-**Feature:** [número de feature]
+## TASK-[N] — [Nombre]
+**Feature:** [A/B/C/D/E/F]
 **Archivos a crear:** lista
 **Archivos a modificar:** lista
 **Archivos a NO tocar:** lista
@@ -276,465 +290,472 @@ El orden es estricto — no pasar al siguiente hasta completar el anterior.
 **Criterio de completitud:** cómo saber que está listo
 ```
 
-### Optimización de tokens / rate limits:
-- Leer cada archivo del repo MÁXIMO una vez por sesión de trabajo
-- Si necesita contexto de un archivo ya leído, reutilizar lo que está en contexto
+### Optimización de tokens:
+- Leer cada archivo del repo MÁXIMO una vez
 - Implementar un task completo antes de pasar al siguiente
-- No generar código especulativo ni scaffolding "para después"
-- Si un task es demasiado grande, dividirlo antes de empezar — no a mitad
+- No generar código especulativo ni scaffolding adelantado
+- Reutilizar patrones ya existentes en el proyecto (mismos nombres de función, misma estructura de IPC, mismas convenciones de queries)
 
-### Convención de estado de tasks:
+### Estado de tasks:
 ```
-[ ] — pendiente
-[~] — en progreso
-[x] — completado
-[!] — bloqueado (especificar razón)
+[ ] pendiente  [~] en progreso  [x] completado  [!] bloqueado
 ```
 
 ---
 
-## 9. Preguntas que Mimi DEBE hacer antes de generar CUSTOM_PLAN.md
+## 8. Preguntas que Mimi DEBE hacer antes de generar CUSTOM_PLAN.md
 
-Mimi debe confirmar estos puntos con el usuario:
-
-1. ¿El diseño de Stitch está disponible como imagen adjunta en esta sesión?
-2. ¿Hay alguna pantalla adicional no mencionada aquí que deba incluirse?
-3. ¿El timer debe persistir si se cierra y reabre la app con una sesión activa?
-4. ¿Los checklists deben poder guardarse como plantillas reutilizables?
-5. ¿Las métricas deben incluir exportación a CSV o solo visualización?
-6. ¿Hay preferencia de fuente tipográfica específica o Mimi elige basándose en el diseño Evergreen?
+1. ¿Las fases de validación pueden reordenarse con drag & drop o solo con flechas arriba/abajo?
+2. ¿Un ítem de validación puede pertenecer a múltiples fases o solo a una?
+3. ¿El import JSON debe soportar actualizar ítems existentes (upsert) o solo crear nuevos?
+4. ¿Quieres plantillas de validación guardadas (reutilizar el mismo JSON en otro proyecto)?
+5. ¿El tab GitHub dentro del proyecto debe mostrar datos en tiempo real de la API o solo los cacheados?
 
 ---
 
-*Generado como PLAN.md base — a ser refinado por Mimi en CUSTOM_PLAN.md*
+*PLAN.md v1.0 — Feature: Proyectos & Validación Funcional — ForgeOS*
 
----
-
-<ORIGINAL_PLAN>
-The original plan is documented in sections 1-9 above this marker.
 </ORIGINAL_PLAN>
 
 ---
 
 <CUSTOM_PLAN>
-## Confirmed Decisions
 
-### Visual Design
-- Reference image: plan/image.png (4 Evergreen screens)
-- Background: #0e0e0e (main), #161616 (sidebar), #1a1a1a (cards)
-- Active accent: #2d4a2d (selected items background), #4a7c4a (active/hover states), #6aaa6a (text highlights and borders)
-- Text: #e8e8e8 (primary), #a0a0a0 (secondary/muted), #ffffff (headings)
-- Borders: 1px solid rgba(255,255,255,0.08)
-- Typography: JetBrains Mono (metrics/numbers/code), Inter (general text). Both loaded via @fontsource packages.
-- Timer: large circular arc progress (SVG-based), centered in SessionPage
-- Sidebar: collapsible, left-positioned, icons + labels, active item green background
+# Custom Plan — Decisions & Technical Context
 
-### Screens
-6 screens: Auth, Repos, Issues, Session (Active Work), History, Metrics (includes Dashboard view)
-The Dashboard is the landing page after auth (combined with Metrics entry point).
+## User Decisions (answered 2026-05-15)
 
-### Timer Behavior
-When app closes with active session → session status auto-set to 'paused' in SQLite via main process beforeExit/will-quit event. Timer does NOT resume automatically on reopen — user must manually resume.
+| Question | Decision |
+|---|---|
+| Phase reordering | **Both** — drag & drop (dnd-kit) + up/down arrows |
+| Item ↔ Phase relationship | **Many-to-many** — a validation item can belong to multiple phases |
+| JSON import mode | **Ask user** — modal dialog: "Replace all" or "Append" |
+| Validation templates | **Yes** — save templates to DB for reuse across projects |
+| GitHub tab data | **Real-time API** — live data via existing `@octokit/rest` integration |
+| Existing projects | **Migrate** — move from JSON file (`projects.json`) to SQLite |
+| Project colors | **Predefined palette** — 12 curated colors |
+| i18n | **Yes** — all new text via `src/i18n/translations.ts` |
+| Project icon | **Lucide React icons** — must install `lucide-react` |
+| Code review | **Yes** — after each Feature |
+| Tests | **Yes** — per Feature, coverage >= 80% |
+| Documentation | **docs/ markdown** + **JSDoc comments** in code |
 
-### Checklist Templates
-Additional SQLite table `checklist_templates` and `checklist_template_items`. UI to save current checklist as template and load template into new session. Stored locally only.
+## Critical Technical Discoveries
 
-### Metrics Export
-Visualization only via recharts. No CSV export.
+### Projects are NOT in SQLite
+- Current `electron/ipc/projects.ipc.ts` reads/writes a JSON flat file at `userData/projects.json`
+- No `projects` table exists in the DB
+- Migration plan must include: create table + one-time JSON→SQLite data migration
 
-### Tests
-Vitest for: electron/db/ queries, electron/ipc/ handlers, src/hooks/useTimer.ts, src/hooks/useSession.ts, src/services/github.service.ts. Coverage target >= 80% on tested files.
+### Dependencies to Install
+- `lucide-react` — for project icons (not in package.json)
+- `@dnd-kit/core` + `@dnd-kit/sortable` — for drag & drop phase reordering
 
-### GitHub OAuth
-Device Flow (no backend). GitHub OAuth App Client ID stored in `.env` as `VITE_GITHUB_CLIENT_ID` (placeholder: `YOUR_GITHUB_CLIENT_ID`). Token encrypted via `safeStorage` in Electron main process. README documents setup steps.
+### Schema Change: Many-to-Many Items ↔ Phases
+The original plan had `phase_id` directly on `validation_items` (one-to-many).
+Since items can belong to multiple phases, the correct schema uses a junction table:
+- `validation_item_phases (item_id, phase_id, order_index)` — links items to phases
 
-### Code Review
-Automatic code review subagent runs after each feature before commit.
+### Existing IPC Channels for Projects
+```
+projects:list   → PROJECTS_LIST
+projects:create → PROJECTS_CREATE
+projects:delete → PROJECTS_DELETE
+```
+New channels to add: `projects:get-by-id`, `projects:update`, `projects:archive`
 
-### Documentation
-READMEs per main folder + JSDoc on all public functions. English code/comments as per workspace rules.
+### Migration Numbering
+Last migration: `002_add_github_login.sql`
+New migrations sequence:
+- `003_projects_table.sql`
+- `004_validation_schema.sql`
+- `005_validation_templates.sql`
+- `006_work_sessions_project_id.sql`
 
-### Project Root
-All files created directly in `/Users/janmx/PROYECTOS/MIS PROYECTOS/apps-projects/ForgeOS-app/`
 </CUSTOM_PLAN>
 
 ---
 
 <DETAILED_PLAN>
-## Problem
 
-DevTrack is a personal desktop application for software development traceability. A developer working on multiple GitHub repositories loses track of: how much actual time they invest per project/issue, whether they are making measurable progress on features, and which issues consume disproportionate time. There is no tool that combines GitHub data (repos, issues) with local time tracking and session-based checklists in a single offline-capable desktop app.
+# Detailed Technical Plan — ForgeOS Projects & Functional Validation
 
-## Solution
+## Problem Statement
 
-Build an Electron desktop app using React 18 + TypeScript (strict), Tailwind CSS v3, SQLite via better-sqlite3, and GitHub OAuth device flow. The app:
-1. Authenticates with GitHub (no backend) and fetches the user's repositories and issues.
-2. Allows starting a "work session" tied to a specific issue, with a running timer, checklist, and notes.
-3. Persists all session data locally in SQLite.
-4. Provides analytics: weekly work time graph, per-repo distribution, checklist completion rate.
-5. Provides a Dashboard as the landing page with today's stats and recent activity.
+ForgeOS is a fully functional Electron + React + SQLite desktop app. The current "Projects" section is rudimentary: projects are stored in a JSON flat file, have no rich metadata (color, icon, status, tags), and have no connection to validation, sessions, or metrics. The system needs a complete redesign of the project entity as the **central organizing unit** of the application, with functional validation as its core feature.
 
-The architecture is a standard Electron monorepo with two processes: `electron/` (main process, Node.js, SQLite, IPC handlers) and `src/` (renderer process, React, Zustand, React Router).
+## Solution Overview
+
+Eight sequential features are implemented in strict dependency order. Each feature is independently testable. The validation system (Features 4–6) is the primary differentiator: it allows developers to track the functional health of their software through structured checklists organized in phases, importable via JSON.
 
 ---
 
-## Feature 1: Base Scaffolding
+## Feature 1: Projects — Database Layer & Data Migration
 
 ### Problem
-The project directory is empty except for `plan/`. All tooling, config files, folder structure, and placeholder files must be created before any feature code can be written.
+`projects.ipc.ts` stores projects in `userData/projects.json` via raw `fs.readFileSync/writeFileSync`. There is no SQLite table for projects. The existing `Project` TypeScript interface lacks: `color`, `icon`, `tags`, `status`, `updatedAt`. IPC channels are limited to list/create/delete.
 
-### Solution — Sequential Steps
+### Solution
 
-**Step 1.1 — Initialize package.json**
-Run `npm init -y` in the workspace root. Then install all dependencies in one pass:
-- Production: `electron`, `react`, `react-dom`, `react-router-dom`, `zustand`, `better-sqlite3`, `@octokit/rest`, `recharts`, `@fontsource/inter`, `@fontsource/jetbrains-mono`
-- Dev: `typescript`, `@types/react`, `@types/react-dom`, `@types/better-sqlite3`, `@types/node`, `tailwindcss`, `postcss`, `autoprefixer`, `vite`, `@vitejs/plugin-react`, `electron-builder`, `concurrently`, `wait-on`, `vitest`, `@vitest/coverage-v8`, `electron-vite` (or manual Vite config for renderer)
-Use electron-vite for build tooling as it handles the dual-process build cleanly.
+**Migration `003_projects_table.sql`:**
+Create table `projects` with all new columns matching the planned schema: `id TEXT PRIMARY KEY`, `name TEXT NOT NULL`, `description TEXT`, `status TEXT NOT NULL DEFAULT 'active'` (values: `active|paused|completed|archived`), `color TEXT` (one of 12 predefined hex values), `icon TEXT` (Lucide icon name string), `tags TEXT` (JSON array serialized), `repo_name TEXT` (format `owner/repo`, nullable), `created_at TEXT NOT NULL`, `updated_at TEXT NOT NULL`.
 
-**Step 1.2 — TypeScript configuration**
-`tsconfig.json` at root: strict mode, target ES2022, module ESNext, paths alias `@/*` → `src/*` and `@electron/*` → `electron/*`. Separate `tsconfig.electron.json` for the main process (CommonJS module, Node types).
+**One-time JSON→SQLite migration:**
+In `electron/db/database.ts`, after `runMigrations()`, add `migrateProjectsFromJson(database)` function. This function checks if `userData/projects.json` exists and if the `projects` table is empty. If both conditions are true, it reads the JSON, maps old fields (`type`, `repoFullName`, `repoHtmlUrl`, `createdAt`) to new schema fields, inserts rows using `db.prepare().run()`, and renames the JSON file to `projects.json.bak` to avoid re-migration on restart.
 
-**Step 1.3 — Tailwind CSS configuration**
-`tailwind.config.js`: content paths include `src/**/*.{ts,tsx}`. Theme extension: custom colors (`evergreen-bg`, `evergreen-sidebar`, `evergreen-card`, `evergreen-accent`, `evergreen-accent-bright`, `evergreen-text`, `evergreen-muted`, `evergreen-border`). Font families: `mono: ['JetBrains Mono', 'monospace']`, `sans: ['Inter', 'sans-serif']`. `postcss.config.js` with tailwindcss + autoprefixer.
+**`electron/db/queries/projects.queries.ts`** (new file):
+Export functions using `better-sqlite3` prepared statements:
+- `listProjects(db)` — SELECT all, ORDER BY created_at DESC
+- `getProjectById(db, id)` — SELECT by primary key
+- `createProject(db, input)` — INSERT with `crypto.randomUUID()`
+- `updateProject(db, id, patch)` — UPDATE with `updated_at = NOW`
+- `archiveProject(db, id)` — UPDATE status = 'archived'
+- `deleteProject(db, id)` — DELETE by id
+- `getProjectWithValidationProgress(db, id)` — JOIN with `validation_items` to compute total/ok counts
 
-**Step 1.4 — electron-builder configuration**
-`electron-builder.config.js`: appId `com.devtrack.app`, productName `DevTrack`, directories output `dist`. Mac target: dmg. Win target: nsis. Include `electron/` and built renderer in files. `asar: true`.
+**`electron/ipc/projects.ipc.ts`** (full rewrite):
+Remove all JSON file I/O. Import `getDb()` from `database.ts`. Import all functions from `projects.queries.ts`. Register handlers for new IPC channels. The `handleListProjects` now also returns `validationProgress: { total, ok }` per project.
 
-**Step 1.5 — Vite configuration**
-Use `electron-vite` (`electron.vite.config.ts`) with separate configs for main (electron/main.ts), preload (electron/preload.ts), renderer (src/main.tsx). Renderer uses @vitejs/plugin-react, resolves `@/` alias to `src/`.
+**`src/constants/ipc.constants.ts`:**
+Add new channels under `// Projects` section:
+- `PROJECTS_GET_BY_ID: 'projects:get-by-id'`
+- `PROJECTS_UPDATE: 'projects:update'`
+- `PROJECTS_ARCHIVE: 'projects:archive'`
 
-**Step 1.6 — Folder structure**
-Create all directories and empty placeholder files (with file-header comments only, no logic):
-```
-electron/
-  main.ts
-  preload.ts
-  ipc/
-    auth.ipc.ts
-    sessions.ipc.ts
-    github.ipc.ts
-  db/
-    database.ts
-    migrations/
-      001_initial.sql
-    queries/
-      sessions.queries.ts
-      checklist.queries.ts
-      notes.queries.ts
-src/
-  main.tsx
-  App.tsx
-  constants/
-    ipc.constants.ts
-    routes.constants.ts
-    db.constants.ts
-  types/
-    github.types.ts
-    session.types.ts
-    ipc.types.ts
-  store/
-    auth.store.ts
-    session.store.ts
-    ui.store.ts
-  services/
-    github.service.ts
-    session.service.ts
-    ipc.bridge.ts
-  hooks/
-    useTimer.ts
-    useGitHub.ts
-    useSession.ts
-  components/
-    Layout/
-      AppShell.tsx
-      Sidebar.tsx
-    ui/
-      Button.tsx
-      Badge.tsx
-      Input.tsx
-      Spinner.tsx
-  pages/
-    Auth/
-      AuthPage.tsx
-    Repos/
-      ReposPage.tsx
-    Issues/
-      IssuesPage.tsx
-    Session/
-      SessionPage.tsx
-    History/
-      HistoryPage.tsx
-    Metrics/
-      MetricsPage.tsx
-```
+**`src/types/project.types.ts`:**
+Replace existing `Project` interface with new shape. Keep `CreateProjectInput` but extend it. New `ProjectStatus` union type: `'active' | 'paused' | 'completed' | 'archived'`. Add `ProjectWithProgress` type that extends `Project` with `validationProgress`.
 
-**Step 1.7 — Constants files (populated)**
-- `src/constants/ipc.constants.ts`: export const IPC_CHANNELS with all channel names as UPPER_SNAKE_CASE strings (AUTH_START_DEVICE_FLOW, AUTH_POLL_DEVICE_FLOW, AUTH_SAVE_TOKEN, AUTH_LOAD_TOKEN, AUTH_LOGOUT, SESSIONS_CREATE, SESSIONS_UPDATE, SESSIONS_GET_ALL, SESSIONS_GET_BY_REPO, CHECKLIST_GET, CHECKLIST_ADD, CHECKLIST_TOGGLE, CHECKLIST_DELETE, NOTES_GET, NOTES_UPSERT, GITHUB_GET_REPOS, GITHUB_GET_ISSUES).
-- `src/constants/routes.constants.ts`: export ROUTES object with all page paths.
-- `src/constants/db.constants.ts`: export TABLE_NAMES object with all table name strings.
+**`src/services/ipc.bridge.ts`:**
+Add new functions: `getProjectById(id)`, `updateProject(id, patch)`, `archiveProject(id)`.
 
-**Step 1.8 — Types files (populated)**
-- `src/types/github.types.ts`: GitHubRepo interface (id, name, full_name, description, stargazers_count, updated_at, open_issues_count, html_url), GitHubIssue interface (id, number, title, body, state, labels, created_at, updated_at, html_url, repository_full_name).
-- `src/types/session.types.ts`: WorkSession interface, ChecklistItem interface, SessionNote interface, IssueSnapshot interface, ChecklistTemplate interface, ChecklistTemplateItem interface. All matching exact SQLite schema columns plus optional frontend fields.
-- `src/types/ipc.types.ts`: IpcResponse<T> generic wrapper { success: boolean, data?: T, error?: string }.
-
-**Step 1.9 — READMEs**
-Create README.md at root (project overview, setup, run commands), `electron/README.md` (main process responsibilities, IPC pattern), `src/README.md` (renderer responsibilities, state management pattern).
+**`src/i18n/translations.ts`:**
+Add keys for project status labels, form labels, and action buttons under `projects.*` namespace in both `en` and `es` locales.
 
 ---
 
-## Feature 2: Database
+## Feature 2: Projects List Page — UI Redesign
 
 ### Problem
-SQLite must be initialized, migrated, and queried from the Electron main process. better-sqlite3 is synchronous and must never run in the renderer.
+`src/pages/Projects/ProjectsPage.tsx` has a basic card layout. It does not show color, icon, status badge, validation progress, or tags. There is no status filter. Project creation form is minimal.
 
-### Solution — Sequential Steps
+### Solution
 
-**Step 2.1 — Migration SQL**
-`electron/db/migrations/001_initial.sql`: The 4 tables from the PLAN schema (work_sessions, checklist_items, session_notes, issue_snapshots) PLUS the new template tables:
+**Install `lucide-react`:**
+Run `npm install lucide-react` and use it for project icons throughout the app.
+
+**`src/constants/project.constants.ts`** (new file):
+Define `PROJECT_COLORS` array of 12 objects `{ name: string, hex: string }` with curated dark-friendly palette. Define `PROJECT_ICONS` array of ~20 Lucide icon names (strings) commonly useful for dev projects: `'Code', 'Server', 'Globe', 'Database', 'Cpu', 'Package', 'Layers', 'Rocket', 'Shield', 'Zap', 'GitBranch', 'Monitor'`.
+
+**`src/components/ui/ColorPalette.tsx`** (new file):
+A controlled component `<ColorPalette value onChange />` that renders a 4×3 grid of circular swatches. Selected swatch shows a checkmark ring. Accessible with keyboard navigation.
+
+**`src/components/ui/IconPicker.tsx`** (new file):
+A controlled component `<IconPicker value onChange />` that renders a scrollable grid of Lucide icons. Each cell renders the dynamic icon by name using `lucide-react`'s dynamic import pattern. Selected icon highlighted with a ring.
+
+**`src/components/ProjectCard.tsx`** (new file):
+Card component that receives a `ProjectWithProgress` prop. Renders: colored left border/header using `project.color`, Lucide icon by name, project name + description (truncated), status badge (`Badge` UI component), validation progress bar `(ok/total)%`, tags list (overflow hidden), time invested (placeholder for Feature 8). Click navigates to `/projects/:id`.
+
+**`src/pages/Projects/ProjectsPage.tsx`** (full rewrite):
+- Header: title + `New Project` button + status filter tabs (`All | Active | Paused | Completed | Archived`)
+- Body: responsive grid (2-col on medium, 3-col on large) of `<ProjectCard>`
+- "Create Project" panel: inline slide-over or modal with: name input, description textarea, `<ColorPalette>`, `<IconPicker>`, status select, tags input (comma-separated), optional repo_name input with GitHub link validation
+- Empty state: `<EmptyState>` component with CTA to create first project
+
+**`src/pages/Projects/ProjectsPage.tsx` routing:**
+Each card click uses `useNavigate('/projects/:id')`. This requires the route to exist — route is added in Feature 3.
+
+---
+
+## Feature 3: Project Detail View — Tabs Architecture
+
+### Problem
+No single-project detail page exists. The app routes (`src/App.tsx` or router config) have no `/projects/:id` route.
+
+### Solution
+
+**`src/constants/routes.constants.ts`:**
+Add `ROUTES.PROJECT_DETAIL = '/projects/:id'` and `ROUTES.PROJECT_DETAIL_TAB = '/projects/:id/:tab'`.
+
+**`src/pages/Projects/ProjectDetailPage.tsx`** (new file):
+Top-level page that reads `projectId` from `useParams()`. Fetches project via `ipc.getProjectById()`. Renders a tab bar with 5 tabs: `General | GitHub | Issues | Sessions | Validation`. Uses `useNavigate` with the `:tab` param to persist active tab in URL. Shows project color as a top accent bar and project icon + name in the header.
+
+**`src/pages/Projects/tabs/GeneralTab.tsx`** (new file):
+Displays editable project metadata inline. Uses `react-hook-form`-style local state for edit mode. Shows: name, description, color/icon (editable), status, tags, repo_name, creation date. Has `Save changes` / `Cancel` buttons. Has `Archive project` danger action at bottom.
+
+**`src/pages/Projects/tabs/GitHubTab.tsx`** (new file):
+If `project.repo_name` is null, shows an empty state with option to link a repo. If `repo_name` is set, calls `ipc.getRepoInfo(repo_name)` (existing GitHub IPC channel `github:get-repos` or extend) to fetch real-time repo data: description, stars, open issues count, last push date. Shows link to open in browser via `shell.openExternal`. If API fails (no token, 404), shows error state gracefully.
+
+**`src/pages/Projects/tabs/IssuesTab.tsx`** (new file):
+If `project.repo_name` is set: fetches open issues via existing `github:get-issues` IPC channel filtered by repo. Reuses the existing issues list UI pattern from `src/pages/Issues/`. If no repo: shows empty state "Link a GitHub repo to see issues".
+
+**`src/pages/Projects/tabs/SessionsTab.tsx`** (new file):
+Fetches sessions filtered by `project_id` via new IPC channel `sessions:get-by-project`. Shows session history cards (reusing `SessionCard` component). Shows total time invested. Empty state if no sessions yet.
+
+**`src/App.tsx`:**
+Add route `<Route path="/projects/:id" element={<ProjectDetailPage />} />` and `<Route path="/projects/:id/:tab" element={<ProjectDetailPage />} />` nested under the existing projects section.
+
+---
+
+## Feature 4: Validation — Database Schema & IPC Layer
+
+### Problem
+No validation entities exist in the database. The many-to-many relationship between items and phases requires a junction table, which deviates from the original plan schema and must be designed carefully to avoid N+1 query issues.
+
+### Solution
+
+**Migration `004_validation_schema.sql`:**
+
 ```sql
-CREATE TABLE IF NOT EXISTS checklist_templates (
+CREATE TABLE IF NOT EXISTS validation_phases (
+  id          TEXT PRIMARY KEY,
+  project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,
+  description TEXT,
+  order_index INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS validation_items (
+  id           TEXT PRIMARY KEY,
+  project_id   TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  text         TEXT NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'pending',
+  criticality  TEXT NOT NULL DEFAULT 'normal',
+  notes        TEXT,
+  validated_at TEXT,
+  created_at   TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS validation_item_phases (
+  item_id     TEXT NOT NULL REFERENCES validation_items(id) ON DELETE CASCADE,
+  phase_id    TEXT NOT NULL REFERENCES validation_phases(id) ON DELETE CASCADE,
+  order_index INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (item_id, phase_id)
+);
+```
+
+Status values: `'pending' | 'ok' | 'broken' | 'partial' | 'unvalidated'`
+Criticality values: `'critical' | 'high' | 'normal' | 'low'`
+
+**`electron/db/queries/validation.queries.ts`** (new file):
+- `getPhasesWithProgress(db, projectId)` — SELECT phases + COUNT(items) + COUNT(ok items) via LEFT JOIN, ORDER BY order_index
+- `getPhaseWithItems(db, phaseId)` — SELECT phase + all items in that phase via JOIN, ORDER BY order_index
+- `createPhase(db, input)` — INSERT with UUID
+- `updatePhase(db, id, patch)` — UPDATE name/description/order_index
+- `deletePhase(db, id)` — DELETE (CASCADE handles junction and items)
+- `reorderPhases(db, projectId, orderedIds)` — transaction that updates order_index for each id
+- `createItem(db, projectId, text, criticality)` — INSERT item, returns id
+- `addItemToPhase(db, itemId, phaseId, orderIndex)` — INSERT into junction
+- `updateItemStatus(db, id, status, notes)` — UPDATE status, notes, validated_at
+- `updateItem(db, id, patch)` — UPDATE text, criticality
+- `removeItemFromPhase(db, itemId, phaseId)` — DELETE from junction
+- `deleteItem(db, id)` — DELETE item (CASCADE removes junction rows)
+- `getValidationSummary(db, projectId)` — aggregate: total, ok, broken, partial, critical pending
+
+**`electron/ipc/validation.ipc.ts`** (new file):
+Registers IPC handlers for all validation operations. All handlers follow the `IpcResponse<T>` pattern with try/catch. Channels:
+- `validation:get-phases` — getPhasesWithProgress
+- `validation:get-phase-items` — getPhaseWithItems
+- `validation:create-phase` — createPhase
+- `validation:update-phase` — updatePhase
+- `validation:delete-phase` — deletePhase
+- `validation:reorder-phases` — reorderPhases
+- `validation:create-item` — createItem + addItemToPhase
+- `validation:update-item-status` — updateItemStatus
+- `validation:update-item` — updateItem
+- `validation:remove-item-from-phase` — removeItemFromPhase
+- `validation:delete-item` — deleteItem
+- `validation:get-summary` — getValidationSummary
+
+**`electron/main.ts`:**
+Import and call `registerValidationIpc(ipcMain, getDb())` analogously to how other IPC modules are registered.
+
+**`src/constants/ipc.constants.ts`:**
+Add all `validation:*` channel constants.
+
+**`src/types/`** — add `validation.types.ts` (new file):
+- `ValidationStatus` union type
+- `ValidationCriticality` union type
+- `ValidationPhase` interface
+- `ValidationPhaseWithProgress` interface
+- `ValidationItem` interface
+- `ValidationSummary` interface
+
+**`src/services/ipc.bridge.ts`:**
+Add all validation IPC bridge functions.
+
+---
+
+## Feature 5: Validation Tab UI
+
+### Problem
+The validation tab is the most complex UI in the system. It needs: collapsible phases with drag & drop reordering and up/down arrows, items with status cycling, inline notes, criticality badges, and a summary metrics header. dnd-kit is not installed.
+
+### Solution
+
+**Install `@dnd-kit/core` and `@dnd-kit/sortable`:**
+Run `npm install @dnd-kit/core @dnd-kit/sortable`.
+
+**`src/pages/Projects/tabs/ValidationTab.tsx`** (new file):
+Top-level component. Fetches summary + phases list on mount via IPC. Renders `<ValidationSummaryHeader>` and `<DndContext>` wrapping a list of `<PhaseCard>` components. Manages optimistic UI updates: when user reorders a phase, update local state immediately then call `validation:reorder-phases` IPC. If IPC fails, revert to previous order.
+
+**`src/components/validation/ValidationSummaryHeader.tsx`** (new file):
+Displays 4 metric cards in a row: Total items | Completed (ok) | Progress % | Critical pending. Styled as dark cards with colored numbers. Receives `ValidationSummary` prop.
+
+**`src/components/validation/PhaseCard.tsx`** (new file):
+Collapsible card for a validation phase. Header shows: drag handle (DndKit `useSortable`), phase number, phase name, `X/Y` progress, up/down arrow buttons, collapse chevron, delete button. Body (when expanded) shows list of `<ValidationItemRow>` + "Add item" button. Uses `useSortable` from `@dnd-kit/sortable` for drag handle integration. Arrow buttons call `validation:reorder-phases` with swapped order_index values.
+
+**`src/components/validation/ValidationItemRow.tsx`** (new file):
+Renders one validation item. Shows: status cycle button (click cycles through `pending → ok → broken → partial → unvalidated → pending`), item text (click to edit inline), criticality badge, notes expand button. Notes textarea appears below when toggled — saves on blur. Edit mode for item text saves on Enter or blur.
+
+**`src/components/validation/CriticalityBadge.tsx`** (new file):
+Small badge with soft background colors: critical=red-900/red-300, high=orange-900/orange-300, normal=zinc-700/zinc-400, low=zinc-800/zinc-500.
+
+**`src/components/validation/StatusIcon.tsx`** (new file):
+Renders the correct Lucide icon for each status: ok=`CheckCircle2` (green), broken=`XCircle` (red), partial=`AlertCircle` (yellow), pending=`Circle` (zinc), unvalidated=`MinusCircle` (zinc-600).
+
+---
+
+## Feature 6: JSON Import + Validation Templates
+
+### Problem
+No mechanism to import validation data from JSON. No template storage. The import must handle both "append" and "replace" modes based on user choice.
+
+### Solution
+
+**`src/services/validation-import.service.ts`** (new file):
+Pure TypeScript service (renderer process). Exports:
+- `parseImportJson(raw: string): ImportParseResult` — Parses and validates JSON against the defined schema. Returns `{ valid: boolean, error?: string, data?: ParsedImport }`. Validates: `phases` array exists, each phase has `name`, each item has `text` and valid `criticality`. Unknown criticality values default to `'normal'`.
+- `ParsedImport` type: `{ projectName?: string, phases: Array<{ name, description?, items: Array<{ text, criticality }> }> }`
+
+**`src/components/validation/ImportJsonButton.tsx`** (new file):
+Contains: a file input (`accept=".json"`) hidden behind a styled button, and a drag-drop zone. On file drop or selection, reads file with `FileReader`, calls `parseImportJson()`, and if valid, shows `<ImportPreviewModal>`. If invalid, shows inline error toast/message.
+
+**`src/components/validation/ImportPreviewModal.tsx`** (new file):
+Shows a summary of what will be imported: "X phases, Y items total". Lists phase names with item counts. If project already has phases, shows a radio choice: "Append to existing" / "Replace all existing". `Confirm import` button calls `validation:import-json` IPC. `Cancel` closes modal.
+
+**`electron/ipc/validation.ipc.ts`** — add handler:
+- `validation:import-json` — receives `{ projectId, phases: ParsedImport['phases'], mode: 'append' | 'replace' }`. If mode is `replace`: DELETE all existing phases for project (CASCADE handles items). Then for each phase: INSERT phase, INSERT items, INSERT junction rows. All in a single transaction via `db.transaction()`.
+
+**Validation Templates:**
+
+**Migration `005_validation_templates.sql`:**
+```sql
+CREATE TABLE IF NOT EXISTS validation_templates (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
+  description TEXT,
   created_at  TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS checklist_template_items (
+
+CREATE TABLE IF NOT EXISTS template_phases (
   id          TEXT PRIMARY KEY,
-  template_id TEXT NOT NULL REFERENCES checklist_templates(id) ON DELETE CASCADE,
-  text        TEXT NOT NULL,
-  position    INTEGER NOT NULL DEFAULT 0,
-  created_at  TEXT NOT NULL
+  template_id TEXT NOT NULL REFERENCES validation_templates(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,
+  description TEXT,
+  order_index INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS template_items (
+  id           TEXT PRIMARY KEY,
+  phase_id     TEXT NOT NULL REFERENCES template_phases(id) ON DELETE CASCADE,
+  text         TEXT NOT NULL,
+  criticality  TEXT NOT NULL DEFAULT 'normal',
+  order_index  INTEGER NOT NULL DEFAULT 0
 );
 ```
 
-**Step 2.2 — database.ts**
-`electron/db/database.ts`: imports `better-sqlite3` and `path`, `app` from electron. Database file stored at `app.getPath('userData')/devtrack.db`. Function `initDatabase()`: opens connection, enables WAL mode (`PRAGMA journal_mode=WAL`), reads and executes `001_initial.sql` via `fs.readFileSync`. Exports `getDb()` singleton getter. Called once in `main.ts` on app ready.
+**`electron/db/queries/templates.queries.ts`** (new file):
+- `listTemplates(db)` — SELECT all templates
+- `getTemplateWithPhases(db, templateId)` — SELECT full template tree
+- `saveAsTemplate(db, name, description, projectId)` — reads all phases/items for project, inserts into template tables in a transaction
+- `deleteTemplate(db, id)` — DELETE
+- `applyTemplate(db, projectId, templateId, mode)` — reads template, calls same import logic as JSON import
 
-**Step 2.3 — sessions.queries.ts**
-Functions: `createSession(data)`, `updateSession(id, data)`, `getSessionById(id)`, `getSessionsByRepo(repoName)`, `getAllSessions()`, `getActiveSession()`. All use parameterized queries (no string interpolation). Return typed objects matching `WorkSession`.
+**`electron/ipc/validation-templates.ipc.ts`** (new file):
+Channels: `templates:validation:list`, `templates:validation:save`, `templates:validation:apply`, `templates:validation:delete`.
 
-**Step 2.4 — checklist.queries.ts**
-Functions: `addChecklistItem(sessionId, text)`, `toggleChecklistItem(id, checked)`, `deleteChecklistItem(id)`, `getChecklistBySession(sessionId)`, `createTemplate(name)`, `addTemplateItem(templateId, text, position)`, `getTemplates()`, `getTemplateItems(templateId)`, `deleteTemplate(id)`. Return typed objects.
-
-**Step 2.5 — notes.queries.ts**
-Functions: `upsertNote(sessionId, content)` (insert or replace), `getNoteBySession(sessionId)`. Return typed `SessionNote`.
-
-**Step 2.6 — Vitest tests**
-`electron/db/__tests__/queries.test.ts`: Use in-memory SQLite (`:memory:` path) to test all CRUD operations. Test: create session, get by id, update status, get active session, add checklist item, toggle it, create template with items. Coverage >= 80%.
+**UI additions in `ValidationTab.tsx`:**
+Add "Save as template" button in tab header. Add "Load template" button that opens a `<TemplatePickerModal>` listing saved templates.
 
 ---
 
-## Feature 3: IPC Bridge
+## Feature 7: Sessions ↔ Projects Integration
 
 ### Problem
-Electron IPC requires strict separation: main process registers handlers via `ipcMain.handle()`, preload exposes them to renderer via `contextBridge`, renderer calls them via the typed bridge. All channels must use the constant names from `ipc.constants.ts`.
+`work_sessions` has no `project_id` column. Sessions cannot be filtered by project. The session creation flow does not ask or associate a project.
 
-### Solution — Sequential Steps
+### Solution
 
-**Step 3.1 — preload.ts**
-Uses `contextBridge.exposeInMainWorld('electronAPI', { ... })`. Exposes one function per IPC channel using `ipcRenderer.invoke(IPC_CHANNELS.CHANNEL_NAME, ...args)`. All channels exposed: auth (4 channels), sessions (4 channels), checklist (7 channels), notes (2 channels), github (2 channels). TypeScript type for the exposed API defined inline and exported as `ElectronAPI` interface.
-
-**Step 3.2 — ipc.bridge.ts**
-`src/services/ipc.bridge.ts`: Imports `ElectronAPI` type. Accesses `window.electronAPI` with type assertion. Exports one async function per channel with proper argument and return types using `IpcResponse<T>`. This is the only file in renderer that touches `window.electronAPI`.
-
-**Step 3.3 — auth.ipc.ts**
-Handlers:
-- `AUTH_START_DEVICE_FLOW`: calls GitHub device flow API (`https://github.com/login/device/code`) with client_id, scope `repo,user`. Returns `{ device_code, user_code, verification_uri, expires_in, interval }`.
-- `AUTH_POLL_DEVICE_FLOW`: polls `https://github.com/login/oauth/access_token` with device_code. Returns token or error code.
-- `AUTH_SAVE_TOKEN`: encrypts token with `safeStorage.encryptString`, stores in electron-store or a simple JSON file in userData.
-- `AUTH_LOAD_TOKEN`: decrypts stored token, returns it. Returns null if not found.
-- `AUTH_LOGOUT`: deletes stored token file/key.
-
-**Step 3.4 — sessions.ipc.ts**
-Wraps all functions from `sessions.queries.ts` and `checklist.queries.ts` and `notes.queries.ts`. Each handler calls the appropriate query function and returns `IpcResponse<T>`. Error handling: try/catch, returns `{ success: false, error: err.message }`.
-
-**Step 3.5 — github.ipc.ts**
-- `GITHUB_GET_REPOS`: uses `@octokit/rest` authenticated with the stored token. Calls `octokit.repos.listForAuthenticatedUser({ sort: 'updated', per_page: 50 })`. Returns mapped `GitHubRepo[]`.
-- `GITHUB_GET_ISSUES`: `octokit.issues.listForRepo({ owner, repo, state: 'open', per_page: 50 })`. Returns mapped `GitHubIssue[]`.
-
-**Step 3.6 — main.ts**
-Full implementation: creates BrowserWindow with webPreferences `preload`, `contextIsolation: true`, `nodeIntegration: false`. Calls `initDatabase()`. Imports and calls `registerAuthHandlers()`, `registerSessionHandlers()`, `registerGithubHandlers()`. Handles `will-quit` event: if there is an active session (call `getActiveSession()`), calls `updateSession(id, { status: 'paused', ended_at: new Date().toISOString() })`. Loads renderer URL (dev: localhost:5173, prod: file:// dist).
-
-**Step 3.7 — Vitest tests**
-`electron/ipc/__tests__/ipc.test.ts`: Mock `ipcMain`, `safeStorage`, `@octokit/rest`. Test that each handler is registered and returns proper `IpcResponse` shape. Test session handler wraps query errors correctly.
-
----
-
-## Feature 4: GitHub Authentication
-
-### Problem
-GitHub OAuth device flow requires polling an endpoint until the user authorizes. The token must be stored securely. The auth state must be globally accessible in the renderer.
-
-### Solution — Sequential Steps
-
-**Step 4.1 — auth.store.ts**
-Zustand store: `{ user: GitHubUser | null, token: string | null, isLoading: boolean, isAuthenticated: boolean, setUser, setToken, logout }`. `GitHubUser` type: `{ login: string, name: string, avatar_url: string }`.
-
-**Step 4.2 — AuthPage.tsx**
-`src/pages/Auth/AuthPage.tsx`: On mount, calls `ipcBridge.loadToken()`. If token exists, fetches user via Octokit (or a `GITHUB_GET_USER` channel), sets store, redirects to `/`. If no token: shows DevTrack logo, "Connect with GitHub" button. On button click: calls `ipcBridge.startDeviceFlow()`, shows `user_code` in a styled box with "Copy Code" button and link to `verification_uri`. Starts polling (every `interval` seconds) via `ipcBridge.pollDeviceFlow(device_code)`. On success: saves token, fetches user, redirects. Polling stops on `access_denied` or `expired_token` errors.
-
-**Step 4.3 — App.tsx and routing**
-`src/App.tsx`: React Router v6 setup. Protected route wrapper: if `!isAuthenticated`, redirect to `/auth`. Routes: `/auth` → AuthPage, `/` → Dashboard (MetricsPage), `/repos` → ReposPage, `/repos/:owner/:repo/issues` → IssuesPage, `/session` → SessionPage, `/history` → HistoryPage, `/metrics` → MetricsPage.
-
-**Step 4.4 — src/main.tsx**
-Imports Inter and JetBrains Mono from @fontsource. Renders `<App />` with `<BrowserRouter>`. Imports `tailwind.css`.
-
-**Step 4.5 — Vitest tests**
-`src/__tests__/auth.test.ts`: Mock ipcBridge. Test: AuthPage shows device code after startDeviceFlow; polling redirects on success; store updates correctly.
-
----
-
-## Feature 5: Repositories and Issues
-
-### Problem
-Repos and issues are fetched from GitHub API and must be cached locally in SQLite to enable offline viewing in metrics. Repos list needs search/filter. Issues list is per-repo.
-
-### Solution — Sequential Steps
-
-**Step 5.1 — Add cache table to migration**
-Add to `001_initial.sql` (or create `002_cache.sql`):
+**Migration `006_work_sessions_project_id.sql`:**
 ```sql
-CREATE TABLE IF NOT EXISTS repo_cache (
-  full_name   TEXT PRIMARY KEY,
-  data        TEXT NOT NULL, -- JSON blob of GitHubRepo
-  cached_at   TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS issue_cache (
-  id          TEXT PRIMARY KEY,
-  repo_name   TEXT NOT NULL,
-  data        TEXT NOT NULL, -- JSON blob of GitHubIssue
-  cached_at   TEXT NOT NULL
-);
+ALTER TABLE work_sessions ADD COLUMN project_id TEXT
+  REFERENCES projects(id) ON DELETE SET NULL;
 ```
-Update `database.ts` to run any new migration files found in migrations/ in alphabetical order.
 
-**Step 5.2 — github.service.ts**
-`src/services/github.service.ts`: `getRepos()` → calls `ipcBridge.getRepos()`, returns `GitHubRepo[]`. `getIssues(owner, repo)` → calls `ipcBridge.getIssues(owner, repo)`, returns `GitHubIssue[]`. No caching logic here (cache is on main process side).
+**`electron/db/queries/sessions.queries.ts`:**
+Add `getSessionsByProject(db, projectId)` — SELECT WHERE project_id = ?, ORDER BY started_at DESC.
 
-**Step 5.3 — Cache on IPC side**
-Update `github.ipc.ts` handlers: after fetching, upsert results into `repo_cache` / `issue_cache` tables. On error (network offline), fall back to reading from cache. Return cached data with `{ cached: true }` flag in response.
+**`electron/ipc/sessions.ipc.ts`:**
+- Add handler for `sessions:get-by-project`
+- Update `sessions:create` handler to accept optional `projectId` in input and store it
 
-**Step 5.4 — useGitHub.ts**
-Hook: `useGitHub()` returns `{ repos, issues, loadRepos, loadIssues, isLoading, error }`. Uses `github.service.ts`. `loadRepos()` sets loading, fetches, updates local state. `loadIssues(owner, repo)` same. Error state from IpcResponse.
+**`src/constants/ipc.constants.ts`:**
+Add `SESSIONS_GET_BY_PROJECT: 'sessions:get-by-project'`.
 
-**Step 5.5 — ReposPage.tsx**
-`src/pages/Repos/ReposPage.tsx`: On mount calls `loadRepos()`. Shows search input (client-side filter by `full_name` and `description`). Grid/list of repo cards: repo name (bold), description (muted), star count (with ⭐ icon), last updated (relative time), open issues count, "View Issues" button that navigates to `/repos/:owner/:repo/issues`. Matches Repositorios Evergreen screen: dark card with subtle green-tinted border on hover.
+**`src/types/session.types.ts`:**
+Add optional `projectId?: string` to `WorkSession` type and `CreateSessionInput`.
 
-**Step 5.6 — IssuesPage.tsx**
-`src/pages/Issues/IssuesPage.tsx`: Reads `owner`/`repo` from URL params. On mount calls `loadIssues(owner, repo)`. Header shows repo name. List of issue cards: issue number, title, labels as `<Badge>`, created date. "Start Session" button on each card → navigates to `/session?issueId=X&repo=owner/repo` with state. Back button to repos.
+**`src/pages/Session/`** (existing session page):
+If the user is viewing a project detail and starts a session from the Sessions tab, the `projectId` is pre-filled. If started from the global session page, it shows an optional project selector dropdown populated from `projects:list`.
 
----
-
-## Feature 6: Work Session (Core)
-
-### Problem
-The work session is the core feature. It requires: a persistent timer (survives renderer navigation but not app close), checklist CRUD, notes CRUD, session state management (active/paused/completed), and clear UI.
-
-### Solution — Sequential Steps
-
-**Step 6.1 — session.store.ts**
-Zustand store: `{ activeSession: WorkSession | null, checklist: ChecklistItem[], note: string, elapsedMs: number, timerStatus: 'idle' | 'running' | 'paused', setActiveSession, setChecklist, setNote, setElapsedMs, setTimerStatus, reset }`.
-
-**Step 6.2 — useTimer.ts**
-`src/hooks/useTimer.ts`: Takes `initialMs` and `status`. Uses `setInterval` (100ms tick) when status is 'running'. Returns `{ elapsedMs, formattedTime }`. `formattedTime` is `MM:SS` (or `HH:MM:SS` if >= 1 hour) formatted via string padding. Cleans up interval on unmount. Does NOT persist to SQLite — that's done by session.service.ts.
-
-**Step 6.3 — session.service.ts**
-`src/services/session.service.ts`:
-- `createSession(repo, issue)`: calls `ipcBridge.createSession()`, returns new `WorkSession`.
-- `pauseSession(id, elapsedMs)`: calls `ipcBridge.updateSession({ status: 'paused', duration_ms: elapsedMs })`.
-- `resumeSession(id)`: calls `ipcBridge.updateSession({ status: 'activa' })`.
-- `finishSession(id, elapsedMs, note)`: calls `ipcBridge.updateSession({ status: 'finalizada', ended_at: now, duration_ms: elapsedMs, result_note: note })`, also saves issue snapshot via `ipcBridge.getIssues()` to fetch current state then upsert snapshot.
-- `loadActiveSession()`: calls `ipcBridge.getActiveSession()`, returns session or null.
-
-**Step 6.4 — useSession.ts**
-`src/hooks/useSession.ts`: Orchestrates session lifecycle. On mount: calls `session.service.loadActiveSession()`, if found populates store. Exposes `startSession(issue, repo)`, `pauseSession()`, `resumeSession()`, `finishSession(note)`. Each method updates `session.store`. Returns all store values plus `startSession`, `pauseSession`, `resumeSession`, `finishSession`, `addChecklistItem`, `toggleChecklistItem`, `deleteChecklistItem`, `saveNote`.
-
-**Step 6.5 — SessionPage.tsx**
-`src/pages/Session/SessionPage.tsx`:
-- Left panel: reads `issue` from router state. Shows issue title, repo name, labels.
-- Center: the big circular timer SVG (r=80, circumference=502, stroke-dashoffset animated based on elapsed/target). Time in JetBrains Mono, large. Status text (RUNNING / PAUSED). Buttons: "INICIAR SESIÓN" (if idle), "PAUSAR" / "REANUDAR", "FINALIZAR" (opens confirmation modal).
-- Right panel: Checklist section with input to add item, list of items with checkbox and delete button. Below: notes textarea. Template selector dropdown (load template items into session checklist). "Save as template" button.
-- Uses `useSession()` and `useTimer()`.
-- If no active session and no issue in router state: redirect to `/repos`.
-
-**Step 6.6 — Vitest tests**
-`src/__tests__/session.test.ts`: Test `useTimer` with vitest fake timers. Test `useSession` mocking ipcBridge and service. Test timer formats time correctly. Test pause/resume cycle.
+**`src/pages/Projects/tabs/SessionsTab.tsx`:**
+Call `ipc.getSessionsByProject(projectId)` instead of `ipc.getAllSessions()`. Display filtered session cards + total time sum.
 
 ---
 
-## Feature 7: History
+## Feature 8: Project Metrics
 
 ### Problem
-Developers need to review past sessions per repository to understand time invested.
+No per-project metrics exist. The General tab currently has no data-driven content beyond project metadata.
 
-### Solution — Sequential Steps
+### Solution
 
-**Step 7.1 — HistoryPage.tsx**
-`src/pages/History/HistoryPage.tsx`: Calls `ipcBridge.getAllSessions()` on mount. Groups by `repo_name`. Repo selector dropdown at top. Shows list of session cards for selected repo. Each card: issue title, start date, duration (formatted from duration_ms), status badge, checklist completion (X/Y items checked), result note preview. Sorted by `started_at` desc.
+**`electron/db/queries/project-metrics.queries.ts`** (new file):
+- `getProjectTimeInvested(db, projectId)` — SUM(duration_ms) FROM work_sessions WHERE project_id = ?
+- `getValidationProgressOverTime(db, projectId)` — SELECT validated_at, COUNT(*) GROUP BY DATE(validated_at) WHERE project_id = ? — for sparkline chart
+- `getUnstableModules(db, projectId)` — SELECT phase.name, COUNT(items with status='broken' OR 'partial') as issues GROUP BY phase, ORDER BY issues DESC LIMIT 5
 
-**Step 7.2 — SessionCard component**
-`src/components/SessionCard.tsx`: Presentational component. Props: `session: WorkSession`, `checklist: ChecklistItem[]`. Shows all summary data. Green badge for 'finalizada', yellow for 'paused'.
+**`electron/ipc/projects.ipc.ts`:**
+Add `projects:get-metrics` handler that returns all three metric objects for a given `projectId`.
+
+**`src/constants/ipc.constants.ts`:**
+Add `PROJECTS_GET_METRICS: 'projects:get-metrics'`.
+
+**`src/types/project.types.ts`:**
+Add `ProjectMetrics` interface: `{ timeInvestedMs: number, progressByDay: Array<{ date, count }>, unstableModules: Array<{ phase, issues }> }`.
+
+**`src/pages/Projects/tabs/GeneralTab.tsx`:**
+After the metadata section, add a "Project Metrics" section showing:
+- `<MetricCard>` for total time invested (formatted as Xh Xm)
+- Bar chart (using existing `recharts` dependency) for validation progress by day
+- List of top 3 unstable modules with issue counts
 
 ---
 
-## Feature 8: Metrics
+## Cross-Cutting Concerns
 
-### Problem
-Developers need visual feedback on their progress: how much time per week, which repos get most attention, commit consistency.
+### Documentation
+- Create `docs/architecture/projects.md` — ERD and module architecture for the new projects system
+- Create `docs/architecture/validation.md` — data flow for validation: DB → IPC → renderer → UI
+- All new functions get JSDoc with `@param`, `@returns`, `@throws` comments
 
-### Solution — Sequential Steps
+### Testing Strategy
+- `electron/db/__tests__/` — add tests for all new query functions using an in-memory SQLite DB
+- `src/` renderer tests — add Vitest tests for `validation-import.service.ts` parser
+- Coverage >= 80% on new files
 
-**Step 8.1 — Aggregation queries**
-`electron/db/queries/metrics.queries.ts`:
-- `getWeeklyTimeByDay()`: groups work_sessions by day of week (strftime('%w', started_at)), sums duration_ms.
-- `getTimeByRepo()`: groups by repo_name, sums duration_ms.
-- `getChecklistCompletionRate()`: for all sessions, count total vs checked checklist items.
-- `getTotalTime()`: sum all duration_ms.
-- `getTodayTime()`: sum duration_ms where date(started_at) = date('now').
-- `getActiveReposCount()`: count distinct repo_name where started_at >= 7 days ago.
-- Add corresponding IPC channel `METRICS_GET_ALL` in sessions.ipc.ts.
+### i18n Additions in `translations.ts`
+New key namespaces: `projects.*`, `validation.*`, `templates.*` — covering all labels, empty states, error messages, and action button text for both `en` and `es` locales.
 
-**Step 8.2 — MetricsPage.tsx**
-`src/pages/Metrics/MetricsPage.tsx`: Two modes — top section is Dashboard (landing page), bottom/tab is Analytics.
-- Dashboard section: greeting based on time of day (buenos días/tardes/noches + "artesano."), TRABAJO HOY card, REPOS ACTIVOS card, TASA ÉXITO card. "Repositorios Activos" table. "Issues Recientes" list.
-- Analytics section: Weekly workflow chart (recharts AreaChart or LineChart, data from `getWeeklyTimeByDay()`). Repo distribution (recharts PieChart/RadialBarChart). Commits consistent counter. Recharts only — no other chart library.
-- Chart colors: evergreen accent colors, dark background, no grid lines or subtle ones.
-
----
-
-## Feature 9: Layout and Final UI
-
-### Problem
-Navigation, shell, and UI primitives must be implemented with the Evergreen visual design applied consistently across all pages.
-
-### Solution — Sequential Steps
-
-**Step 9.1 — UI Primitives**
-- `Button.tsx`: variants: `primary` (green bg), `secondary` (dark bg + border), `ghost` (transparent + border on hover), `danger` (red-tinted). Size: `sm`, `md`, `lg`. Tailwind classes only.
-- `Badge.tsx`: variants: `green`, `yellow`, `red`, `gray`. Small pill shape.
-- `Input.tsx`: dark bg, evergreen border, focus ring green.
-- `Spinner.tsx`: SVG spinning circle in evergreen accent color.
-- `EmptyState.tsx`: centered icon + title + subtitle. For empty repo/issue/session lists.
-- `ErrorBoundary.tsx`: React class component, catches render errors, shows error screen.
-
-**Step 9.2 — Sidebar.tsx**
-`src/components/Layout/Sidebar.tsx`:
-- Width: 220px expanded, 56px collapsed. Toggle via `ui.store.ts` `isSidebarCollapsed`.
-- Top: "Evergreen" text logo (or icon-only when collapsed).
-- Nav items: Dashboard (⚡), Repositorios (📦), Trabajo Activo (▶), Analíticas (📊), Settings (⚙).
-- Active item: evergreen-accent bg, bright green text.
-- Bottom: user avatar + login name (from auth.store), logout button.
-- Smooth CSS transition on width change (`transition-all duration-200`).
-
-**Step 9.3 — AppShell.tsx**
-`src/components/Layout/AppShell.tsx`: Flex layout: Sidebar + main content area. Main area: flex-1, overflow-y-auto, padding. Renders `<Outlet />` from React Router.
-
-**Step 9.4 — Global styles**
-`src/index.css` (or `src/styles/globals.css`): Import Tailwind directives. Set `body` background to evergreen-bg. Set base font to Inter. Set monospace elements to JetBrains Mono. Custom scrollbar styles (thin, dark, green thumb).
-
-**Step 9.5 — Apply Evergreen design to all pages**
-Review each page component and ensure: correct background colors, border styles, font usage, hover states, active states, spacing. Verify sidebar navigation works for all routes. Verify auth redirect works. Verify all Zustand stores connect correctly.
-
-**Step 9.6 — electron-builder final verification**
-Ensure `electron-builder.config.js` correctly references built files. Test `npm run build` produces working dist. Verify app launches, auth flow works end-to-end (with placeholder client ID showing a "configure" message).
 </DETAILED_PLAN>

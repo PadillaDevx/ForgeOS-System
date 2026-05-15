@@ -113,6 +113,23 @@ export type TranslationKey =
     | 'projects.searchRepo'
     | 'projects.delete'
     | 'projects.created'
+    | 'projects.updated'
+    | 'projects.archive'
+    | 'projects.edit'
+    | 'projects.save'
+    | 'projects.cancel'
+    | 'projects.color'
+    | 'projects.icon'
+    | 'projects.tags'
+    | 'projects.tagsPlaceholder'
+    | 'projects.repo'
+    | 'projects.status'
+    | 'projects.status.active'
+    | 'projects.status.paused'
+    | 'projects.status.completed'
+    | 'projects.status.archived'
+    | 'projects.filter.all'
+    | 'projects.validationProgress'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -223,6 +240,23 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.searchRepo': 'Buscar repositorio...',
         'projects.delete': 'Eliminar',
         'projects.created': 'Creado',
+        'projects.updated': 'Actualizado',
+        'projects.archive': 'Archivar',
+        'projects.edit': 'Editar',
+        'projects.save': 'Guardar',
+        'projects.cancel': 'Cancelar',
+        'projects.color': 'Color',
+        'projects.icon': 'Icono',
+        'projects.tags': 'Etiquetas',
+        'projects.tagsPlaceholder': 'Añadir etiqueta…',
+        'projects.repo': 'Repositorio',
+        'projects.status': 'Estado',
+        'projects.status.active': 'Activo',
+        'projects.status.paused': 'Pausado',
+        'projects.status.completed': 'Completado',
+        'projects.status.archived': 'Archivado',
+        'projects.filter.all': 'Todos',
+        'projects.validationProgress': 'Progreso',
     },
     en: {
         // Auth
@@ -332,5 +366,22 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.searchRepo': 'Search repository...',
         'projects.delete': 'Delete',
         'projects.created': 'Created',
+        'projects.updated': 'Updated',
+        'projects.archive': 'Archive',
+        'projects.edit': 'Edit',
+        'projects.save': 'Save',
+        'projects.cancel': 'Cancel',
+        'projects.color': 'Color',
+        'projects.icon': 'Icon',
+        'projects.tags': 'Tags',
+        'projects.tagsPlaceholder': 'Add tag…',
+        'projects.repo': 'Repository',
+        'projects.status': 'Status',
+        'projects.status.active': 'Active',
+        'projects.status.paused': 'Paused',
+        'projects.status.completed': 'Completed',
+        'projects.status.archived': 'Archived',
+        'projects.filter.all': 'All',
+        'projects.validationProgress': 'Progress',
     },
 }

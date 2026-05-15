@@ -57,7 +57,10 @@ export interface ElectronAPI {
 
     // Projects
     listProjects: () => Promise<unknown>
+    getProjectById: (id: string) => Promise<unknown>
     createProject: (input: unknown) => Promise<unknown>
+    updateProject: (id: string, patch: Record<string, unknown>) => Promise<unknown>
+    archiveProject: (id: string) => Promise<unknown>
     deleteProject: (id: string) => Promise<unknown>
 }
 
@@ -107,7 +110,10 @@ const api: ElectronAPI = {
 
     // Projects
     listProjects: () => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_LIST),
+    getProjectById: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_BY_ID, id),
     createProject: (input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_CREATE, input),
+    updateProject: (id, patch) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_UPDATE, id, patch),
+    archiveProject: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_ARCHIVE, id),
     deleteProject: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_DELETE, id),
 }
 

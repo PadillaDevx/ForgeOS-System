@@ -51,7 +51,10 @@ export const IPC_CHANNELS = {
 
     // Projects
     PROJECTS_LIST: 'projects:list',
+    PROJECTS_GET_BY_ID: 'projects:get-by-id',
     PROJECTS_CREATE: 'projects:create',
+    PROJECTS_UPDATE: 'projects:update',
+    PROJECTS_ARCHIVE: 'projects:archive',
     PROJECTS_DELETE: 'projects:delete',
 } as const
 

@@ -105,6 +105,82 @@ function runMigrations(database: Database.Database): void {
 }
 
 /**
+ * Migrates existing projects from the legacy JSON flat-file to the SQLite projects table.
+ * Only runs if `userData/projects.json` exists and the projects table is empty.
+ * Renames the JSON file to `.bak` after a successful migration.
+ */
+function migrateProjectsFromJson(database: Database.Database): void {
+    const jsonPath = path.join(app.getPath('userData'), 'projects.json')
+
+    if (!fs.existsSync(jsonPath)) {
+        return
+    }
+
+    const count = (
+        database.prepare('SELECT COUNT(*) AS cnt FROM projects').get() as { cnt: number }
+    ).cnt
+
+    if (count > 0) {
+        // Table already has data — skip to avoid duplicates
+        return
+    }
+
+    let legacyProjects: Array<Record<string, unknown>>
+    try {
+        const raw = fs.readFileSync(jsonPath, 'utf-8')
+        const parsed = JSON.parse(raw) as { projects?: unknown[] }
+        legacyProjects = Array.isArray(parsed.projects) ? (parsed.projects as Array<Record<string, unknown>>) : []
+    } catch (error) {
+        console.warn('[DB] Failed to read projects.json for migration:', error)
+        return
+    }
+
+    if (legacyProjects.length === 0) {
+        return
+    }
+
+    const insert = database.prepare(`
+        INSERT INTO projects (id, name, description, status, color, icon, tags, repo_name, created_at, updated_at)
+        VALUES (@id, @name, @description, @status, @color, @icon, @tags, @repo_name, @created_at, @updated_at)
+    `)
+
+    const now = new Date().toISOString()
+
+    const migrate = database.transaction(() => {
+        for (const p of legacyProjects) {
+            insert.run({
+                id: (p.id as string | undefined) ?? crypto.randomUUID(),
+                name: (p.name as string | undefined) ?? 'Untitled',
+                description: (p.description as string | undefined) ?? '',
+                status: 'active',
+                color: '#6366f1',
+                icon: 'Code',
+                tags: '[]',
+                repo_name: (p.repoFullName as string | undefined) ?? null,
+                created_at: (p.createdAt as string | undefined) ?? now,
+                updated_at: now,
+            })
+        }
+    })
+
+    try {
+        migrate()
+        console.log(`[DB] Migrated ${legacyProjects.length} project(s) from projects.json`)
+    } catch (error) {
+        // Leave the JSON file intact so the user can recover data manually
+        console.error('[DB] Failed to migrate projects.json, skipping:', error)
+        return
+    }
+
+    try {
+        fs.renameSync(jsonPath, `${jsonPath}.bak`)
+        console.log('[DB] Renamed projects.json to projects.json.bak')
+    } catch (error) {
+        console.warn('[DB] Could not rename projects.json:', error)
+    }
+}
+
+/**
  * Initializes the SQLite database: opens connection, enables WAL mode, runs migrations.
  * Must be called once from the Electron main process after app is ready.
  */
@@ -124,6 +200,7 @@ export function initDatabase(): void {
     db.pragma('foreign_keys = ON')
 
     runMigrations(db)
+    migrateProjectsFromJson(db)
 
     console.log('[DB] Database initialized successfully')
 }

@@ -10,7 +10,7 @@ import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession } from '../types/session.types'
 import type { GitHubRepo, GitHubIssue, GitHubUser } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
-import type { Project, CreateProjectInput } from '../types/project.types'
+import type { Project, ProjectWithProgress, CreateProjectInput } from '../types/project.types'
 
 declare global {
     interface Window {
@@ -232,14 +232,47 @@ export async function getAllMetrics(): Promise<IpcResponse<MetricsData>> {
 
 // ─── Projects ─────────────────────────────────────────────────────────────────
 
-export function listProjects(): Promise<IpcResponse<Project[]>> {
-    return getApi().listProjects() as Promise<IpcResponse<Project[]>>
+/**
+ * Lists all projects enriched with validation progress.
+ */
+export function listProjects(): Promise<IpcResponse<ProjectWithProgress[]>> {
+    return getApi().listProjects() as Promise<IpcResponse<ProjectWithProgress[]>>
 }
 
+/**
+ * Fetches a single project by its ID.
+ */
+export function getProjectById(id: string): Promise<IpcResponse<Project | null>> {
+    return getApi().getProjectById(id) as Promise<IpcResponse<Project | null>>
+}
+
+/**
+ * Creates a new project with the provided input.
+ */
 export function createProject(input: CreateProjectInput): Promise<IpcResponse<Project>> {
     return getApi().createProject(input) as Promise<IpcResponse<Project>>
 }
 
+/**
+ * Partially updates an existing project by ID.
+ */
+export function updateProject(
+    id: string,
+    patch: Partial<Omit<Project, 'id' | 'createdAt'>>
+): Promise<IpcResponse<Project | null>> {
+    return getApi().updateProject(id, patch as Record<string, unknown>) as Promise<IpcResponse<Project | null>>
+}
+
+/**
+ * Archives a project (sets status to 'archived').
+ */
+export function archiveProject(id: string): Promise<IpcResponse<Project | null>> {
+    return getApi().archiveProject(id) as Promise<IpcResponse<Project | null>>
+}
+
+/**
+ * Permanently deletes a project by ID.
+ */
 export function deleteProject(id: string): Promise<IpcResponse<void>> {
     return getApi().deleteProject(id) as Promise<IpcResponse<void>>
 }
