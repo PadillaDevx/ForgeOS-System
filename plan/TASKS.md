@@ -77,12 +77,12 @@ Implement GitHub OAuth device flow in AuthPage, auth Zustand store, React Router
 Implement GitHub repos/issues fetching, local cache in SQLite, useGitHub hook, ReposPage, and IssuesPage.
 
   - [ ] Add repo_cache and issue_cache tables to migration (001_initial.sql or new 002_cache.sql). Update database.ts migration runner if adding new file. Add corresponding queries: upsertRepoCache(repo), getRepoCaches(), upsertIssueCache(issue), getIssuesByRepo(repoName).
-  - [ ] Implement src/services/github.service.ts: getRepos() calls ipcBridge.getRepos() returns GitHubRepo[]. getIssues(owner, repo) calls ipcBridge.getIssues(owner, repo) returns GitHubIssue[]. No caching logic here.
-  - [ ] Implement src/hooks/useGitHub.ts: { repos, issues, loadRepos, loadIssues, isLoading, error }. loadRepos() sets isLoading true, calls github.service.getRepos(), sets repos state, handles error from IpcResponse. loadIssues(owner, repo) same pattern.
-  - [ ] Implement src/pages/Repos/ReposPage.tsx: On mount calls loadRepos(). Search input for client-side filter by name/description. Spinner while loading. EmptyState if no repos. Grid of repo cards: name (bold mono), description (muted), ⭐ stars, 🔴 open issues, last updated relative time (use Intl.RelativeTimeFormat). "View Issues" button navigates to /repos/:owner/:repo/issues. Card dark bg with evergreen-border, hover: evergreen-accent border tint.
-  - [ ] Implement src/pages/Issues/IssuesPage.tsx: reads :owner/:repo from URL params. On mount calls loadIssues(). Header: repo full name + back button to /repos. Spinner while loading. EmptyState if no open issues. List of issue cards: #number, title, labels as <Badge>, created_at date. "Start Session" button navigates to /session with router state {issue, repo}.
-  - [ ] Run build/syntax check: tsc --noEmit, check app renders ReposPage without errors in dev mode.
-  - [ ] Pass code review
+  - [x] Implement src/services/github.service.ts: getRepos() calls ipcBridge.getRepos() returns GitHubRepo[]. getIssues(owner, repo) calls ipcBridge.getIssues(owner, repo) returns GitHubIssue[]. No caching logic here.
+  - [x] Implement src/hooks/useGitHub.ts: { repos, issues, loadRepos, loadIssues, isLoading, error }. loadRepos() sets isLoading true, calls github.service.getRepos(), sets repos state, handles error from IpcResponse. loadIssues(owner, repo) same pattern.
+  - [x] Implement src/pages/Repos/ReposPage.tsx: On mount calls loadRepos(). Search input for client-side filter by name/description. Spinner while loading. EmptyState if no repos. Grid of repo cards: name (bold mono), description (muted), ⭐ stars, 🔴 open issues, last updated relative time (use Intl.RelativeTimeFormat). "View Issues" button navigates to /repos/:owner/:repo/issues. Card dark bg with evergreen-border, hover: evergreen-accent border tint.
+  - [x] Implement src/pages/Issues/IssuesPage.tsx: reads :owner/:repo from URL params. On mount calls loadIssues(). Header: repo full name + back button to /repos. Spinner while loading. EmptyState if no open issues. List of issue cards: #number, title, labels as <Badge>, created_at date. "Start Session" button navigates to /session with router state {issue, repo}.
+  - [x] Run build/syntax check: tsc --noEmit, check app renders ReposPage without errors in dev mode.
+  - [x] Pass code review
   - [ ] Commit
 
 ### Feature 6: Work Session (Core)

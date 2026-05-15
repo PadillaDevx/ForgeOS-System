@@ -8312,6 +8312,12 @@ async function loadToken() {
 async function getGitHubUser() {
   return getApi().getGitHubUser();
 }
+async function getRepos() {
+  return getApi().getRepos();
+}
+async function getIssues(owner, repo) {
+  return getApi().getIssues(owner, repo);
+}
 function AuthPage() {
   const navigate = useNavigate();
   const { setUser, setIsAuthenticated, setError } = useAuthStore();
@@ -8509,16 +8515,429 @@ function AppShell() {
     /* @__PURE__ */ jsxRuntimeExports.jsx("main", { className: "flex-1 overflow-auto", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Outlet, {}) })
   ] });
 }
+async function fetchUserRepos() {
+  return getRepos();
+}
+async function fetchRepoIssues(owner, repo) {
+  return getIssues(owner, repo);
+}
+function useGitHub() {
+  const [repos, setRepos] = reactExports.useState([]);
+  const [issues, setIssues] = reactExports.useState([]);
+  const [selectedRepo, setSelectedRepo] = reactExports.useState(null);
+  const [isLoadingRepos, setIsLoadingRepos] = reactExports.useState(false);
+  const [isLoadingIssues, setIsLoadingIssues] = reactExports.useState(false);
+  const [reposError, setReposError] = reactExports.useState(null);
+  const [issuesError, setIssuesError] = reactExports.useState(null);
+  const [isCached, setIsCached] = reactExports.useState(false);
+  const loadRepos = reactExports.useCallback(async () => {
+    setIsLoadingRepos(true);
+    setReposError(null);
+    try {
+      const result = await fetchUserRepos();
+      setIsLoadingRepos(false);
+      if (result.success && result.data) {
+        setRepos(result.data);
+        setIsCached(result.cached === true);
+      } else {
+        setIsCached(false);
+        setReposError(result.error ?? "Failed to load repositories");
+      }
+    } catch (error) {
+      setIsLoadingRepos(false);
+      setIsCached(false);
+      setReposError(error instanceof Error ? error.message : "Unexpected error loading repositories");
+    }
+  }, []);
+  const loadIssues = reactExports.useCallback(async (owner, repo) => {
+    setIsLoadingIssues(true);
+    setIssuesError(null);
+    setIssues([]);
+    try {
+      const result = await fetchRepoIssues(owner, repo);
+      setIsLoadingIssues(false);
+      if (result.success && result.data) {
+        setIssues(result.data);
+      } else {
+        setIssuesError(result.error ?? "Failed to load issues");
+      }
+    } catch (error) {
+      setIsLoadingIssues(false);
+      setIssuesError(error instanceof Error ? error.message : "Unexpected error loading issues");
+    }
+  }, []);
+  const selectRepo = reactExports.useCallback((repo) => {
+    setSelectedRepo(repo);
+    setIssues([]);
+    setIssuesError(null);
+  }, []);
+  return {
+    repos,
+    issues,
+    selectedRepo,
+    isLoadingRepos,
+    isLoadingIssues,
+    reposError,
+    issuesError,
+    isCached,
+    loadRepos,
+    loadIssues,
+    selectRepo
+  };
+}
+function formatRelativeTime(isoDate) {
+  const diff = Date.now() - new Date(isoDate).getTime();
+  const days = Math.floor(diff / (1e3 * 60 * 60 * 24));
+  if (days === 0) return "today";
+  if (days === 1) return "1 day ago";
+  if (days < 30) return `${days} days ago`;
+  if (days < 365) return `${Math.floor(days / 30)} months ago`;
+  return `${Math.floor(days / 365)} years ago`;
+}
+function RepoCard({
+  repo,
+  onSelect
+}) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "button",
+    {
+      onClick: () => onSelect(repo),
+      className: "group w-full rounded-lg border border-evergreen-border bg-evergreen-card p-4 text-left transition-colors hover:border-evergreen-accent hover:bg-evergreen-accent/10 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright",
+      children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-sans text-sm font-medium text-evergreen-text group-hover:text-evergreen-accent-bright", children: repo.name }),
+            repo.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 truncate font-sans text-xs text-evergreen-muted", children: repo.description })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "svg",
+            {
+              className: "mt-0.5 h-4 w-4 shrink-0 text-evergreen-muted transition-colors group-hover:text-evergreen-accent-bright",
+              fill: "none",
+              stroke: "currentColor",
+              viewBox: "0 0 24 24",
+              "aria-hidden": "true",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M9 5l7 7-7 7" })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-3 flex items-center gap-4", children: [
+          repo.open_issues_count > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-1 font-sans text-xs text-evergreen-muted", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "svg",
+              {
+                className: "h-3.5 w-3.5",
+                fill: "none",
+                stroke: "currentColor",
+                viewBox: "0 0 24 24",
+                "aria-hidden": "true",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "path",
+                  {
+                    strokeLinecap: "round",
+                    strokeLinejoin: "round",
+                    strokeWidth: 2,
+                    d: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  }
+                )
+              }
+            ),
+            repo.open_issues_count,
+            " ",
+            repo.open_issues_count === 1 ? "issue" : "issues"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-sans text-xs text-evergreen-muted", children: [
+            "Updated ",
+            formatRelativeTime(repo.updated_at)
+          ] })
+        ] })
+      ]
+    }
+  );
+}
 function ReposPage() {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-6", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-sans text-lg font-semibold text-evergreen-text", children: "Repositories" }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 font-sans text-sm text-evergreen-muted", children: "Feature 5 implementation pending." })
+  const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const { repos, isLoadingRepos, reposError, isCached, loadRepos } = useGitHub();
+  const [searchQuery, setSearchQuery] = reactExports.useState("");
+  reactExports.useEffect(() => {
+    void loadRepos();
+  }, [loadRepos]);
+  const filteredRepos = repos.filter(
+    (r) => r.name.toLowerCase().includes(searchQuery.toLowerCase()) || (r.description ?? "").toLowerCase().includes(searchQuery.toLowerCase())
+  );
+  const handleSelectRepo = (repo) => {
+    navigate(`/repos/${repo.owner.login}/${repo.name}/issues`, { state: { repo } });
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-full flex-col", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-b border-evergreen-border px-6 py-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-sans text-base font-semibold text-evergreen-text", children: "Repositories" }),
+          user && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 font-sans text-xs text-evergreen-muted", children: [
+            "@",
+            user.login
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            onClick: () => {
+              void loadRepos();
+            },
+            disabled: isLoadingRepos,
+            title: "Refresh repositories",
+            className: "rounded-lg p-2 text-evergreen-muted transition-colors hover:text-evergreen-text disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright",
+            "aria-label": "Refresh repositories",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "svg",
+              {
+                className: `h-4 w-4 ${isLoadingRepos ? "animate-spin" : ""}`,
+                fill: "none",
+                stroke: "currentColor",
+                viewBox: "0 0 24 24",
+                "aria-hidden": "true",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "path",
+                  {
+                    strokeLinecap: "round",
+                    strokeLinejoin: "round",
+                    strokeWidth: 2,
+                    d: "M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  }
+                )
+              }
+            )
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative mt-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "svg",
+          {
+            className: "absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-evergreen-muted",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24",
+            "aria-hidden": "true",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "path",
+              {
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                strokeWidth: 2,
+                d: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              }
+            )
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "search",
+            placeholder: "Search repositories…",
+            value: searchQuery,
+            onChange: (e) => setSearchQuery(e.target.value),
+            "aria-label": "Search repositories",
+            className: "w-full rounded-lg border border-evergreen-border bg-evergreen-bg py-2 pl-9 pr-3 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+          }
+        )
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 overflow-auto px-6 py-4", children: [
+      isCached && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-3 flex items-center gap-2 rounded-lg border border-yellow-800/30 bg-yellow-900/10 px-3 py-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "svg",
+          {
+            className: "h-4 w-4 shrink-0 text-yellow-500",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24",
+            "aria-hidden": "true",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "path",
+              {
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                strokeWidth: 2,
+                d: "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+              }
+            )
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-xs text-yellow-500", children: "Showing cached data — check your network connection" })
+      ] }),
+      isLoadingRepos && repos.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-40 items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-evergreen-muted", children: "Loading repositories…" })
+      ] }) }),
+      reposError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-40 flex-col items-center justify-center gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-red-400", children: reposError }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            onClick: () => {
+              void loadRepos();
+            },
+            className: "rounded-lg border border-evergreen-border px-4 py-2 font-sans text-sm text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none",
+            children: "Retry"
+          }
+        )
+      ] }),
+      !isLoadingRepos && !reposError && repos.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, { children: filteredRepos.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-2", children: filteredRepos.map((repo) => /* @__PURE__ */ jsxRuntimeExports.jsx(RepoCard, { repo, onSelect: handleSelectRepo }, repo.id)) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-8 text-center font-sans text-sm text-evergreen-muted", children: "No repositories match your search." }) }),
+      !isLoadingRepos && !reposError && repos.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-8 text-center font-sans text-sm text-evergreen-muted", children: "No repositories found." })
+    ] })
+  ] });
+}
+function LabelBadge({ label }) {
+  const isValidHex = /^[0-9a-fA-F]{6}$/.test(label.color);
+  const safeColor = isValidHex ? label.color : "888888";
+  const bgColor = `#${safeColor}`;
+  const r = parseInt(safeColor.slice(0, 2), 16);
+  const g = parseInt(safeColor.slice(2, 4), 16);
+  const b = parseInt(safeColor.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const textColor = luminance > 0.5 ? "#000000" : "#ffffff";
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "span",
+    {
+      className: "inline-flex items-center rounded-full px-2 py-0.5 font-sans text-xs font-medium",
+      style: { backgroundColor: bgColor, color: textColor },
+      children: label.name
+    }
+  );
+}
+function IssueRow({
+  issue,
+  onStartSession
+}) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "group flex items-start gap-3 rounded-lg border border-evergreen-border bg-evergreen-card p-4 transition-colors hover:border-evergreen-accent/50", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-0.5 shrink-0 text-evergreen-accent-bright", children: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { className: "h-4 w-4", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "path",
+      {
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        strokeWidth: 2,
+        d: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+      }
+    ) }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-sans text-sm text-evergreen-text", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "mr-1.5 font-mono text-xs text-evergreen-muted", children: [
+            "#",
+            issue.number
+          ] }),
+          issue.title
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            onClick: () => onStartSession(issue),
+            "aria-label": `Start session for issue #${issue.number}: ${issue.title}`,
+            className: "shrink-0 rounded-lg bg-evergreen-accent px-3 py-1.5 font-sans text-xs font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright",
+            children: "Start"
+          }
+        )
+      ] }),
+      issue.labels.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 flex flex-wrap gap-1", children: issue.labels.map((label) => /* @__PURE__ */ jsxRuntimeExports.jsx(LabelBadge, { label }, label.id)) })
+    ] })
   ] });
 }
 function IssuesPage() {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-6", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-sans text-lg font-semibold text-evergreen-text", children: "Issues" }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 font-sans text-sm text-evergreen-muted", children: "Feature 5 implementation pending." })
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { repo } = location.state ?? {};
+  const { issues, isLoadingIssues, issuesError, loadIssues } = useGitHub();
+  reactExports.useEffect(() => {
+    if (!repo) {
+      navigate(ROUTES.REPOS, { replace: true });
+      return;
+    }
+    const parts = repo.full_name.split("/");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
+      navigate(ROUTES.REPOS, { replace: true });
+      return;
+    }
+    const [owner, repoName] = parts;
+    void loadIssues(owner, repoName);
+  }, [repo, navigate, loadIssues]);
+  const handleStartSession = (issue) => {
+    if (!repo) return;
+    navigate(ROUTES.SESSION, { state: { repo, issue } });
+  };
+  if (!repo) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-full items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-evergreen-muted", children: "Redirecting…" }) });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-full flex-col", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-b border-evergreen-border px-6 py-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          onClick: () => navigate(ROUTES.REPOS),
+          className: "rounded p-1 text-evergreen-muted transition-colors hover:text-evergreen-text focus:outline-none",
+          "aria-label": "Back to repositories",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { className: "h-4 w-4", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "path",
+            {
+              strokeLinecap: "round",
+              strokeLinejoin: "round",
+              strokeWidth: 2,
+              d: "M15 19l-7-7 7-7"
+            }
+          ) })
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-sans text-base font-semibold text-evergreen-text", children: repo.name }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-xs text-evergreen-muted", children: "Open issues" })
+      ] })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 overflow-auto px-6 py-4", children: [
+      isLoadingIssues && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-40 items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-evergreen-muted", children: "Loading issues…" })
+      ] }) }),
+      issuesError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-40 flex-col items-center justify-center gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-red-400", children: issuesError }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            onClick: () => {
+              const parts = repo.full_name.split("/");
+              if (parts.length !== 2 || !parts[0] || !parts[1]) return;
+              const [owner, repoName] = parts;
+              void loadIssues(owner, repoName);
+            },
+            className: "rounded-lg border border-evergreen-border px-4 py-2 font-sans text-sm text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none",
+            children: "Retry"
+          }
+        )
+      ] }),
+      !isLoadingIssues && !issuesError && issues.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-40 flex-col items-center justify-center gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "svg",
+          {
+            className: "h-8 w-8 text-evergreen-muted",
+            fill: "none",
+            stroke: "currentColor",
+            viewBox: "0 0 24 24",
+            "aria-hidden": "true",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "path",
+              {
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                strokeWidth: 1.5,
+                d: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              }
+            )
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-sans text-sm text-evergreen-muted", children: "No open issues — great work!" })
+      ] }),
+      !isLoadingIssues && !issuesError && issues.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-2", children: issues.map((issue) => /* @__PURE__ */ jsxRuntimeExports.jsx(IssueRow, { issue, onStartSession: handleStartSession }, issue.id)) })
+    ] })
   ] });
 }
 function SessionPage() {
