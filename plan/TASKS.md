@@ -103,11 +103,11 @@ Implement the timer hook, session service, session store, checklist template sup
 ### Feature 7: History
 Implement the history page showing past work sessions grouped by repository.
 
-  - [ ] Implement src/components/SessionCard.tsx: presentational component. Props: session WorkSession, checklist ChecklistItem[]. Shows: issue title, started_at formatted date, duration_ms formatted (HH:MM:SS), status Badge (green=finalizada, yellow=paused, gray=other), checklist summary (X/Y items checked), result_note preview (truncated to 80 chars). No logic, only render.
-  - [ ] Implement src/pages/History/HistoryPage.tsx: on mount calls ipcBridge.getAllSessions() and ipcBridge.getChecklistBySession() for each session. Groups sessions by repo_name. Repo selector dropdown at top (list of unique repos). Shows SessionCard list for selected repo sorted by started_at desc. Spinner while loading. EmptyState if no sessions. Total time for selected repo shown in header area.
-  - [ ] Run build/syntax check: tsc --noEmit.
-  - [ ] Pass code review
-  - [ ] Commit
+  - [x] Implement src/components/SessionCard.tsx: presentational component. Props: session WorkSession, checklist ChecklistItem[]. Shows: issue title, started_at formatted date, duration_ms formatted (HH:MM:SS), status Badge (green=finalizada, yellow=paused, gray=other), checklist summary (X/Y items checked), result_note preview (truncated to 80 chars). No logic, only render.
+  - [x] Implement src/pages/History/HistoryPage.tsx: on mount calls ipcBridge.getAllSessions() and ipcBridge.getChecklistBySession() for each session. Groups sessions by repo_name. Repo selector dropdown at top (list of unique repos). Shows SessionCard list for selected repo sorted by started_at desc. Spinner while loading. EmptyState if no sessions. Total time for selected repo shown in header area.
+  - [x] Run build/syntax check: tsc --noEmit.
+  - [x] Pass code review
+  - [x] Commit
 
 ### Feature 8: Metrics and Dashboard
 Implement aggregation queries, MetricsPage with Dashboard landing view and Analytics view using recharts.
