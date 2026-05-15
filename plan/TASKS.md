@@ -83,7 +83,7 @@ Implement GitHub repos/issues fetching, local cache in SQLite, useGitHub hook, R
   - [x] Implement src/pages/Issues/IssuesPage.tsx: reads :owner/:repo from URL params. On mount calls loadIssues(). Header: repo full name + back button to /repos. Spinner while loading. EmptyState if no open issues. List of issue cards: #number, title, labels as <Badge>, created_at date. "Start Session" button navigates to /session with router state {issue, repo}.
   - [x] Run build/syntax check: tsc --noEmit, check app renders ReposPage without errors in dev mode.
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ### Feature 6: Work Session (Core)
 Implement the timer hook, session service, session store, checklist template support, and SessionPage — the core feature of the app.
