@@ -33,7 +33,7 @@ function getMigrationsDir(): string {
 
 /**
  * Runs all SQL migration files found in the migrations directory, sorted alphabetically.
- * Each migration file is executed as a single transaction.
+ * Tracks applied migrations in a _migrations table to avoid re-applying them.
  */
 function runMigrations(database: Database.Database): void {
     const migrationsDir = getMigrationsDir()
@@ -43,17 +43,38 @@ function runMigrations(database: Database.Database): void {
         return
     }
 
+    // Bootstrap the migrations tracking table
+    database.exec(`
+        CREATE TABLE IF NOT EXISTS _migrations (
+            name TEXT PRIMARY KEY,
+            applied_at TEXT NOT NULL
+        )
+    `)
+
+    const applied = new Set(
+        (database.prepare('SELECT name FROM _migrations').all() as { name: string }[]).map(
+            (r) => r.name
+        )
+    )
+
     const migrationFiles = fs
         .readdirSync(migrationsDir)
         .filter((f) => f.endsWith('.sql'))
         .sort()
 
     for (const file of migrationFiles) {
+        if (applied.has(file)) {
+            continue
+        }
+
         const filePath = path.join(migrationsDir, file)
         const sql = fs.readFileSync(filePath, 'utf-8')
 
         try {
             database.exec(sql)
+            database
+                .prepare('INSERT INTO _migrations (name, applied_at) VALUES (?, ?)')
+                .run(file, new Date().toISOString())
             console.log(`[DB] Migration applied: ${file}`)
         } catch (error) {
             console.error(`[DB] Failed to apply migration ${file}:`, error)
