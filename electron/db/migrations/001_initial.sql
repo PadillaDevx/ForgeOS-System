@@ -1,0 +1,4 @@
+-- 001_initial.sql
+-- Initial database migration: creates all core tables.
+-- work_sessions, checklist_items, session_notes, issue_snapshots,
+-- checklist_templates, checklist_template_items

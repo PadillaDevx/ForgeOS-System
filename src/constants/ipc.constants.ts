@@ -1,0 +1,48 @@
+/**
+ * @file ipc.constants.ts
+ * @description IPC channel name constants for all main ↔ renderer communications.
+ * These constants ensure consistent channel naming across the application.
+ */
+
+export const IPC_CHANNELS = {
+  // Authentication
+  AUTH_START_DEVICE_FLOW: 'auth:start-device-flow',
+  AUTH_POLL_DEVICE_FLOW: 'auth:poll-device-flow',
+  AUTH_SAVE_TOKEN: 'auth:save-token',
+  AUTH_LOAD_TOKEN: 'auth:load-token',
+  AUTH_LOGOUT: 'auth:logout',
+
+  // Work Sessions
+  SESSIONS_CREATE: 'sessions:create',
+  SESSIONS_UPDATE: 'sessions:update',
+  SESSIONS_GET_ALL: 'sessions:get-all',
+  SESSIONS_GET_BY_REPO: 'sessions:get-by-repo',
+  SESSIONS_GET_ACTIVE: 'sessions:get-active',
+
+  // Checklist Items
+  CHECKLIST_GET: 'checklist:get',
+  CHECKLIST_ADD: 'checklist:add',
+  CHECKLIST_TOGGLE: 'checklist:toggle',
+  CHECKLIST_DELETE: 'checklist:delete',
+
+  // Checklist Templates
+  TEMPLATES_GET: 'templates:get',
+  TEMPLATES_CREATE: 'templates:create',
+  TEMPLATES_GET_ITEMS: 'templates:get-items',
+  TEMPLATES_DELETE: 'templates:delete',
+  TEMPLATES_ADD_ITEM: 'templates:add-item',
+
+  // Session Notes
+  NOTES_GET: 'notes:get',
+  NOTES_UPSERT: 'notes:upsert',
+
+  // GitHub API
+  GITHUB_GET_REPOS: 'github:get-repos',
+  GITHUB_GET_ISSUES: 'github:get-issues',
+  GITHUB_GET_USER: 'github:get-user',
+
+  // Metrics
+  METRICS_GET_ALL: 'metrics:get-all',
+} as const
+
+export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
