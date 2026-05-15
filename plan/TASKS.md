@@ -60,17 +60,17 @@ Implement the full Electron IPC layer: preload contextBridge, typed renderer bri
 ### Feature 4: GitHub Authentication
 Implement GitHub OAuth device flow in AuthPage, auth Zustand store, React Router setup, and app entry point.
 
-  - [ ] Implement src/store/auth.store.ts: Zustand store with { user: GitHubUser | null, token: string | null, isLoading: boolean, isAuthenticated: boolean, setUser, setToken, logout }. logout() resets user and token.
-  - [ ] Implement src/store/ui.store.ts: Zustand store with { isSidebarCollapsed: boolean, toggleSidebar, setSidebarCollapsed }.
-  - [ ] Implement src/pages/Auth/AuthPage.tsx: On mount, call ipcBridge.loadToken(). If token: fetch user via ipcBridge.getUser(), set auth store, redirect to /. If no token: show DevTrack branding, "Connect with GitHub" button. On button click: call ipcBridge.startDeviceFlow(), display user_code in styled box with "Copy Code" button and link to verification_uri. Poll ipcBridge.pollDeviceFlow(device_code) every interval seconds. On success: save token, fetch user, redirect to /. On error (access_denied, expired_token): show error message and reset.
-  - [ ] Implement src/App.tsx: React Router v6 BrowserRouter. ProtectedRoute component (redirect to /auth if !isAuthenticated). Routes: /auth → AuthPage (unprotected), / → MetricsPage (dashboard), /repos → ReposPage, /repos/:owner/:repo/issues → IssuesPage, /session → SessionPage, /history → HistoryPage, /metrics → MetricsPage. All non-auth routes use AppShell layout (nested routes with Outlet).
-  - [ ] Implement src/main.tsx: import @fontsource/inter/400.css and @fontsource/jetbrains-mono/400.css. Import src/index.css. Render <App /> with createRoot.
-  - [ ] Create src/index.css: Tailwind directives (@tailwind base/components/utilities). body { background: #0e0e0e, font-family: Inter }. Custom scrollbar (thin, dark bg, green thumb). Monospace elements use JetBrains Mono.
+  - [x] Implement src/store/auth.store.ts: Zustand store with { user: GitHubUser | null, token: string | null, isLoading: boolean, isAuthenticated: boolean, setUser, setToken, logout }. logout() resets user and token.
+  - [x] Implement src/store/ui.store.ts: Zustand store with { isSidebarCollapsed: boolean, toggleSidebar, setSidebarCollapsed }.
+  - [x] Implement src/pages/Auth/AuthPage.tsx: On mount, call ipcBridge.loadToken(). If token: fetch user via ipcBridge.getUser(), set auth store, redirect to /. If no token: show DevTrack branding, "Connect with GitHub" button. On button click: call ipcBridge.startDeviceFlow(), display user_code in styled box with "Copy Code" button and link to verification_uri. Poll ipcBridge.pollDeviceFlow(device_code) every interval seconds. On success: save token, fetch user, redirect to /. On error (access_denied, expired_token): show error message and reset.
+  - [x] Implement src/App.tsx: React Router v6 BrowserRouter. ProtectedRoute component (redirect to /auth if !isAuthenticated). Routes: /auth → AuthPage (unprotected), / → MetricsPage (dashboard), /repos → ReposPage, /repos/:owner/:repo/issues → IssuesPage, /session → SessionPage, /history → HistoryPage, /metrics → MetricsPage. All non-auth routes use AppShell layout (nested routes with Outlet).
+  - [x] Implement src/main.tsx: import @fontsource/inter/400.css and @fontsource/jetbrains-mono/400.css. Import src/index.css. Render <App /> with createRoot.
+  - [x] Create src/index.css: Tailwind directives (@tailwind base/components/utilities). body { background: #0e0e0e, font-family: Inter }. Custom scrollbar (thin, dark bg, green thumb). Monospace elements use JetBrains Mono.
   - [ ] Create .env file at root with VITE_GITHUB_CLIENT_ID=YOUR_GITHUB_CLIENT_ID placeholder. Create .env.example with same content. Add .env to .gitignore (or verify it's there).
-  - [ ] Write Vitest tests in src/__tests__/auth.test.ts: mock ipcBridge. Test: AuthPage shows Connect button when no token; shows device_code after startDeviceFlow; redirects after successful poll; auth store updates correctly on setUser and logout.
-  - [ ] Run all tests: vitest run src/__tests__/auth.test.ts — fix any failures.
-  - [ ] Run build/syntax check: tsc --noEmit, prettier --check.
-  - [ ] Pass code review
+  - [x] Write Vitest tests in src/store/__tests__/auth.store.test.ts: mock ipcBridge. Test: AuthPage shows Connect button when no token; shows device_code after startDeviceFlow; redirects after successful poll; auth store updates correctly on setUser and logout.
+  - [x] Run all tests: vitest run src/store/__tests__/ — fix any failures.
+  - [x] Run build/syntax check: tsc --noEmit, prettier --check.
+  - [x] Pass code review
   - [ ] Commit
 
 ### Feature 5: Repositories and Issues

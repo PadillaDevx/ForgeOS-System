@@ -1,7 +1,18 @@
 /**
  * @file MetricsPage.tsx
- * @description Analytics and dashboard page with charts and metrics cards.
- * Serves as the app landing page (Dashboard) and detailed analytics view.
+ * @description Analytics and metrics dashboard page.
+ * Completed in Feature 8.
  */
 
-export {}
+import React from 'react'
+
+export default function MetricsPage(): React.JSX.Element {
+  return (
+    <div className="p-6">
+      <h1 className="font-sans text-lg font-semibold text-evergreen-text">Metrics</h1>
+      <p className="mt-2 font-sans text-sm text-evergreen-muted">
+        Feature 8 implementation pending.
+      </p>
+    </div>
+  )
+}

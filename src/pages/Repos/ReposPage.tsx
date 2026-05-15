@@ -1,7 +1,18 @@
 /**
  * @file ReposPage.tsx
- * @description Repository listing page with search and filtering.
- * Displays all GitHub repositories accessible to the authenticated user.
+ * @description GitHub repositories listing page.
+ * Completed in Feature 5.
  */
 
-export {}
+import React from 'react'
+
+export default function ReposPage(): React.JSX.Element {
+  return (
+    <div className="p-6">
+      <h1 className="font-sans text-lg font-semibold text-evergreen-text">Repositories</h1>
+      <p className="mt-2 font-sans text-sm text-evergreen-muted">
+        Feature 5 implementation pending.
+      </p>
+    </div>
+  )
+}

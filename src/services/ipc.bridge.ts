@@ -79,10 +79,10 @@ export async function logout(): Promise<IpcResponse<void>> {
   return getApi().logout() as Promise<IpcResponse<void>>
 }
 
-// ─── GitHub User ─────────────────────────────────────────────────────────────
+// ─── GitHub API ───────────────────────────────────────────────────────────────
 
 /**
- * Fetches the authenticated GitHub user's profile.
+ * Fetches the authenticated GitHub user profile from the main process.
  */
 export async function getGitHubUser(): Promise<IpcResponse<GitHubUser>> {
   return getApi().getGitHubUser() as Promise<IpcResponse<GitHubUser>>

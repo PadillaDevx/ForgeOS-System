@@ -1,0 +1,71 @@
+"use strict";
+const electron = require("electron");
+const IPC_CHANNELS = {
+  // Authentication
+  AUTH_START_DEVICE_FLOW: "auth:start-device-flow",
+  AUTH_POLL_DEVICE_FLOW: "auth:poll-device-flow",
+  AUTH_SAVE_TOKEN: "auth:save-token",
+  AUTH_LOAD_TOKEN: "auth:load-token",
+  AUTH_LOGOUT: "auth:logout",
+  // Work Sessions
+  SESSIONS_CREATE: "sessions:create",
+  SESSIONS_UPDATE: "sessions:update",
+  SESSIONS_GET_ALL: "sessions:get-all",
+  SESSIONS_GET_BY_REPO: "sessions:get-by-repo",
+  SESSIONS_GET_ACTIVE: "sessions:get-active",
+  // Checklist Items
+  CHECKLIST_GET: "checklist:get",
+  CHECKLIST_ADD: "checklist:add",
+  CHECKLIST_TOGGLE: "checklist:toggle",
+  CHECKLIST_DELETE: "checklist:delete",
+  // Checklist Templates
+  TEMPLATES_GET: "templates:get",
+  TEMPLATES_CREATE: "templates:create",
+  TEMPLATES_GET_ITEMS: "templates:get-items",
+  TEMPLATES_DELETE: "templates:delete",
+  TEMPLATES_ADD_ITEM: "templates:add-item",
+  // Session Notes
+  NOTES_GET: "notes:get",
+  NOTES_UPSERT: "notes:upsert",
+  // GitHub API
+  GITHUB_GET_REPOS: "github:get-repos",
+  GITHUB_GET_ISSUES: "github:get-issues",
+  GITHUB_GET_USER: "github:get-user",
+  // Metrics
+  METRICS_GET_ALL: "metrics:get-all"
+};
+const api = {
+  // Authentication
+  startDeviceFlow: () => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_START_DEVICE_FLOW),
+  pollDeviceFlow: (deviceCode) => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_POLL_DEVICE_FLOW, deviceCode),
+  saveToken: (token) => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_SAVE_TOKEN, token),
+  loadToken: () => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_LOAD_TOKEN),
+  logout: () => electron.ipcRenderer.invoke(IPC_CHANNELS.AUTH_LOGOUT),
+  // Work Sessions
+  createSession: (data) => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_CREATE, data),
+  updateSession: (id, data) => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_UPDATE, id, data),
+  getAllSessions: () => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_ALL),
+  getSessionsByRepo: (repoName) => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_BY_REPO, repoName),
+  getActiveSession: () => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_ACTIVE),
+  // Checklist Items
+  getChecklist: (sessionId) => electron.ipcRenderer.invoke(IPC_CHANNELS.CHECKLIST_GET, sessionId),
+  addChecklistItem: (sessionId, text) => electron.ipcRenderer.invoke(IPC_CHANNELS.CHECKLIST_ADD, sessionId, text),
+  toggleChecklistItem: (id, checked) => electron.ipcRenderer.invoke(IPC_CHANNELS.CHECKLIST_TOGGLE, id, checked),
+  deleteChecklistItem: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.CHECKLIST_DELETE, id),
+  // Checklist Templates
+  getTemplates: () => electron.ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_GET),
+  createTemplate: (name) => electron.ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_CREATE, name),
+  getTemplateItems: (templateId) => electron.ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_GET_ITEMS, templateId),
+  deleteTemplate: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_DELETE, id),
+  addTemplateItem: (templateId, text, position) => electron.ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_ADD_ITEM, templateId, text, position),
+  // Session Notes
+  getNote: (sessionId) => electron.ipcRenderer.invoke(IPC_CHANNELS.NOTES_GET, sessionId),
+  upsertNote: (sessionId, content) => electron.ipcRenderer.invoke(IPC_CHANNELS.NOTES_UPSERT, sessionId, content),
+  // GitHub API
+  getRepos: () => electron.ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_REPOS),
+  getIssues: (owner, repo) => electron.ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_ISSUES, owner, repo),
+  getGitHubUser: () => electron.ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_USER),
+  // Metrics
+  getAllMetrics: () => electron.ipcRenderer.invoke(IPC_CHANNELS.METRICS_GET_ALL)
+};
+electron.contextBridge.exposeInMainWorld("electronAPI", api);
