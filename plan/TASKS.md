@@ -71,7 +71,7 @@ Implement GitHub OAuth device flow in AuthPage, auth Zustand store, React Router
   - [x] Run all tests: vitest run src/store/__tests__/ — fix any failures.
   - [x] Run build/syntax check: tsc --noEmit, prettier --check.
   - [x] Pass code review
-  - [ ] Commit
+  - [x] Commit
 
 ### Feature 5: Repositories and Issues
 Implement GitHub repos/issues fetching, local cache in SQLite, useGitHub hook, ReposPage, and IssuesPage.
