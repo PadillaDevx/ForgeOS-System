@@ -30,17 +30,17 @@ Initialize the entire project structure: tooling, config files, folder hierarchy
 ### Feature 2: Database
 Implement SQLite connection, migrations, and all query functions for sessions, checklist (including templates), and notes.
 
-  - [ ] Write electron/db/migrations/001_initial.sql with all 6 tables: work_sessions, checklist_items, session_notes, issue_snapshots, checklist_templates, checklist_template_items (with IF NOT EXISTS, proper foreign keys, ON DELETE CASCADE).
-  - [ ] Implement electron/db/database.ts: better-sqlite3 singleton, WAL mode pragma, reads and executes all .sql files in migrations/ alphabetically, exports getDb() getter. Called once on app ready.
-  - [ ] Implement electron/db/queries/sessions.queries.ts: createSession(data), updateSession(id, data), getSessionById(id), getSessionsByRepo(repoName), getAllSessions(), getActiveSession(). All parameterized, return typed WorkSession objects.
-  - [ ] Implement electron/db/queries/checklist.queries.ts: addChecklistItem(sessionId, text), toggleChecklistItem(id, checked), deleteChecklistItem(id), getChecklistBySession(sessionId), createTemplate(name), addTemplateItem(templateId, text, position), getTemplates(), getTemplateItems(templateId), deleteTemplate(id). Return typed objects.
-  - [ ] Implement electron/db/queries/notes.queries.ts: upsertNote(sessionId, content) using INSERT OR REPLACE, getNoteBySession(sessionId). Return typed SessionNote.
-  - [ ] Create electron/db/queries/metrics.queries.ts: getWeeklyTimeByDay(), getTimeByRepo(), getChecklistCompletionRate(), getTotalTime(), getTodayTime(), getActiveReposCount(). All using raw SQLite aggregation queries (no ORM).
-  - [ ] Write Vitest tests in electron/db/__tests__/queries.test.ts using in-memory SQLite (:memory:). Test: create session, get by id, update status, get active session, add/toggle/delete checklist item, create template with items, upsert note, metrics aggregation queries. Coverage >= 80%.
-  - [ ] Run all tests: vitest run electron/db/__tests__/ — fix any failures before proceeding.
+  - [x] Write electron/db/migrations/001_initial.sql with all 6 tables: work_sessions, checklist_items, session_notes, issue_snapshots, checklist_templates, checklist_template_items (with IF NOT EXISTS, proper foreign keys, ON DELETE CASCADE).
+  - [x] Implement electron/db/database.ts: better-sqlite3 singleton, WAL mode pragma, reads and executes all .sql files in migrations/ alphabetically, exports getDb() getter. Called once on app ready.
+  - [x] Implement electron/db/queries/sessions.queries.ts: createSession(data), updateSession(id, data), getSessionById(id), getSessionsByRepo(repoName), getAllSessions(), getActiveSession(). All parameterized, return typed WorkSession objects.
+  - [x] Implement electron/db/queries/checklist.queries.ts: addChecklistItem(sessionId, text), toggleChecklistItem(id, checked), deleteChecklistItem(id), getChecklistBySession(sessionId), createTemplate(name), addTemplateItem(templateId, text, position), getTemplates(), getTemplateItems(templateId), deleteTemplate(id). Return typed objects.
+  - [x] Implement electron/db/queries/notes.queries.ts: upsertNote(sessionId, content) using INSERT OR REPLACE, getNoteBySession(sessionId). Return typed SessionNote.
+  - [x] Create electron/db/queries/metrics.queries.ts: getWeeklyTimeByDay(), getTimeByRepo(), getChecklistCompletionRate(), getTotalTime(), getTodayTime(), getActiveReposCount(). All using raw SQLite aggregation queries (no ORM).
+  - [x] Write Vitest tests in electron/db/__tests__/queries.test.ts using in-memory SQLite (:memory:). Test: create session, get by id, update status, get active session, add/toggle/delete checklist item, create template with items, upsert note, metrics aggregation queries. Coverage >= 80%.
+  - [x] Run all tests: vitest run electron/db/__tests__/ — fix any failures before proceeding.
   - [ ] Run build/syntax check: tsc --noEmit, prettier --check.
-  - [ ] Pass code review
-  - [ ] Commit
+  - [x] Pass code review
+  - [x] Commit
 
 ### Feature 3: IPC Bridge
 Implement the full Electron IPC layer: preload contextBridge, typed renderer bridge, all IPC handlers (auth, sessions/checklist/notes, github), and main.ts wiring.
