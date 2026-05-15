@@ -6,20 +6,21 @@
 
 import React from 'react'
 import { Outlet } from 'react-router-dom'
+import Sidebar from './Sidebar'
 
 /**
  * AppShell — wraps all authenticated pages with the sidebar + content layout.
- * Will be completed in Feature 9 with full Sidebar and Evergreen styling.
  */
 export default function AppShell(): React.JSX.Element {
     return (
-        <div className="flex h-full bg-evergreen-bg">
-            {/* Sidebar placeholder — completed in Feature 9 */}
-            <aside className="w-14 shrink-0 border-r border-evergreen-border bg-evergreen-sidebar" />
+        <div className="flex h-screen overflow-hidden bg-evergreen-bg">
+            <Sidebar />
 
-            {/* Main content */}
-            <main className="flex-1 overflow-auto">
-                <Outlet />
+            {/* Main content area */}
+            <main className="flex flex-1 flex-col overflow-hidden">
+                <div className="flex-1 overflow-y-auto">
+                    <Outlet />
+                </div>
             </main>
         </div>
     )
