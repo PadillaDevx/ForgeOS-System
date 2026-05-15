@@ -13,15 +13,15 @@ import type { IpcResponse } from '../types/ipc.types'
  * Returns repos sorted by most recently updated.
  */
 export async function fetchUserRepos(): Promise<IpcResponse<GitHubRepo[]>> {
-  return getRepos()
+    return getRepos()
 }
 
 /**
  * Fetches open issues for a given repository.
  */
 export async function fetchRepoIssues(
-  owner: string,
-  repo: string,
+    owner: string,
+    repo: string,
 ): Promise<IpcResponse<GitHubIssue[]>> {
-  return getIssues(owner, repo)
+    return getIssues(owner, repo)
 }

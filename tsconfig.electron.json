@@ -1,19 +1,28 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "CommonJS",
-    "moduleResolution": "node",
-    "ignoreDeprecations": "5.0",
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "outDir": "dist/electron",
-    "baseUrl": ".",
-    "paths": {
-      "@electron/*": ["electron/*"]
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "CommonJS",
+        "moduleResolution": "node",
+        "ignoreDeprecations": "5.0",
+        "strict": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "outDir": "dist/electron",
+        "baseUrl": ".",
+        "paths": {
+            "@electron/*": [
+                "electron/*"
+            ]
+        },
+        "types": [
+            "node"
+        ]
     },
-    "types": ["node"]
-  },
-  "include": ["electron/**/*"],
-  "exclude": ["node_modules", "dist"]
+    "include": [
+        "electron/**/*"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist"
+    ]
 }

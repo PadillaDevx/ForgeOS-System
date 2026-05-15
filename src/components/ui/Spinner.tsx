@@ -4,4 +4,4 @@
  * Used throughout the application during async data fetching operations.
  */
 
-export {}
+export { }

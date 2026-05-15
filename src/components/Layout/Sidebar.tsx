@@ -7,9 +7,9 @@
 import React from 'react'
 
 export default function Sidebar(): React.JSX.Element {
-  return (
-    <nav className="flex h-full flex-col bg-evergreen-sidebar">
-      {/* Completed in Feature 9 */}
-    </nav>
-  )
+    return (
+        <nav className="flex h-full flex-col bg-evergreen-sidebar">
+            {/* Completed in Feature 9 */}
+        </nav>
+    )
 }

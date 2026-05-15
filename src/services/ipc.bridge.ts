@@ -12,9 +12,9 @@ import type { GitHubRepo, GitHubIssue, GitHubUser } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
 
 declare global {
-  interface Window {
-    electronAPI: ElectronAPI
-  }
+    interface Window {
+        electronAPI: ElectronAPI
+    }
 }
 
 /**
@@ -22,10 +22,10 @@ declare global {
  * Throws if accessed outside of an Electron renderer context.
  */
 function getApi(): ElectronAPI {
-  if (!window.electronAPI) {
-    throw new Error('electronAPI is not available. Ensure this code runs in an Electron renderer.')
-  }
-  return window.electronAPI
+    if (!window.electronAPI) {
+        throw new Error('electronAPI is not available. Ensure this code runs in an Electron renderer.')
+    }
+    return window.electronAPI
 }
 
 // ─── Authentication ──────────────────────────────────────────────────────────
@@ -34,49 +34,49 @@ function getApi(): ElectronAPI {
  * Initiates the GitHub device flow and returns the device code + verification URI.
  */
 export async function startDeviceFlow(): Promise<IpcResponse<{
-  device_code: string
-  user_code: string
-  verification_uri: string
-  expires_in: number
-  interval: number
-}>> {
-  return getApi().startDeviceFlow() as Promise<IpcResponse<{
     device_code: string
     user_code: string
     verification_uri: string
     expires_in: number
     interval: number
-  }>>
+}>> {
+    return getApi().startDeviceFlow() as Promise<IpcResponse<{
+        device_code: string
+        user_code: string
+        verification_uri: string
+        expires_in: number
+        interval: number
+    }>>
 }
 
 /**
  * Polls GitHub for the OAuth access token using the device code.
  */
 export async function pollDeviceFlow(
-  deviceCode: string
+    deviceCode: string
 ): Promise<IpcResponse<{ access_token: string }>> {
-  return getApi().pollDeviceFlow(deviceCode) as Promise<IpcResponse<{ access_token: string }>>
+    return getApi().pollDeviceFlow(deviceCode) as Promise<IpcResponse<{ access_token: string }>>
 }
 
 /**
  * Saves the OAuth token securely in the main process (via safeStorage).
  */
 export async function saveToken(token: string): Promise<IpcResponse<void>> {
-  return getApi().saveToken(token) as Promise<IpcResponse<void>>
+    return getApi().saveToken(token) as Promise<IpcResponse<void>>
 }
 
 /**
  * Loads the stored OAuth token from the main process.
  */
 export async function loadToken(): Promise<IpcResponse<string | null>> {
-  return getApi().loadToken() as Promise<IpcResponse<string | null>>
+    return getApi().loadToken() as Promise<IpcResponse<string | null>>
 }
 
 /**
  * Logs out by deleting the stored token.
  */
 export async function logout(): Promise<IpcResponse<void>> {
-  return getApi().logout() as Promise<IpcResponse<void>>
+    return getApi().logout() as Promise<IpcResponse<void>>
 }
 
 // ─── GitHub API ───────────────────────────────────────────────────────────────
@@ -85,7 +85,7 @@ export async function logout(): Promise<IpcResponse<void>> {
  * Fetches the authenticated GitHub user profile from the main process.
  */
 export async function getGitHubUser(): Promise<IpcResponse<GitHubUser>> {
-  return getApi().getGitHubUser() as Promise<IpcResponse<GitHubUser>>
+    return getApi().getGitHubUser() as Promise<IpcResponse<GitHubUser>>
 }
 
 // ─── Work Sessions ────────────────────────────────────────────────────────────
@@ -94,92 +94,92 @@ export async function getGitHubUser(): Promise<IpcResponse<GitHubUser>> {
  * Creates a new work session tied to a specific GitHub issue.
  */
 export async function createSession(data: {
-  repo_name: string
-  issue_id: number
-  issue_title: string
+    repo_name: string
+    issue_id: number
+    issue_title: string
 }): Promise<IpcResponse<WorkSession>> {
-  return getApi().createSession(data) as Promise<IpcResponse<WorkSession>>
+    return getApi().createSession(data) as Promise<IpcResponse<WorkSession>>
 }
 
 /**
  * Updates an existing work session's fields (status, duration, notes, etc.).
  */
 export async function updateSession(
-  id: string,
-  data: Partial<Pick<WorkSession, 'ended_at' | 'duration_ms' | 'status' | 'result_note'>>
+    id: string,
+    data: Partial<Pick<WorkSession, 'ended_at' | 'duration_ms' | 'status' | 'result_note'>>
 ): Promise<IpcResponse<WorkSession>> {
-  return getApi().updateSession(id, data as Record<string, unknown>) as Promise<IpcResponse<WorkSession>>
+    return getApi().updateSession(id, data as Record<string, unknown>) as Promise<IpcResponse<WorkSession>>
 }
 
 /**
  * Retrieves all work sessions across all repositories.
  */
 export async function getAllSessions(): Promise<IpcResponse<WorkSession[]>> {
-  return getApi().getAllSessions() as Promise<IpcResponse<WorkSession[]>>
+    return getApi().getAllSessions() as Promise<IpcResponse<WorkSession[]>>
 }
 
 /**
  * Retrieves all work sessions for a specific repository.
  */
 export async function getSessionsByRepo(repoName: string): Promise<IpcResponse<WorkSession[]>> {
-  return getApi().getSessionsByRepo(repoName) as Promise<IpcResponse<WorkSession[]>>
+    return getApi().getSessionsByRepo(repoName) as Promise<IpcResponse<WorkSession[]>>
 }
 
 /**
  * Returns the currently active work session, or null if none is running.
  */
 export async function getActiveSession(): Promise<IpcResponse<WorkSession | null>> {
-  return getApi().getActiveSession() as Promise<IpcResponse<WorkSession | null>>
+    return getApi().getActiveSession() as Promise<IpcResponse<WorkSession | null>>
 }
 
 // ─── Checklist ────────────────────────────────────────────────────────────────
 
 export async function getChecklist(sessionId: string) {
-  return getApi().getChecklist(sessionId)
+    return getApi().getChecklist(sessionId)
 }
 
 export async function addChecklistItem(sessionId: string, text: string) {
-  return getApi().addChecklistItem(sessionId, text)
+    return getApi().addChecklistItem(sessionId, text)
 }
 
 export async function toggleChecklistItem(id: string, checked: 0 | 1) {
-  return getApi().toggleChecklistItem(id, checked)
+    return getApi().toggleChecklistItem(id, checked)
 }
 
 export async function deleteChecklistItem(id: string) {
-  return getApi().deleteChecklistItem(id)
+    return getApi().deleteChecklistItem(id)
 }
 
 // ─── Templates ────────────────────────────────────────────────────────────────
 
 export async function getTemplates() {
-  return getApi().getTemplates()
+    return getApi().getTemplates()
 }
 
 export async function createTemplate(name: string) {
-  return getApi().createTemplate(name)
+    return getApi().createTemplate(name)
 }
 
 export async function getTemplateItems(templateId: string) {
-  return getApi().getTemplateItems(templateId)
+    return getApi().getTemplateItems(templateId)
 }
 
 export async function deleteTemplate(id: string) {
-  return getApi().deleteTemplate(id)
+    return getApi().deleteTemplate(id)
 }
 
 export async function addTemplateItem(templateId: string, text: string, position: number) {
-  return getApi().addTemplateItem(templateId, text, position)
+    return getApi().addTemplateItem(templateId, text, position)
 }
 
 // ─── Notes ────────────────────────────────────────────────────────────────────
 
 export async function getNote(sessionId: string) {
-  return getApi().getNote(sessionId)
+    return getApi().getNote(sessionId)
 }
 
 export async function upsertNote(sessionId: string, content: string) {
-  return getApi().upsertNote(sessionId, content)
+    return getApi().upsertNote(sessionId, content)
 }
 
 // ─── GitHub API ───────────────────────────────────────────────────────────────
@@ -188,14 +188,14 @@ export async function upsertNote(sessionId: string, content: string) {
  * Fetches the authenticated user's GitHub repositories.
  */
 export async function getRepos(): Promise<IpcResponse<GitHubRepo[]>> {
-  return getApi().getRepos() as Promise<IpcResponse<GitHubRepo[]>>
+    return getApi().getRepos() as Promise<IpcResponse<GitHubRepo[]>>
 }
 
 /**
  * Fetches open issues for a specific GitHub repository.
  */
 export async function getIssues(owner: string, repo: string): Promise<IpcResponse<GitHubIssue[]>> {
-  return getApi().getIssues(owner, repo) as Promise<IpcResponse<GitHubIssue[]>>
+    return getApi().getIssues(owner, repo) as Promise<IpcResponse<GitHubIssue[]>>
 }
 
 // ─── Metrics ─────────────────────────────────────────────────────────────────
@@ -204,5 +204,5 @@ export async function getIssues(owner: string, repo: string): Promise<IpcRespons
  * Retrieves all aggregated metrics data for the analytics dashboard.
  */
 export async function getAllMetrics(): Promise<IpcResponse<MetricsData>> {
-  return getApi().getAllMetrics() as Promise<IpcResponse<MetricsData>>
+    return getApi().getAllMetrics() as Promise<IpcResponse<MetricsData>>
 }

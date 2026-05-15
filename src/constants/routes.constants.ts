@@ -4,13 +4,13 @@
  */
 
 export const ROUTES = {
-  AUTH: '/auth',
-  DASHBOARD: '/',
-  REPOS: '/repos',
-  ISSUES: '/repos/:owner/:repo/issues',
-  SESSION: '/session',
-  HISTORY: '/history',
-  METRICS: '/metrics',
+    AUTH: '/auth',
+    DASHBOARD: '/',
+    REPOS: '/repos',
+    ISSUES: '/repos/:owner/:repo/issues',
+    SESSION: '/session',
+    HISTORY: '/history',
+    METRICS: '/metrics',
 } as const
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES]

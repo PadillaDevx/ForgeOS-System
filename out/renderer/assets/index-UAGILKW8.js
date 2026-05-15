@@ -8269,22 +8269,23 @@ const createImpl = (createState) => {
   return useBoundStore;
 };
 const create = ((createState) => createState ? createImpl(createState) : createImpl);
-const initialState = {
+const initialState$1 = {
   user: null,
   isAuthenticated: false,
   isLoading: false,
   error: null
 };
 const useAuthStore = create((set) => ({
-  ...initialState,
+  ...initialState$1,
   setUser: (user) => set({ user }),
   setIsAuthenticated: (isAuthenticated) => set({ isAuthenticated }),
   setIsLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error }),
-  reset: () => set(initialState)
+  reset: () => set(initialState$1)
 }));
 const ROUTES = {
   AUTH: "/auth",
+  DASHBOARD: "/",
   REPOS: "/repos",
   ISSUES: "/repos/:owner/:repo/issues",
   SESSION: "/session",
@@ -8311,6 +8312,33 @@ async function loadToken() {
 }
 async function getGitHubUser() {
   return getApi().getGitHubUser();
+}
+async function createSession(data) {
+  return getApi().createSession(data);
+}
+async function updateSession(id, data) {
+  return getApi().updateSession(id, data);
+}
+async function getActiveSession() {
+  return getApi().getActiveSession();
+}
+async function getChecklist(sessionId) {
+  return getApi().getChecklist(sessionId);
+}
+async function addChecklistItem(sessionId, text) {
+  return getApi().addChecklistItem(sessionId, text);
+}
+async function toggleChecklistItem(id, checked) {
+  return getApi().toggleChecklistItem(id, checked);
+}
+async function deleteChecklistItem(id) {
+  return getApi().deleteChecklistItem(id);
+}
+async function getNote(sessionId) {
+  return getApi().getNote(sessionId);
+}
+async function upsertNote(sessionId, content) {
+  return getApi().upsertNote(sessionId, content);
 }
 async function getRepos() {
   return getApi().getRepos();
@@ -8940,10 +8968,605 @@ function IssuesPage() {
     ] })
   ] });
 }
+const initialState = {
+  activeSession: null,
+  checklistItems: [],
+  note: null,
+  elapsedMs: 0,
+  isRunning: false,
+  isLoading: false
+};
+const useSessionStore = create((set) => ({
+  ...initialState,
+  setActiveSession: (activeSession) => set({ activeSession }),
+  setChecklistItems: (checklistItems) => set({ checklistItems }),
+  setNote: (note) => set({ note }),
+  setElapsedMs: (elapsedMs) => set({ elapsedMs }),
+  setIsRunning: (isRunning) => set({ isRunning }),
+  setIsLoading: (isLoading) => set({ isLoading }),
+  reset: () => set(initialState)
+}));
+const TICK_INTERVAL_MS = 1e3;
+function formatMs(ms) {
+  const totalSeconds = Math.floor(ms / 1e3);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor(totalSeconds % 3600 / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+}
+function useTimer() {
+  const { elapsedMs, isRunning, setElapsedMs, setIsRunning } = useSessionStore();
+  const intervalRef = reactExports.useRef(null);
+  const startTimeRef = reactExports.useRef(0);
+  const baseElapsedRef = reactExports.useRef(0);
+  reactExports.useEffect(() => {
+    return () => {
+      if (intervalRef.current !== null) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, []);
+  const start = reactExports.useCallback(
+    (initialMs = 0) => {
+      baseElapsedRef.current = initialMs;
+      startTimeRef.current = Date.now();
+      setElapsedMs(initialMs);
+      setIsRunning(true);
+      if (intervalRef.current !== null) {
+        clearInterval(intervalRef.current);
+      }
+      intervalRef.current = setInterval(() => {
+        const elapsed = baseElapsedRef.current + (Date.now() - startTimeRef.current);
+        setElapsedMs(elapsed);
+      }, TICK_INTERVAL_MS);
+    },
+    [setElapsedMs, setIsRunning]
+  );
+  const pause = reactExports.useCallback(() => {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    baseElapsedRef.current = elapsedMs;
+    setIsRunning(false);
+  }, [elapsedMs, setIsRunning]);
+  const resume = reactExports.useCallback(() => {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    startTimeRef.current = Date.now();
+    setIsRunning(true);
+    intervalRef.current = setInterval(() => {
+      const elapsed = baseElapsedRef.current + (Date.now() - startTimeRef.current);
+      setElapsedMs(elapsed);
+    }, TICK_INTERVAL_MS);
+  }, [setElapsedMs, setIsRunning]);
+  const reset = reactExports.useCallback(() => {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    baseElapsedRef.current = 0;
+    setElapsedMs(0);
+    setIsRunning(false);
+  }, [setElapsedMs, setIsRunning]);
+  return {
+    elapsedMs,
+    isRunning,
+    start,
+    pause,
+    resume,
+    reset,
+    formattedTime: formatMs(elapsedMs)
+  };
+}
+async function startSession(data) {
+  return createSession(data);
+}
+async function pauseSession(sessionId, durationMs) {
+  return updateSession(sessionId, {
+    status: "pausada",
+    duration_ms: durationMs
+  });
+}
+async function resumeSession(sessionId) {
+  return updateSession(sessionId, { status: "activa" });
+}
+async function endSession(sessionId, durationMs, resultNote) {
+  return updateSession(sessionId, {
+    status: "finalizada",
+    duration_ms: durationMs,
+    ended_at: (/* @__PURE__ */ new Date()).toISOString(),
+    result_note: resultNote
+  });
+}
+async function loadActiveSession() {
+  return getActiveSession();
+}
+async function loadChecklist(sessionId) {
+  return getChecklist(sessionId);
+}
+async function addItem(sessionId, text) {
+  return addChecklistItem(sessionId, text);
+}
+async function toggleItem(id, checked) {
+  return toggleChecklistItem(id, checked);
+}
+async function deleteItem(id) {
+  return deleteChecklistItem(id);
+}
+async function loadNote(sessionId) {
+  return getNote(sessionId);
+}
+async function saveNote(sessionId, content) {
+  return upsertNote(sessionId, content);
+}
+function useSession() {
+  const navigate = useNavigate();
+  const store = useSessionStore();
+  const { formattedTime, isRunning, elapsedMs, start, pause, resume, reset } = useTimer();
+  const isProcessingRef = reactExports.useRef(false);
+  reactExports.useEffect(() => {
+    const init = async () => {
+      store.setIsLoading(true);
+      try {
+        const result = await loadActiveSession();
+        if (result.success && result.data) {
+          const session = result.data;
+          store.setActiveSession(session);
+          start(session.duration_ms ?? 0);
+          const checklistResult = await loadChecklist(session.id);
+          if (checklistResult.success && checklistResult.data) {
+            store.setChecklistItems(checklistResult.data);
+          }
+          const noteResult = await loadNote(session.id);
+          if (noteResult.success && noteResult.data) {
+            store.setNote(noteResult.data);
+          }
+        }
+      } finally {
+        store.setIsLoading(false);
+      }
+    };
+    void init();
+  }, []);
+  const startNewSession = reactExports.useCallback(
+    async (repo, issue) => {
+      store.setIsLoading(true);
+      try {
+        const result = await startSession({
+          repo_name: repo.full_name,
+          issue_id: issue.number,
+          issue_title: issue.title
+        });
+        if (result.success && result.data) {
+          store.setActiveSession(result.data);
+          store.setChecklistItems([]);
+          store.setNote(null);
+          start(0);
+        }
+      } finally {
+        store.setIsLoading(false);
+      }
+    },
+    [store, start]
+  );
+  const pauseCurrentSession = reactExports.useCallback(async () => {
+    if (!store.activeSession || isProcessingRef.current) return;
+    isProcessingRef.current = true;
+    pause();
+    try {
+      const result = await pauseSession(store.activeSession.id, elapsedMs);
+      if (result.success && result.data) {
+        store.setActiveSession(result.data);
+      }
+    } finally {
+      isProcessingRef.current = false;
+    }
+  }, [store, pause, elapsedMs]);
+  const resumeCurrentSession = reactExports.useCallback(async () => {
+    if (!store.activeSession || isProcessingRef.current) return;
+    isProcessingRef.current = true;
+    try {
+      const result = await resumeSession(store.activeSession.id);
+      if (result.success && result.data) {
+        store.setActiveSession(result.data);
+        resume();
+      }
+    } finally {
+      isProcessingRef.current = false;
+    }
+  }, [store, resume]);
+  const endCurrentSession = reactExports.useCallback(
+    async (resultNote) => {
+      if (!store.activeSession || isProcessingRef.current) return;
+      isProcessingRef.current = true;
+      try {
+        if (store.note?.content) {
+          await saveNote(store.activeSession.id, store.note.content);
+        }
+        const result = await endSession(
+          store.activeSession.id,
+          elapsedMs,
+          resultNote
+        );
+        if (result.success) {
+          reset();
+          store.reset();
+          navigate(ROUTES.HISTORY);
+        }
+      } finally {
+        isProcessingRef.current = false;
+      }
+    },
+    [store, elapsedMs, reset, navigate]
+  );
+  const addChecklistItem2 = reactExports.useCallback(
+    async (text) => {
+      if (!store.activeSession) return;
+      const result = await addItem(store.activeSession.id, text);
+      if (result.success && result.data) {
+        useSessionStore.getState().setChecklistItems([
+          ...useSessionStore.getState().checklistItems,
+          result.data
+        ]);
+      }
+    },
+    [store]
+  );
+  const toggleChecklistItem2 = reactExports.useCallback(
+    async (id, currentChecked) => {
+      const newChecked = currentChecked === 1 ? 0 : 1;
+      const result = await toggleItem(id, newChecked);
+      if (result.success && result.data) {
+        const updatedItem = result.data;
+        useSessionStore.getState().setChecklistItems(
+          useSessionStore.getState().checklistItems.map(
+            (item) => item.id === id ? updatedItem : item
+          )
+        );
+      }
+    },
+    []
+  );
+  const deleteChecklistItem2 = reactExports.useCallback(
+    async (id) => {
+      const result = await deleteItem(id);
+      if (result.success) {
+        store.setChecklistItems(store.checklistItems.filter((item) => item.id !== id));
+      }
+    },
+    [store]
+  );
+  const updateNote = reactExports.useCallback(
+    (content) => {
+      store.setNote(
+        store.note ? { ...store.note, content } : {
+          id: "",
+          session_id: store.activeSession?.id ?? "",
+          content,
+          created_at: (/* @__PURE__ */ new Date()).toISOString()
+        }
+      );
+    },
+    [store]
+  );
+  const saveCurrentNote = reactExports.useCallback(async () => {
+    if (!store.activeSession || !store.note?.content) return;
+    await saveNote(store.activeSession.id, store.note.content);
+  }, [store]);
+  return {
+    formattedTime,
+    isRunning,
+    elapsedMs,
+    isLoading: store.isLoading,
+    checklistItems: store.checklistItems,
+    note: store.note?.content ?? "",
+    startNewSession,
+    pauseCurrentSession,
+    resumeCurrentSession,
+    endCurrentSession,
+    addChecklistItem: addChecklistItem2,
+    toggleChecklistItem: toggleChecklistItem2,
+    deleteChecklistItem: deleteChecklistItem2,
+    updateNote,
+    saveCurrentNote
+  };
+}
+function TimerDisplay({ time, isRunning }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-2 py-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "span",
+      {
+        className: `font-mono text-5xl font-medium tabular-nums tracking-tight ${isRunning ? "text-evergreen-accent-bright" : "text-evergreen-muted"}`,
+        children: time
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-sans text-xs text-evergreen-muted", children: isRunning ? "Running" : "Paused" })
+  ] });
+}
+function ChecklistItemRow({
+  item,
+  onToggle,
+  onDelete
+}) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "group flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-evergreen-accent/10", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "button",
+      {
+        onClick: () => onToggle(item.id, item.checked),
+        className: `h-4 w-4 shrink-0 rounded border transition-colors focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright ${item.checked ? "border-evergreen-accent-bright bg-evergreen-accent-bright" : "border-evergreen-border bg-transparent hover:border-evergreen-accent-bright"}`,
+        "aria-label": item.checked ? "Mark as incomplete" : "Mark as complete",
+        children: item.checked === 1 && /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { className: "h-full w-full p-0.5 text-evergreen-bg", viewBox: "0 0 12 12", fill: "currentColor", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M10 3L5 8.5 2 5.5", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", fill: "none" }) })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "span",
+      {
+        className: `flex-1 font-sans text-sm ${item.checked ? "text-evergreen-muted line-through" : "text-evergreen-text"}`,
+        children: item.text
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "button",
+      {
+        onClick: () => onDelete(item.id),
+        className: "hidden rounded p-1 text-evergreen-muted transition-colors hover:text-red-400 group-hover:flex focus:outline-none",
+        "aria-label": `Delete item: ${item.text}`,
+        children: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { className: "h-3.5 w-3.5", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M6 18L18 6M6 6l12 12" }) })
+      }
+    )
+  ] });
+}
+function EndSessionModal({
+  onConfirm,
+  onCancel
+}) {
+  const [resultNote, setResultNote] = reactExports.useState("");
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "div",
+    {
+      className: "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-labelledby": "end-session-title",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-md rounded-xl border border-evergreen-border bg-evergreen-card p-6 shadow-xl", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { id: "end-session-title", className: "font-sans text-base font-semibold text-evergreen-text", children: "End Session" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-sans text-sm text-evergreen-muted", children: "Add an optional summary note for this session." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "textarea",
+          {
+            value: resultNote,
+            onChange: (e) => setResultNote(e.target.value),
+            placeholder: "What did you accomplish? (optional)",
+            rows: 4,
+            className: "mt-4 w-full rounded-lg border border-evergreen-border bg-evergreen-bg px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright resize-none"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-4 flex gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              onClick: onCancel,
+              className: "flex-1 rounded-lg border border-evergreen-border px-4 py-2 font-sans text-sm text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none",
+              children: "Cancel"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              onClick: () => onConfirm(resultNote),
+              className: "flex-1 rounded-lg bg-evergreen-accent px-4 py-2 font-sans text-sm font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright",
+              children: "End Session"
+            }
+          )
+        ] })
+      ] })
+    }
+  );
+}
 function SessionPage() {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-6", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-sans text-lg font-semibold text-evergreen-text", children: "Active Session" }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 font-sans text-sm text-evergreen-muted", children: "Feature 6 implementation pending." })
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { repo, issue } = location.state ?? {};
+  const { activeSession } = useSessionStore();
+  const {
+    formattedTime,
+    isRunning,
+    isLoading,
+    checklistItems,
+    note,
+    startNewSession,
+    pauseCurrentSession,
+    resumeCurrentSession,
+    endCurrentSession,
+    addChecklistItem: addChecklistItem2,
+    toggleChecklistItem: toggleChecklistItem2,
+    deleteChecklistItem: deleteChecklistItem2,
+    updateNote,
+    saveCurrentNote
+  } = useSession();
+  const [newItemText, setNewItemText] = reactExports.useState("");
+  const [showEndModal, setShowEndModal] = reactExports.useState(false);
+  const noteTimeoutRef = reactExports.useRef(null);
+  reactExports.useEffect(() => {
+    if (isLoading) return;
+    if (issue && repo && !activeSession) {
+      void startNewSession(repo, issue);
+    } else if (!issue && !repo && !activeSession) {
+      navigate(ROUTES.REPOS, { replace: true });
+    }
+  }, [isLoading]);
+  reactExports.useEffect(() => {
+    return () => {
+      if (noteTimeoutRef.current) {
+        clearTimeout(noteTimeoutRef.current);
+      }
+    };
+  }, []);
+  const handleNoteChange = (content) => {
+    updateNote(content);
+    if (noteTimeoutRef.current) {
+      clearTimeout(noteTimeoutRef.current);
+    }
+    noteTimeoutRef.current = setTimeout(() => {
+      void saveCurrentNote();
+    }, 2e3);
+  };
+  const handleAddItem = async (e) => {
+    e.preventDefault();
+    const text = newItemText.trim();
+    if (!text) return;
+    await addChecklistItem2(text);
+    setNewItemText("");
+  };
+  const handleEndSession = async (resultNote) => {
+    setShowEndModal(false);
+    if (noteTimeoutRef.current) {
+      clearTimeout(noteTimeoutRef.current);
+      noteTimeoutRef.current = null;
+    }
+    await endCurrentSession(resultNote);
+  };
+  if (isLoading) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-full items-center justify-center bg-evergreen-bg", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" }) });
+  }
+  const currentIssue = issue ?? (activeSession ? { number: activeSession.issue_id, title: activeSession.issue_title } : null);
+  const currentRepoName = repo?.full_name ?? repo?.name ?? activeSession?.repo_name ?? null;
+  const completedCount = checklistItems.filter((i) => i.checked === 1).length;
+  const totalCount = checklistItems.length;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-full flex-col overflow-hidden bg-evergreen-bg", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-b border-evergreen-border px-6 py-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+        currentRepoName && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-xs text-evergreen-muted", children: currentRepoName }),
+        currentIssue && /* @__PURE__ */ jsxRuntimeExports.jsxs("h1", { className: "mt-0.5 truncate font-sans text-sm font-semibold text-evergreen-text", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "mr-1.5 font-mono text-evergreen-muted", children: [
+            "#",
+            currentIssue.number
+          ] }),
+          currentIssue.title
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          onClick: () => setShowEndModal(true),
+          className: "shrink-0 rounded-lg border border-red-900/30 bg-red-950/20 px-3 py-1.5 font-sans text-xs text-red-400 transition-colors hover:border-red-800/50 hover:bg-red-950/40 focus:outline-none focus:ring-2 focus:ring-red-500",
+          children: "End"
+        }
+      )
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 overflow-auto", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-b border-evergreen-border", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(TimerDisplay, { time: formattedTime, isRunning }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center gap-3 pb-4", children: isRunning ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            onClick: () => {
+              void pauseCurrentSession();
+            },
+            className: "flex items-center gap-2 rounded-lg border border-evergreen-border px-5 py-2 font-sans text-sm text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { className: "h-4 w-4", fill: "currentColor", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M6 4h4v16H6V4zm8 0h4v16h-4V4z" }) }),
+              "Pause"
+            ]
+          }
+        ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            onClick: () => {
+              void resumeCurrentSession();
+            },
+            className: "flex items-center gap-2 rounded-lg bg-evergreen-accent px-5 py-2 font-sans text-sm font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { className: "h-4 w-4", fill: "currentColor", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M8 5v14l11-7z" }) }),
+              "Resume"
+            ]
+          }
+        ) })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "px-6 py-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-3 flex items-center justify-between", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-sans text-xs font-semibold uppercase tracking-wider text-evergreen-muted", children: "Checklist" }),
+          totalCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-xs text-evergreen-muted", children: [
+            completedCount,
+            "/",
+            totalCount
+          ] })
+        ] }),
+        totalCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mb-3 h-1 w-full rounded-full bg-evergreen-border", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "div",
+          {
+            className: "h-1 rounded-full bg-evergreen-accent-bright transition-all",
+            style: { width: `${completedCount / totalCount * 100}%` }
+          }
+        ) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-0.5", children: checklistItems.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          ChecklistItemRow,
+          {
+            item,
+            onToggle: toggleChecklistItem2,
+            onDelete: deleteChecklistItem2
+          },
+          item.id
+        )) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "form",
+          {
+            onSubmit: (e) => {
+              void handleAddItem(e);
+            },
+            className: "mt-3",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "input",
+                {
+                  type: "text",
+                  value: newItemText,
+                  onChange: (e) => setNewItemText(e.target.value),
+                  placeholder: "Add checklist item…",
+                  className: "flex-1 rounded-lg border border-evergreen-border bg-evergreen-card px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "submit",
+                  disabled: !newItemText.trim(),
+                  className: "rounded-lg bg-evergreen-accent px-3 py-2 font-sans text-sm font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright",
+                  "aria-label": "Add checklist item",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { className: "h-4 w-4", fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M12 4v16m8-8H4" }) })
+                }
+              )
+            ] })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-evergreen-border px-6 py-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "mb-3 font-sans text-xs font-semibold uppercase tracking-wider text-evergreen-muted", children: "Notes" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "textarea",
+          {
+            value: note,
+            onChange: (e) => handleNoteChange(e.target.value),
+            placeholder: "Add session notes… (auto-saved)",
+            rows: 6,
+            className: "w-full resize-none rounded-lg border border-evergreen-border bg-evergreen-card px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+          }
+        )
+      ] })
+    ] }),
+    showEndModal && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EndSessionModal,
+      {
+        onConfirm: (n) => {
+          void handleEndSession(n);
+        },
+        onCancel: () => setShowEndModal(false)
+      }
+    )
   ] });
 }
 function HistoryPage() {

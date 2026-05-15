@@ -12,15 +12,15 @@ import { Outlet } from 'react-router-dom'
  * Will be completed in Feature 9 with full Sidebar and Evergreen styling.
  */
 export default function AppShell(): React.JSX.Element {
-  return (
-    <div className="flex h-full bg-evergreen-bg">
-      {/* Sidebar placeholder — completed in Feature 9 */}
-      <aside className="w-14 shrink-0 border-r border-evergreen-border bg-evergreen-sidebar" />
+    return (
+        <div className="flex h-full bg-evergreen-bg">
+            {/* Sidebar placeholder — completed in Feature 9 */}
+            <aside className="w-14 shrink-0 border-r border-evergreen-border bg-evergreen-sidebar" />
 
-      {/* Main content */}
-      <main className="flex-1 overflow-auto">
-        <Outlet />
-      </main>
-    </div>
-  )
+            {/* Main content */}
+            <main className="flex-1 overflow-auto">
+                <Outlet />
+            </main>
+        </div>
+    )
 }

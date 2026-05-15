@@ -7,13 +7,13 @@
 let _sessionToken: string | null = null
 
 export function getSessionToken(): string | null {
-  return _sessionToken
+    return _sessionToken
 }
 
 export function setSessionToken(token: string): void {
-  _sessionToken = token
+    _sessionToken = token
 }
 
 export function clearSessionToken(): void {
-  _sessionToken = null
+    _sessionToken = null
 }

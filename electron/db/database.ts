@@ -16,14 +16,14 @@ let db: Database.Database | null = null
  * Returns the path to the SQLite database file in the user's app data directory.
  */
 function getDatabasePath(): string {
-  return path.join(app.getPath('userData'), 'devtrack.db')
+    return path.join(app.getPath('userData'), 'devtrack.db')
 }
 
 /**
  * Returns the path to the migrations directory.
  */
 function getMigrationsDir(): string {
-  return path.join(__dirname, 'migrations')
+    return path.join(__dirname, 'migrations')
 }
 
 /**
@@ -31,30 +31,30 @@ function getMigrationsDir(): string {
  * Each migration file is executed as a single transaction.
  */
 function runMigrations(database: Database.Database): void {
-  const migrationsDir = getMigrationsDir()
+    const migrationsDir = getMigrationsDir()
 
-  if (!fs.existsSync(migrationsDir)) {
-    console.warn('[DB] Migrations directory not found:', migrationsDir)
-    return
-  }
-
-  const migrationFiles = fs
-    .readdirSync(migrationsDir)
-    .filter((f) => f.endsWith('.sql'))
-    .sort()
-
-  for (const file of migrationFiles) {
-    const filePath = path.join(migrationsDir, file)
-    const sql = fs.readFileSync(filePath, 'utf-8')
-
-    try {
-      database.exec(sql)
-      console.log(`[DB] Migration applied: ${file}`)
-    } catch (error) {
-      console.error(`[DB] Failed to apply migration ${file}:`, error)
-      throw error
+    if (!fs.existsSync(migrationsDir)) {
+        console.warn('[DB] Migrations directory not found:', migrationsDir)
+        return
     }
-  }
+
+    const migrationFiles = fs
+        .readdirSync(migrationsDir)
+        .filter((f) => f.endsWith('.sql'))
+        .sort()
+
+    for (const file of migrationFiles) {
+        const filePath = path.join(migrationsDir, file)
+        const sql = fs.readFileSync(filePath, 'utf-8')
+
+        try {
+            database.exec(sql)
+            console.log(`[DB] Migration applied: ${file}`)
+        } catch (error) {
+            console.error(`[DB] Failed to apply migration ${file}:`, error)
+            throw error
+        }
+    }
 }
 
 /**
@@ -62,23 +62,23 @@ function runMigrations(database: Database.Database): void {
  * Must be called once from the Electron main process after app is ready.
  */
 export function initDatabase(): void {
-  if (db) {
-    console.warn('[DB] Database already initialized')
-    return
-  }
+    if (db) {
+        console.warn('[DB] Database already initialized')
+        return
+    }
 
-  const dbPath = getDatabasePath()
-  console.log('[DB] Opening database at:', dbPath)
+    const dbPath = getDatabasePath()
+    console.log('[DB] Opening database at:', dbPath)
 
-  db = new Database(dbPath)
+    db = new Database(dbPath)
 
-  // Enable Write-Ahead Logging for better concurrent read performance
-  db.pragma('journal_mode = WAL')
-  db.pragma('foreign_keys = ON')
+    // Enable Write-Ahead Logging for better concurrent read performance
+    db.pragma('journal_mode = WAL')
+    db.pragma('foreign_keys = ON')
 
-  runMigrations(db)
+    runMigrations(db)
 
-  console.log('[DB] Database initialized successfully')
+    console.log('[DB] Database initialized successfully')
 }
 
 /**
@@ -86,19 +86,19 @@ export function initDatabase(): void {
  * Throws if the database has not been initialized via initDatabase().
  */
 export function getDb(): Database.Database {
-  if (!db) {
-    throw new Error('[DB] Database not initialized. Call initDatabase() first.')
-  }
-  return db
+    if (!db) {
+        throw new Error('[DB] Database not initialized. Call initDatabase() first.')
+    }
+    return db
 }
 
 /**
  * Closes the database connection. Should be called on app quit.
  */
 export function closeDatabase(): void {
-  if (db) {
-    db.close()
-    db = null
-    console.log('[DB] Database connection closed')
-  }
+    if (db) {
+        db.close()
+        db = null
+        console.log('[DB] Database connection closed')
+    }
 }
