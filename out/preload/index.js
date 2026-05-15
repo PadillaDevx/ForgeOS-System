@@ -36,7 +36,11 @@ const IPC_CHANNELS = {
   // Multi-user profile management
   AUTH_LIST_PROFILES: "auth:list-profiles",
   AUTH_SWITCH_PROFILE: "auth:switch-profile",
-  AUTH_DELETE_PROFILE: "auth:delete-profile"
+  AUTH_DELETE_PROFILE: "auth:delete-profile",
+  // Projects
+  PROJECTS_LIST: "projects:list",
+  PROJECTS_CREATE: "projects:create",
+  PROJECTS_DELETE: "projects:delete"
 };
 const api = {
   // Authentication
@@ -73,6 +77,10 @@ const api = {
   getIssues: (owner, repo) => electron.ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_ISSUES, owner, repo),
   getGitHubUser: () => electron.ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_USER),
   // Metrics
-  getAllMetrics: () => electron.ipcRenderer.invoke(IPC_CHANNELS.METRICS_GET_ALL)
+  getAllMetrics: () => electron.ipcRenderer.invoke(IPC_CHANNELS.METRICS_GET_ALL),
+  // Projects
+  listProjects: () => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_LIST),
+  createProject: (input) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_CREATE, input),
+  deleteProject: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_DELETE, id)
 };
 electron.contextBridge.exposeInMainWorld("electronAPI", api);

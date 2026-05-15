@@ -3,7 +3,7 @@ const electron = require("electron");
 const path = require("path");
 const Database = require("better-sqlite3");
 const fs = require("fs");
-const crypto = require("crypto");
+const crypto$1 = require("crypto");
 function _interopNamespaceDefault(e) {
   const n = Object.create(null, { [Symbol.toStringTag]: { value: "Module" } });
   if (e) {
@@ -107,7 +107,7 @@ function closeDatabase() {
 }
 function createSession(input) {
   const db2 = getDb();
-  const id = crypto.randomUUID();
+  const id = crypto$1.randomUUID();
   const started_at = (/* @__PURE__ */ new Date()).toISOString();
   const github_login = input.github_login ?? "";
   const stmt = db2.prepare(`
@@ -201,7 +201,11 @@ const IPC_CHANNELS = {
   // Multi-user profile management
   AUTH_LIST_PROFILES: "auth:list-profiles",
   AUTH_SWITCH_PROFILE: "auth:switch-profile",
-  AUTH_DELETE_PROFILE: "auth:delete-profile"
+  AUTH_DELETE_PROFILE: "auth:delete-profile",
+  // Projects
+  PROJECTS_LIST: "projects:list",
+  PROJECTS_CREATE: "projects:create",
+  PROJECTS_DELETE: "projects:delete"
 };
 let _sessionToken = null;
 let _currentLogin = null;
@@ -247,18 +251,18 @@ function writeProfiles(data) {
 }
 async function handleStartDeviceFlow() {
   try {
-    const clientId = "Iv23liS5H5Tm3yHW1fSG";
+    const clientId = "Ov23li0WnO8sdRbT2may";
     if (!clientId || clientId === "YOUR_GITHUB_CLIENT_ID") ;
     const response = await fetch(GITHUB_DEVICE_URL, {
       method: "POST",
       headers: {
         "Accept": "application/json",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      body: JSON.stringify({
+      body: new URLSearchParams({
         client_id: clientId,
-        scope: "repo user"
-      })
+        scope: "repo read:org user"
+      }).toString()
     });
     if (!response.ok) {
       return { success: false, error: `GitHub API error: ${response.status}` };
@@ -274,19 +278,19 @@ async function handleStartDeviceFlow() {
 }
 async function handlePollDeviceFlow(deviceCode) {
   try {
-    const clientId = "Iv23liS5H5Tm3yHW1fSG";
+    const clientId = "Ov23li0WnO8sdRbT2may";
     if (!clientId || clientId === "YOUR_GITHUB_CLIENT_ID") ;
     const response = await fetch(GITHUB_TOKEN_URL, {
       method: "POST",
       headers: {
         "Accept": "application/json",
-        "Content-Type": "application/json"
+        "Content-Type": "application/x-www-form-urlencoded"
       },
-      body: JSON.stringify({
+      body: new URLSearchParams({
         client_id: clientId,
         device_code: deviceCode,
         grant_type: "urn:ietf:params:oauth:grant-type:device_code"
-      })
+      }).toString()
     });
     if (!response.ok) {
       return { success: false, error: `GitHub API error: ${response.status}` };
@@ -452,7 +456,7 @@ function registerAuthHandlers() {
 }
 function addChecklistItem(sessionId, text) {
   const db2 = getDb();
-  const id = crypto.randomUUID();
+  const id = crypto$1.randomUUID();
   const created_at = (/* @__PURE__ */ new Date()).toISOString();
   const stmt = db2.prepare(`
     INSERT INTO checklist_items (id, session_id, text, checked, created_at)
@@ -479,7 +483,7 @@ function getChecklistBySession(sessionId) {
 }
 function createTemplate(name) {
   const db2 = getDb();
-  const id = crypto.randomUUID();
+  const id = crypto$1.randomUUID();
   const created_at = (/* @__PURE__ */ new Date()).toISOString();
   db2.prepare(
     "INSERT INTO checklist_templates (id, name, created_at) VALUES (@id, @name, @created_at)"
@@ -488,7 +492,7 @@ function createTemplate(name) {
 }
 function addTemplateItem(templateId, text, position) {
   const db2 = getDb();
-  const id = crypto.randomUUID();
+  const id = crypto$1.randomUUID();
   const created_at = (/* @__PURE__ */ new Date()).toISOString();
   db2.prepare(`
     INSERT INTO checklist_template_items (id, template_id, text, position, created_at)
@@ -513,7 +517,7 @@ function deleteTemplate(id) {
 function upsertNote(sessionId, content) {
   const db2 = getDb();
   const existing = getNoteBySession(sessionId);
-  const id = existing?.id ?? crypto.randomUUID();
+  const id = existing?.id ?? crypto$1.randomUUID();
   const created_at = existing?.created_at ?? (/* @__PURE__ */ new Date()).toISOString();
   db2.prepare(`
     INSERT OR REPLACE INTO session_notes (id, session_id, content, created_at)
@@ -4424,11 +4428,17 @@ async function handleGetRepos() {
       return { success: false, error: "Not authenticated. Please log in first." };
     }
     const octokit = createOctokit(token);
-    const response = await octokit.repos.listForAuthenticatedUser({
+    const allRepoData = await octokit.paginate(octokit.repos.listForAuthenticatedUser, {
+      visibility: "all",
+      affiliation: "owner,collaborator,organization_member",
       sort: "updated",
-      per_page: 50
+      per_page: 100
     });
-    const repos = response.data.map((repo) => ({
+    console.log(`[GitHub] Fetched ${allRepoData.length} repositories from API`);
+    const privateCount = allRepoData.filter((r) => r.private).length;
+    const publicCount = allRepoData.filter((r) => !r.private).length;
+    console.log(`[GitHub] Private: ${privateCount}, Public: ${publicCount}`);
+    const repos = allRepoData.map((repo) => ({
       id: repo.id,
       name: repo.name,
       full_name: repo.full_name,
@@ -4439,11 +4449,14 @@ async function handleGetRepos() {
       html_url: repo.html_url,
       owner: { login: repo.owner.login }
     }));
+    const db2 = getDb();
+    db2.prepare("DELETE FROM repo_cache").run();
     for (const repo of repos) {
       upsertRepoCache(repo);
     }
     return { success: true, data: repos };
   } catch (error) {
+    console.error("[GitHub] handleGetRepos failed:", error);
     const cached = getRepoCache();
     if (cached.length > 0) {
       return { success: true, data: cached, cached: true };
@@ -4534,6 +4547,77 @@ function registerGithubHandlers() {
   );
   electron.ipcMain.handle(IPC_CHANNELS.GITHUB_GET_USER, () => handleGetUser());
 }
+function getProjectsFilePath() {
+  return path__namespace.join(electron.app.getPath("userData"), "projects.json");
+}
+function readProjects() {
+  const filePath = getProjectsFilePath();
+  if (!fs__namespace.existsSync(filePath)) {
+    return [];
+  }
+  try {
+    const raw = fs__namespace.readFileSync(filePath, "utf-8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed.projects) ? parsed.projects : [];
+  } catch {
+    return [];
+  }
+}
+function writeProjects(projects) {
+  const filePath = getProjectsFilePath();
+  fs__namespace.writeFileSync(filePath, JSON.stringify({ projects }, null, 2), "utf-8");
+}
+function handleListProjects() {
+  try {
+    const projects = readProjects();
+    return { success: true, data: projects };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error listing projects"
+    };
+  }
+}
+function handleCreateProject(_event, input) {
+  try {
+    const projects = readProjects();
+    const newProject = {
+      id: crypto.randomUUID(),
+      name: input.name,
+      description: input.description,
+      type: input.type,
+      repoFullName: input.repoFullName,
+      repoHtmlUrl: input.repoHtmlUrl,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    projects.push(newProject);
+    writeProjects(projects);
+    return { success: true, data: newProject };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error creating project"
+    };
+  }
+}
+function handleDeleteProject(_event, id) {
+  try {
+    const projects = readProjects();
+    const filtered = projects.filter((p) => p.id !== id);
+    writeProjects(filtered);
+    return { success: true, data: void 0 };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error deleting project"
+    };
+  }
+}
+function registerProjectsHandlers() {
+  electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_LIST, () => handleListProjects());
+  electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_CREATE, handleCreateProject);
+  electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_DELETE, handleDeleteProject);
+}
 const IS_DEV = process.env["NODE_ENV"] === "development" || !electron.app.isPackaged;
 const RENDERER_DEV_URL = "http://localhost:5173";
 let mainWindow = null;
@@ -4588,6 +4672,7 @@ electron.app.whenReady().then(() => {
   registerAuthHandlers();
   registerSessionHandlers();
   registerGithubHandlers();
+  registerProjectsHandlers();
   createWindow();
   electron.app.on("activate", () => {
     if (electron.BrowserWindow.getAllWindows().length === 0) {

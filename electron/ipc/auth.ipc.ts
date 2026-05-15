@@ -94,7 +94,7 @@ async function handleStartDeviceFlow(): Promise<IpcResponse<DeviceFlowResponse>>
             },
             body: new URLSearchParams({
                 client_id: clientId,
-                scope: 'repo user',
+                scope: 'repo read:org user',
             }).toString(),
         })
 

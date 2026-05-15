@@ -83,14 +83,21 @@ async function handleGetRepos(): Promise<IpcResponse<GitHubRepo[]>> {
         }
 
         const octokit = createOctokit(token)
-        const response = await octokit.repos.listForAuthenticatedUser({
+
+        // Paginate through all pages to fetch every repository the user has access to.
+        const allRepoData = await octokit.paginate(octokit.repos.listForAuthenticatedUser, {
             visibility: 'all',
             affiliation: 'owner,collaborator,organization_member',
             sort: 'updated',
             per_page: 100,
         })
 
-        const repos: GitHubRepo[] = response.data.map((repo) => ({
+        console.log(`[GitHub] Fetched ${allRepoData.length} repositories from API`)
+        const privateCount = allRepoData.filter((r) => r.private).length
+        const publicCount = allRepoData.filter((r) => !r.private).length
+        console.log(`[GitHub] Private: ${privateCount}, Public: ${publicCount}`)
+
+        const repos: GitHubRepo[] = allRepoData.map((repo) => ({
             id: repo.id,
             name: repo.name,
             full_name: repo.full_name,
@@ -102,12 +109,16 @@ async function handleGetRepos(): Promise<IpcResponse<GitHubRepo[]>> {
             owner: { login: repo.owner.login },
         }))
 
+        // Clear stale cache so we always reflect the current account/scope state.
+        const db = getDb()
+        db.prepare('DELETE FROM repo_cache').run()
         for (const repo of repos) {
             upsertRepoCache(repo)
         }
 
         return { success: true, data: repos }
     } catch (error) {
+        console.error('[GitHub] handleGetRepos failed:', error)
         const cached = getRepoCache()
         if (cached.length > 0) {
             return { success: true, data: cached, cached: true }

@@ -9,6 +9,8 @@ import { useNavigate } from 'react-router-dom'
 import { useGitHub } from '../../hooks/useGitHub'
 import { useAuthStore } from '../../store/auth.store'
 import { useTranslation } from '../../hooks/useTranslation'
+import { ROUTES } from '../../constants/routes.constants'
+import * as ipc from '../../services/ipc.bridge'
 import type { GitHubRepo } from '../../types/github.types'
 
 /**
@@ -95,9 +97,15 @@ function RepoCard({
  */
 export default function ReposPage(): React.JSX.Element {
     const navigate = useNavigate()
-    const { user } = useAuthStore()
+    const { user, reset: resetAuth } = useAuthStore()
     const { repos, isLoadingRepos, reposError, isCached, loadRepos } = useGitHub()
     const [searchQuery, setSearchQuery] = useState('')
+
+    const handleReauth = async (): Promise<void> => {
+        await ipc.logout()
+        resetAuth()
+        navigate(ROUTES.AUTH)
+    }
     const { t } = useTranslation()
 
     useEffect(() => {
@@ -215,9 +223,7 @@ export default function ReposPage(): React.JSX.Element {
                     <div className="flex h-40 flex-col items-center justify-center gap-3">
                         <p className="font-sans text-sm text-red-400">{reposError}</p>
                         <button
-                            onClick={() => {
-                                void loadRepos()
-                            }}
+                            onClick={() => { void loadRepos() }}
                             className="rounded-lg border border-evergreen-border px-4 py-2 font-sans text-sm text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none"
                         >
                             {t('common.retry')}
