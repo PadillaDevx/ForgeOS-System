@@ -135,17 +135,17 @@ Create a dedicated projects service to encapsulate all project-related IPC calls
 
 Create a dedicated validation service to encapsulate all validation and validation-template IPC calls currently spread across `ValidationTab.tsx`, `TemplatesModal.tsx`, `PhaseCard.tsx`, and `NewSessionModal.tsx`.
 
-- [ ] **Task 6.1** — Open `src/services/ipc.bridge.ts` and `src/constants/ipc.constants.ts`. Identify every function that invokes a `VALIDATION_*` or `VALIDATION_TEMPLATES_*` channel. List them: phase CRUD (create, update, delete, reorder), item CRUD (create, update, delete, reorder), validation summary, JSON import, template CRUD (list, get, create, update, delete), template items (list, add, update, delete, reorder).
-- [ ] **Task 6.2** — Create `src/services/validation.service.ts`. Wrap every identified function with its matching IPC bridge call, using Spanish JSDoc for each. Add a Spanish file header JSDoc explaining the module's purpose and relationship to `ipc.bridge.ts`.
-- [ ] **Task 6.3** — Open `src/pages/Projects/tabs/ValidationTab.tsx`. Replace all `ipc.*` validation calls with `validationService.*`. Update imports.
-- [ ] **Task 6.4** — Open `src/components/validation/TemplatesModal.tsx`. Replace all `ipc.*` template CRUD calls with `validationService.*`. Update imports.
-- [ ] **Task 6.5** — Open `src/components/validation/PhaseCard.tsx`. Replace all `ipc.*` phase/item CRUD calls with `validationService.*`. Update imports.
-- [ ] **Task 6.6** — Open `src/pages/Session/NewSessionModal.tsx`. Replace `ipc.getTemplates`, `ipc.getTemplateItems`, and `ipc.addChecklistItem` with `validationService.*`. Update imports (the `ipc.getRepos` and `ipc.getIssues` calls stay for now — they move in Feature 7).
-- [ ] **Task 6.7** — Run `grep -rn "VALIDATION_" src/pages src/components` to confirm zero remaining direct IPC channel string references in UI files.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add unit tests in `src/services/__tests__/validation.service.test.ts` mocking `ipc.bridge` and verifying each function delegates correctly.
-- [ ] Pass code review
-- [ ] Commit: `refactor: create validation.service.ts and migrate validation IPC calls (Phase 3C)`
+- [x] **Task 6.1** — Open `src/services/ipc.bridge.ts` and `src/constants/ipc.constants.ts`. Identify every function that invokes a `VALIDATION_*` or `VALIDATION_TEMPLATES_*` channel. List them: phase CRUD (create, update, delete, reorder), item CRUD (create, update, delete, reorder), validation summary, JSON import, template CRUD (list, get, create, update, delete), template items (list, add, update, delete, reorder).
+- [x] **Task 6.2** — Create `src/services/validation.service.ts`. Wrap every identified function with its matching IPC bridge call, using Spanish JSDoc for each. Add a Spanish file header JSDoc explaining the module's purpose and relationship to `ipc.bridge.ts`.
+- [x] **Task 6.3** — Open `src/pages/Projects/tabs/ValidationTab.tsx`. Replace all `ipc.*` validation calls with `validationService.*`. Update imports.
+- [x] **Task 6.4** — Open `src/components/validation/TemplatesModal.tsx`. Replace all `ipc.*` template CRUD calls with `validationService.*`. Update imports.
+- [x] **Task 6.5** — Open `src/components/validation/PhaseCard.tsx`. Replace all `ipc.*` phase/item CRUD calls with `validationService.*`. Update imports.
+- [x] **Task 6.6** — Open `src/pages/Session/NewSessionModal.tsx`. No validation IPC calls found (`ipc.getTemplates`, `ipc.getTemplateItems`, `ipc.addChecklistItem` not present in this file). The only IPC calls are `ipc.getRepos` and `ipc.getIssues`, which move to Feature 7.
+- [x] **Task 6.7** — Run `grep -rn "VALIDATION_" src/pages src/components` — zero matches confirmed.
+- [x] **Build**: build compila sin errores.
+- [x] **Tests**: 297/297 tests pasan. 31 nuevos tests en `src/services/__tests__/validation.service.test.ts` mockean `ipc.bridge` y verifican que cada función delega al IPC correcto, incluyendo paths de error y parámetros opcionales.
+- [x] Pass code review — C1/C2/C3: headers de PhaseCard.tsx, TemplatesModal.tsx y ValidationTab.tsx traducidos al español (sin @file/@description); M1/M2/M3: JSDoc de componentes, separadores de sección y comentarios JSX/inline traducidos al español en los tres archivos; 297/297 tests pasan.
+- [x] Commit: `refactor: create validation.service.ts and migrate validation IPC calls (Phase 3C)`
 
 ---
 
