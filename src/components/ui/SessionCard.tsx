@@ -36,12 +36,14 @@ interface SessionCardProps {
     session: WorkSession
     /** Optional click handler for viewing session details */
     onClick?: (session: WorkSession) => void
+    /** Optional handler for deleting the session */
+    onDelete?: (session: WorkSession) => void
 }
 
 /**
  * SessionCard — displays a summarized view of a past work session.
  */
-export function SessionCard({ session, onClick }: SessionCardProps): React.JSX.Element {
+export function SessionCard({ session, onClick, onDelete }: SessionCardProps): React.JSX.Element {
     const isCompleted = session.status === 'finalizada'
     const isPaused = session.status === 'pausada'
 
@@ -82,17 +84,30 @@ export function SessionCard({ session, onClick }: SessionCardProps): React.JSX.E
                     </p>
                 </div>
 
-                <div className="shrink-0 text-right">
-                    {session.duration_ms != null && session.duration_ms > 0 ? (
-                        <p className="text-code-sm font-code-sm font-medium text-primary">
-                            {formatDuration(session.duration_ms)}
+                <div className="flex items-start gap-2">
+                    <div className="shrink-0 text-right">
+                        {session.duration_ms != null && session.duration_ms > 0 ? (
+                            <p className="text-code-sm font-code-sm font-medium text-primary">
+                                {formatDuration(session.duration_ms)}
+                            </p>
+                        ) : (
+                            <p className="text-code-sm font-code-sm text-on-surface-variant">—</p>
+                        )}
+                        <p className="mt-0.5 text-code-sm font-code-sm text-on-surface-variant">
+                            {formatDate(session.started_at)}
                         </p>
-                    ) : (
-                        <p className="text-code-sm font-code-sm text-on-surface-variant">—</p>
+                    </div>
+                    {onDelete && (
+                        <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onDelete(session) }}
+                            className="shrink-0 rounded p-1 text-on-surface-variant/40 transition-colors hover:bg-red-500/10 hover:text-red-400"
+                            aria-label="Eliminar sesión"
+                            title="Eliminar sesión"
+                        >
+                            <span className="material-symbols-outlined text-[16px]">delete</span>
+                        </button>
                     )}
-                    <p className="mt-0.5 text-code-sm font-code-sm text-on-surface-variant">
-                        {formatDate(session.started_at)}
-                    </p>
                 </div>
             </div>
 

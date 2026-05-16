@@ -161,6 +161,20 @@ export async function getAllSessions(): Promise<IpcResponse<WorkSession[]>> {
 }
 
 /**
+ * Elimina una sesión de trabajo por su ID (no elimina sesiones activas).
+ */
+export async function deleteSession(id: string): Promise<IpcResponse<boolean>> {
+    return getApi().deleteSession(id) as Promise<IpcResponse<boolean>>
+}
+
+/**
+ * Elimina todas las sesiones de trabajo no activas del usuario actual.
+ */
+export async function clearAllSessions(): Promise<IpcResponse<number>> {
+    return getApi().clearAllSessions() as Promise<IpcResponse<number>>
+}
+
+/**
  * Retrieves all work sessions for a specific repository.
  */
 export async function getSessionsByRepo(repoName: string): Promise<IpcResponse<WorkSession[]>> {

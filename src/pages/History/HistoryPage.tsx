@@ -11,6 +11,7 @@ import { SessionCard } from '../../components/ui/SessionCard'
 import * as metricsService from '../../services/metrics.service'
 import { useTranslation } from '../../hooks/useTranslation'
 import { ROUTES } from '../../constants/routes.constants'
+import { ForgeAlert } from '../../services/swal'
 import type { WorkSession } from '../../types/session.types'
 
 /**
@@ -57,31 +58,33 @@ export default function HistoryPage(): React.JSX.Element {
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [selectedRepo, setSelectedRepo] = useState<string>('all')
+    const [clearing, setClearing] = useState(false)
     const { t } = useTranslation()
 
-    useEffect(() => {
-        const load = async (): Promise<void> => {
-            setIsLoading(true)
-            setError(null)
-            try {
-                const result = await metricsService.getAllSessions()
-                if (result.success && result.data) {
-                    // Ordenar de más reciente a más antiguo
-                    const sorted = [...result.data].sort(
-                        (a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime(),
-                    )
-                    setSessions(sorted)
-                } else {
-                    setError(result.error ?? 'No se pudieron cargar las sesiones')
-                }
-            } catch (err) {
-                setError(err instanceof Error ? err.message : 'Error inesperado al cargar las sesiones')
-            } finally {
-                setIsLoading(false)
+    /** Recarga la lista de sesiones desde la base de datos. */
+    const reload = async (): Promise<void> => {
+        setIsLoading(true)
+        setError(null)
+        try {
+            const result = await metricsService.getAllSessions()
+            if (result.success && result.data) {
+                const sorted = [...result.data].sort(
+                    (a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime(),
+                )
+                setSessions(sorted)
+            } else {
+                setError(result.error ?? 'No se pudieron cargar las sesiones')
             }
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Error inesperado al cargar las sesiones')
+        } finally {
+            setIsLoading(false)
         }
+    }
 
-        void load()
+    useEffect(() => {
+        void reload()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     // Repositorios únicos para el selector
@@ -114,19 +117,78 @@ export default function HistoryPage(): React.JSX.Element {
         }
     }
 
+    /** Elimina una sesión individual y recarga la lista desde la BD. */
+    const handleDeleteSession = async (session: WorkSession): Promise<void> => {
+        const confirmed = await ForgeAlert.fire({
+            title: t('history.deleteSession'),
+            text: `#${session.issue_id} ${session.issue_title}`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: t('projects.delete'),
+            cancelButtonText: t('projects.cancel'),
+            reverseButtons: true,
+        })
+        if (!confirmed.isConfirmed) return
+        try {
+            const result = await metricsService.deleteSession(session.id)
+            if (result.success) {
+                setSessions((prev) => prev.filter((s) => s.id !== session.id))
+            }
+        } catch {
+            // Silencioso — la sesión permanece en lista
+        }
+    }
+
+    /** Borra todo el historial de sesiones tras confirmación y recarga desde la BD. */
+    const handleClearAll = async (): Promise<void> => {
+        const confirmed = await ForgeAlert.fire({
+            title: t('history.clearAll'),
+            text: t('history.clearAllConfirm'),
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: t('history.clearAll'),
+            cancelButtonText: t('projects.cancel'),
+            reverseButtons: true,
+        })
+        if (!confirmed.isConfirmed) return
+        setClearing(true)
+        try {
+            await metricsService.clearAllSessions()
+        } catch {
+            // falla silenciosa — la recarga mostrará el estado real de la BD
+        } finally {
+            setClearing(false)
+        }
+        // Recargar desde BD para reflejar el estado real independientemente del resultado
+        await reload()
+    }
+
     return (
         <div className="flex h-full flex-col">
             {/* Header */}
             <div className="border-b border-outline-variant/10 px-6 py-4">
                 <div className="flex items-center justify-between">
                     <h1 className="text-headline-sm font-headline-sm text-on-surface">{t('history.title')}</h1>
-                    {filteredSessions.length > 0 && (
-                        <span className="text-code-sm font-code-sm text-on-surface-variant">
-                            {filteredSessions.length}{' '}
-                            {filteredSessions.length === 1 ? t('history.session') : t('history.sessions')}
-                            {totalTime > 0 && ` · ${formatTotalTime(totalTime)}`}
-                        </span>
-                    )}
+                    <div className="flex items-center gap-3">
+                        {filteredSessions.length > 0 && (
+                            <span className="text-code-sm font-code-sm text-on-surface-variant">
+                                {filteredSessions.length}{' '}
+                                {filteredSessions.length === 1 ? t('history.session') : t('history.sessions')}
+                                {totalTime > 0 && ` · ${formatTotalTime(totalTime)}`}
+                            </span>
+                        )}
+                        {sessions.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => void handleClearAll()}
+                                disabled={clearing}
+                                className="flex items-center gap-1.5 rounded-lg border border-red-500/20 px-3 py-1.5 text-code-sm font-code-sm text-red-400 transition-colors hover:border-red-500/40 hover:bg-red-500/5 disabled:opacity-50"
+                            >
+                                <span className="material-symbols-outlined text-[14px]">delete_sweep</span>
+                                {t('history.clearAll')}
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Repo filter — only shown when there are multiple repos */}
@@ -187,6 +249,7 @@ export default function HistoryPage(): React.JSX.Element {
                                             key={session.id}
                                             session={session}
                                             onClick={session.status === 'pausada' ? handleSessionClick : undefined}
+                                            onDelete={() => void handleDeleteSession(session)}
                                         />
                                     ))}
                                 </div>

@@ -16,6 +16,8 @@ import {
     getSessionsByRepo,
     getActiveSession,
     getSessionsByProject,
+    deleteSession,
+    clearAllSessions,
 } from '../db/queries/sessions.queries'
 import {
     addChecklistItem,
@@ -97,6 +99,17 @@ export function registerSessionHandlers(): void {
         }
         return safeHandle(() => getSessionsByProject(projectId))
     })
+
+    ipcMain.handle(IPC_CHANNELS.SESSIONS_DELETE, (_, id: string) => {
+        if (!id || typeof id !== 'string') {
+            return { success: false, error: 'Invalid input: id must be a non-empty string' }
+        }
+        return safeHandle(() => deleteSession(id))
+    })
+
+    ipcMain.handle(IPC_CHANNELS.SESSIONS_CLEAR_ALL, () =>
+        safeHandle(() => clearAllSessions(getCurrentLogin() ?? undefined))
+    )
 
     // ─── Checklist Items ────────────────────────────────────────────────────────
     ipcMain.handle(IPC_CHANNELS.CHECKLIST_GET, (_, sessionId: string) =>

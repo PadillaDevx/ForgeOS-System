@@ -29,6 +29,25 @@ export async function getAllSessions(): Promise<IpcResponse<WorkSession[]>> {
 }
 
 /**
+ * Elimina una sesión de trabajo específica por su ID.
+ *
+ * @param id - Identificador único de la sesión a eliminar.
+ * @returns true si se eliminó, false si no existe o está activa.
+ */
+export async function deleteSession(id: string): Promise<IpcResponse<boolean>> {
+    return ipc.deleteSession(id)
+}
+
+/**
+ * Elimina todas las sesiones de trabajo no activas del usuario actual.
+ *
+ * @returns Número de sesiones eliminadas o error encapsulado en IpcResponse.
+ */
+export async function clearAllSessions(): Promise<IpcResponse<number>> {
+    return ipc.clearAllSessions()
+}
+
+/**
  * Obtiene las sesiones de trabajo asociadas a un proyecto específico.
  *
  * @param projectId - Identificador único del proyecto.

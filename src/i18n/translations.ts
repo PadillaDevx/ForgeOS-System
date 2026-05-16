@@ -82,6 +82,11 @@ export type TranslationKey =
     | 'history.paused'
     | 'history.loading'
     | 'history.error'
+    | 'history.deleteSession'
+    | 'history.clearAll'
+    | 'history.clearAllConfirm'
+    | 'session.recentSessions'
+    | 'session.viewAll'
     // Metrics
     | 'metrics.title'
     | 'metrics.subtitle'
@@ -337,6 +342,11 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'history.paused': 'Pausada',
         'history.loading': 'Cargando historial…',
         'history.error': 'Error al cargar el historial',
+        'history.deleteSession': 'Eliminar sesión',
+        'history.clearAll': 'Borrar historial',
+        'history.clearAllConfirm': '¿Borrar todo el historial de sesiones? Esta acción no se puede deshacer.',
+        'session.recentSessions': 'Sesiones recientes',
+        'session.viewAll': 'Ver historial completo',
         // Metrics
         'metrics.title': 'Métricas',
         'metrics.subtitle': 'Tu actividad de desarrollo',
@@ -587,6 +597,11 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'history.paused': 'Paused',
         'history.loading': 'Loading history…',
         'history.error': 'Error loading history',
+        'history.deleteSession': 'Delete session',
+        'history.clearAll': 'Clear history',
+        'history.clearAllConfirm': 'Clear all session history? This action cannot be undone.',
+        'session.recentSessions': 'Recent sessions',
+        'session.viewAll': 'View full history',
         // Metrics
         'metrics.title': 'Metrics',
         'metrics.subtitle': 'Your development activity',

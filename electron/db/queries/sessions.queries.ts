@@ -131,3 +131,32 @@ export function getSessionsByProject(projectId: string): WorkSession[] {
     )
     return stmt.all(projectId) as WorkSession[]
 }
+
+/**
+ * Elimina una sesión de trabajo específica por su ID.
+ * No permite eliminar sesiones activas.
+ */
+export function deleteSession(id: string): boolean {
+    const db = getDb()
+    const result = db.prepare(
+        "DELETE FROM work_sessions WHERE id = ? AND status != 'activa'"
+    ).run(id)
+    return result.changes > 0
+}
+
+/**
+ * Elimina todas las sesiones de trabajo que no están activas,
+ * opcionalmente filtradas por usuario de GitHub.
+ * Retorna el número de sesiones eliminadas.
+ */
+export function clearAllSessions(githubLogin?: string): number {
+    const db = getDb()
+    if (githubLogin) {
+        const result = db.prepare(
+            "DELETE FROM work_sessions WHERE github_login = ? AND status != 'activa'"
+        ).run(githubLogin)
+        return result.changes
+    }
+    const result = db.prepare("DELETE FROM work_sessions WHERE status != 'activa'").run()
+    return result.changes
+}
