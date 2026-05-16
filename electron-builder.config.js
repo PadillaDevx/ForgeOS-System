@@ -1,24 +1,37 @@
 /**
  * electron-builder configuration
- * Packaging and distribution settings for DevTrack desktop app.
+ * Packaging and distribution settings for ForgeOS desktop app.
  */
 module.exports = {
-    appId: 'com.devtrack.app',
-    productName: 'DevTrack',
+    appId: 'com.forgeos.app',
+    productName: 'ForgeOS',
     asar: true,
+    icon: 'icon/icon.png',
     directories: {
         output: 'dist',
     },
     files: [
-        'dist/main/**',
-        'dist/preload/**',
-        'dist/renderer/**',
+        'out/main/**',
+        'out/preload/**',
+        'out/renderer/**',
     ],
+    publish: {
+        provider: 'github',
+        owner: 'PadillaDevx',
+        repo: 'ForgeOS-System',
+    },
     mac: {
-        target: 'dmg',
+        target: [{ target: 'dmg', arch: ['arm64', 'x64'] }],
         category: 'public.app-category.developer-tools',
+        icon: 'icon/icon.png',
     },
     win: {
-        target: 'nsis',
+        target: [{ target: 'nsis', arch: ['x64'] }],
+        icon: 'icon/icon.png',
+    },
+    linux: {
+        target: [{ target: 'AppImage', arch: ['x64'] }],
+        icon: 'icon/icon.png',
+        category: 'Development',
     },
 }

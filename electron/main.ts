@@ -33,6 +33,7 @@ function createWindow(): void {
         height: 800,
         minWidth: 900,
         minHeight: 600,
+        title: 'ForgeOS',
         backgroundColor: '#0e0e0e',
         titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
         webPreferences: {
