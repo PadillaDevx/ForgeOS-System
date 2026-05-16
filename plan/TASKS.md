@@ -172,7 +172,7 @@ The current `github.service.ts` has only two zero-value pass-through wrappers (`
 - [x] **Build**: build compila sin errores.
 - [x] **Tests**: 315/315 tests pasan. 18 nuevos tests en `src/services/__tests__/github.service.test.ts` mockean `ipc.bridge` y verifican que cada función delega al IPC correcto, incluyendo paths de error y parámetros opcionales.
 - [x] Pass code review — C1-C4: headers de useGitHub.ts, GitHubProjectPage.tsx, GitHubTab.tsx e IssuesTab.tsx traducidos al español (sin @file/@description); M1: test de error-path añadido para openExternal; M2: comentario stale de ProjectsPage.tsx actualizado; M3: línea stale eliminada de NewSessionModal.tsx; m1: separador "Shell" renombrado a "Apertura externa" en github.service.ts; 316/316 tests pasan.
-- [ ] Commit: `refactor: expand github.service.ts and migrate GitHub IPC calls (Phase 3D)`
+- [x] Commit: `refactor: expand github.service.ts and migrate GitHub IPC calls (Phase 3D)`
 
 ---
 
@@ -180,21 +180,21 @@ The current `github.service.ts` has only two zero-value pass-through wrappers (`
 
 Create a dedicated metrics/sessions service to cover `getAllMetrics`, `getAllSessions`, and `getSessionsByProject`.
 
-- [ ] **Task 8.1** — Create `src/services/metrics.service.ts`. Wrap the following IPC bridge calls with Spanish JSDoc:
+- [x] **Task 8.1** — Create `src/services/metrics.service.ts`. Wrap the following IPC bridge calls with Spanish JSDoc:
   - `getAllMetrics()` → `ipc.getAllMetrics()`
   - `getAllSessions()` → `ipc.getAllSessions()`
-  - `getSessionsByProject(projectId: number)` → `ipc.getSessionsByProject(projectId)` (verify this function exists in `ipc.bridge.ts`; if the name is different, use the correct one)
-  - Add a Spanish-language file header JSDoc.
-- [ ] **Task 8.2** — Open `src/pages/Dashboard/DashboardPage.tsx`. Replace `ipc.getAllMetrics(...)` with `metricsService.getAllMetrics()`. Update imports. (The `github.service.fetchRepoIssues` call in this file is already correct and should not change.)
-- [ ] **Task 8.3** — Open `src/pages/Metrics/MetricsPage.tsx`. Replace `ipc.getAllMetrics(...)` with `metricsService.getAllMetrics()`. Update imports.
-- [ ] **Task 8.4** — Open `src/pages/History/HistoryPage.tsx`. Replace `ipc.getAllSessions(...)` with `metricsService.getAllSessions()`. Update imports.
-- [ ] **Task 8.5** — Open `src/pages/Projects/tabs/SessionsTab.tsx`. Replace `ipc.getSessionsByProject(...)` (or the equivalent `ipc.*` call) with `metricsService.getSessionsByProject(...)`. Update imports.
-- [ ] **Task 8.6** — Run `grep -rn "ipc\.getAllMetrics\|ipc\.getAllSessions\|ipc\.getSessionsByProject" src/` to confirm zero remaining direct usage outside `metrics.service.ts`.
-- [ ] **Task 8.7** — Final verification: run `grep -rn "from.*ipc\.bridge\|import.*ipc\.bridge" src/` and confirm that the only remaining consumers are the five service files (`auth.service.ts`, `projects.service.ts`, `validation.service.ts`, `github.service.ts`, `metrics.service.ts`) and `session.service.ts`.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add unit tests in `src/services/__tests__/metrics.service.test.ts` verifying delegation.
-- [ ] Pass code review
-- [ ] Commit: `refactor: create metrics.service.ts and enforce service layer boundary (Phase 3E)`
+  - `getSessionsByProject(projectId: string)` → `ipc.getSessionsByProject(projectId)` (firma verificada: `string`, no `number`)
+  - Header JSDoc en español.
+- [x] **Task 8.2** — Open `src/pages/Dashboard/DashboardPage.tsx`. Replace `ipc.getAllMetrics(...)` with `metricsService.getAllMetrics()`. Update imports.
+- [x] **Task 8.3** — Open `src/pages/Metrics/MetricsPage.tsx`. Replace `ipc.getAllMetrics(...)` with `metricsService.getAllMetrics()`. Update imports.
+- [x] **Task 8.4** — Open `src/pages/History/HistoryPage.tsx`. Replace `ipc.getAllSessions(...)` with `metricsService.getAllSessions()`. Update imports. Header traducido al español.
+- [x] **Task 8.5** — Open `src/pages/Projects/tabs/SessionsTab.tsx`. Replace `ipc.getSessionsByProject(...)` with `metricsService.getSessionsByProject(...)`. Update imports.
+- [x] **Task 8.6** — Grep confirma cero usos directos fuera de `metrics.service.ts`.
+- [x] **Task 8.7** — Verificación final: los únicos consumidores de `ipc.bridge` son los 6 servicios (`auth`, `projects`, `validation`, `github`, `metrics`, `session`) y los test files. Ningún componente o página importa `ipc.bridge` directamente.
+- [x] **Build**: build compila sin errores.
+- [x] **Tests**: 323/323 tests pasan (7 nuevos en `src/services/__tests__/metrics.service.test.ts` verificando delegación y paths de error).
+- [x] Pass code review — C1: header de SessionsTab.tsx traducido al español (sin @file/@description); C2: JSDoc de groupSessionsByDate, formatTotalTime y HistoryPage traducidos al español; M1: 4 comentarios inline de HistoryPage.tsx traducidos; M2: JSDoc de formatTotalTime, prop y componente de SessionsTab.tsx traducidos; M3: strings de error hardcodeados de HistoryPage.tsx traducidos al español; 323/323 tests pasan.
+- [x] Commit: `refactor: create metrics.service.ts and enforce service layer boundary (Phase 3E)`
 
 ---
 

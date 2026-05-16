@@ -1,7 +1,9 @@
 /**
- * @file SessionsTab.tsx
- * @description Sessions tab for the project detail view. Fetches work sessions
- * filtered by project ID via `getSessionsByProject`.
+ * SessionsTab.tsx
+ *
+ * Pestaña de sesiones para la vista de detalle de proyecto.
+ * Obtiene las sesiones de trabajo filtradas por ID de proyecto
+ * mediante `getSessionsByProject` del servicio de métricas.
  */
 
 import React, { useEffect, useState } from 'react'
@@ -14,12 +16,12 @@ import { EmptyState } from '../../../components/EmptyState'
 import { Spinner } from '../../../components/ui/Spinner'
 import { useTranslation } from '../../../hooks/useTranslation'
 import { ROUTES } from '../../../constants/routes.constants'
-import * as ipc from '../../../services/ipc.bridge'
+import * as metricsService from '../../../services/metrics.service'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
- * Formats a total milliseconds value into a human-readable "Xh Xm" string.
+ * Formatea milisegundos totales a una cadena legible "Xh Xm".
  */
 function formatTotalTime(ms: number): string {
     const totalMinutes = Math.floor(ms / 60000)
@@ -33,15 +35,15 @@ function formatTotalTime(ms: number): string {
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface SessionsTabProps {
-    /** Current project. */
+    /** Proyecto activo cuyas sesiones se mostrarán. */
     project: Project
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 /**
- * SessionsTab — lists work sessions associated with this project.
- * Uses `getSessionsByProject` to fetch only sessions linked to this project.
+ * SessionsTab — lista las sesiones de trabajo asociadas al proyecto.
+ * Consume `getSessionsByProject` del servicio de métricas.
  */
 export function SessionsTab({ project }: SessionsTabProps): React.JSX.Element {
     const { t } = useTranslation()
@@ -56,7 +58,7 @@ export function SessionsTab({ project }: SessionsTabProps): React.JSX.Element {
             setLoading(true)
             setError(null)
             try {
-                const result = await ipc.getSessionsByProject(project.id)
+                const result = await metricsService.getSessionsByProject(project.id)
                 if (result.success && result.data) {
                     setSessions(result.data)
                 } else {

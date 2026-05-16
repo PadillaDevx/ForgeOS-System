@@ -8621,13 +8621,13 @@ async function getGitHubUser$1() {
 async function createSession(data) {
   return getApi().createSession(data);
 }
-async function getSessionsByProject(projectId) {
+async function getSessionsByProject$1(projectId) {
   return getApi().getSessionsByProject(projectId);
 }
 async function updateSession(id, data) {
   return getApi().updateSession(id, data);
 }
-async function getAllSessions() {
+async function getAllSessions$1() {
   return getApi().getAllSessions();
 }
 async function getActiveSession() {
@@ -8675,7 +8675,7 @@ async function getGitHubProjectItems$1(projectId) {
 async function updateGitHubProjectItemStatus$1(projectId, itemId, fieldId, optionId) {
   return getApi().updateGitHubProjectItemStatus(projectId, itemId, fieldId, optionId);
 }
-async function getAllMetrics() {
+async function getAllMetrics$1() {
   return getApi().getAllMetrics();
 }
 function listProjects$1() {
@@ -15087,6 +15087,15 @@ function SessionCard({ session, onClick }) {
     }
   );
 }
+async function getAllMetrics() {
+  return getAllMetrics$1();
+}
+async function getAllSessions() {
+  return getAllSessions$1();
+}
+async function getSessionsByProject(projectId) {
+  return getSessionsByProject$1(projectId);
+}
 function groupSessionsByDate(sessions) {
   const groups = /* @__PURE__ */ new Map();
   for (const session of sessions) {
@@ -15127,10 +15136,10 @@ function HistoryPage() {
           );
           setSessions(sorted);
         } else {
-          setError(result.error ?? "Failed to load sessions");
+          setError(result.error ?? "No se pudieron cargar las sesiones");
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Unexpected error loading sessions");
+        setError(err instanceof Error ? err.message : "Error inesperado al cargar las sesiones");
       } finally {
         setIsLoading(false);
       }

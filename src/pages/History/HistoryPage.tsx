@@ -1,19 +1,23 @@
 /**
- * @file HistoryPage.tsx
- * @description Work session history page.
- * Lists all past work sessions grouped by date with filtering by repository.
+ * HistoryPage.tsx
+ *
+ * Historial de sesiones de trabajo — lista todas las sesiones pasadas
+ * agrupadas por fecha con filtrado por repositorio.
  */
 
 import React, { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SessionCard } from '../../components/ui/SessionCard'
-import { getAllSessions } from '../../services/ipc.bridge'
+import * as metricsService from '../../services/metrics.service'
 import { useTranslation } from '../../hooks/useTranslation'
 import { ROUTES } from '../../constants/routes.constants'
 import type { WorkSession } from '../../types/session.types'
 
 /**
- * Groups sessions by their start date (day).
+ * Agrupa las sesiones por su fecha de inicio (día calendario).
+ *
+ * @param sessions - Lista de sesiones a agrupar.
+ * @returns Mapa de fecha legible → sesiones de ese día.
  */
 function groupSessionsByDate(sessions: WorkSession[]): Map<string, WorkSession[]> {
     const groups = new Map<string, WorkSession[]>()
@@ -32,7 +36,7 @@ function groupSessionsByDate(sessions: WorkSession[]): Map<string, WorkSession[]
 }
 
 /**
- * Formats total milliseconds into a summary string.
+ * Formatea milisegundos totales a una cadena resumen "Xh Xm total".
  */
 function formatTotalTime(ms: number): string {
     const totalMinutes = Math.floor(ms / 60000)
@@ -45,7 +49,7 @@ function formatTotalTime(ms: number): string {
 }
 
 /**
- * HistoryPage — shows all past work sessions.
+ * HistoryPage — muestra todas las sesiones de trabajo pasadas.
  */
 export default function HistoryPage(): React.JSX.Element {
     const navigate = useNavigate()
@@ -60,18 +64,18 @@ export default function HistoryPage(): React.JSX.Element {
             setIsLoading(true)
             setError(null)
             try {
-                const result = await getAllSessions()
+                const result = await metricsService.getAllSessions()
                 if (result.success && result.data) {
-                    // Sort newest first
+                    // Ordenar de más reciente a más antiguo
                     const sorted = [...result.data].sort(
                         (a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime(),
                     )
                     setSessions(sorted)
                 } else {
-                    setError(result.error ?? 'Failed to load sessions')
+                    setError(result.error ?? 'No se pudieron cargar las sesiones')
                 }
             } catch (err) {
-                setError(err instanceof Error ? err.message : 'Unexpected error loading sessions')
+                setError(err instanceof Error ? err.message : 'Error inesperado al cargar las sesiones')
             } finally {
                 setIsLoading(false)
             }
@@ -80,19 +84,19 @@ export default function HistoryPage(): React.JSX.Element {
         void load()
     }, [])
 
-    // Unique repo names for filter
+    // Repositorios únicos para el selector
     const repoOptions = useMemo(() => {
         const repos = new Set(sessions.map((s) => s.repo_name))
         return ['all', ...Array.from(repos)]
     }, [sessions])
 
-    // Filtered sessions
+    // Sesiones filtradas según el repositorio seleccionado
     const filteredSessions = useMemo(() => {
         if (selectedRepo === 'all') return sessions
         return sessions.filter((s) => s.repo_name === selectedRepo)
     }, [sessions, selectedRepo])
 
-    // Total time for filtered sessions
+    // Tiempo total de las sesiones filtradas
     const totalTime = useMemo(
         () => filteredSessions.reduce((sum, s) => sum + (s.duration_ms ?? 0), 0),
         [filteredSessions],

@@ -8,7 +8,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { AreaChart } from '../../components/ui/AreaChart'
 import { DonutChart, type DonutSegment } from '../../components/ui/DonutChart'
-import { getAllMetrics } from '../../services/ipc.bridge'
+import * as metricsService from '../../services/metrics.service'
 import { useTranslation } from '../../hooks/useTranslation'
 import { formatDuration } from '../../utils/time.utils'
 import type { MetricsData } from '../../types/session.types'
@@ -71,7 +71,7 @@ export default function MetricsPage(): React.JSX.Element {
             setIsLoading(true)
             setError(null)
             try {
-                const result = await getAllMetrics()
+                const result = await metricsService.getAllMetrics()
                 if (result.success && result.data) {
                     setMetrics(result.data)
                 } else {

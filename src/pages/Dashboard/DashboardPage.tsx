@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/auth.store'
 import { useGitHub } from '../../hooks/useGitHub'
 import { useTranslation } from '../../hooks/useTranslation'
-import { getAllMetrics } from '../../services/ipc.bridge'
+import * as metricsService from '../../services/metrics.service'
 import { ROUTES } from '../../constants/routes.constants'
 import { formatDuration, formatRelativeTime } from '../../utils/time.utils'
 import type { MetricsData } from '../../types/session.types'
@@ -164,7 +164,7 @@ export default function DashboardPage(): React.JSX.Element {
     useEffect(() => {
         void loadRepos()
         void (async () => {
-            const result = await getAllMetrics()
+            const result = await metricsService.getAllMetrics()
             if (result.success && result.data) setMetrics(result.data)
         })()
     }, [loadRepos])
