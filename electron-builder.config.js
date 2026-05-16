@@ -21,7 +21,7 @@ module.exports = {
         repo: 'ForgeOS-System',
     },
     mac: {
-        target: [{ target: 'dmg', arch: ['arm64', 'x64'] }],
+        target: [{ target: 'dmg', arch: ['arm64'] }],
         category: 'public.app-category.developer-tools',
         icon: 'icon/icon.png',
     },
