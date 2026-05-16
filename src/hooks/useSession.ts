@@ -27,10 +27,12 @@ interface UseSessionReturn {
     note: string
 
     // Actions
-    startNewSession: (repo: GitHubRepo, issue: { number: number; title: string }, projectId?: string) => Promise<void>
+    startNewSession: (repo: GitHubRepo | null, issue: { number: number; title: string }, projectId?: string) => Promise<void>
     pauseCurrentSession: () => Promise<void>
     resumeCurrentSession: () => Promise<void>
     endCurrentSession: (resultNote?: string) => Promise<void>
+    cancelCurrentSession: () => Promise<void>
+    resetTimer: () => void
     addChecklistItem: (text: string) => Promise<void>
     toggleChecklistItem: (id: string, currentChecked: number) => Promise<void>
     deleteChecklistItem: (id: string) => Promise<void>
@@ -77,15 +79,15 @@ export function useSession(): UseSessionReturn {
         }
 
         void init()
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // Se ejecuta solo al montar — las dependencias son singletons estables
     }, [])
 
     const startNewSession = useCallback(
-        async (repo: GitHubRepo, issue: { number: number; title: string }, projectId?: string): Promise<void> => {
+        async (repo: GitHubRepo | null, issue: { number: number; title: string }, projectId?: string): Promise<void> => {
             store.setIsLoading(true)
             try {
                 const result = await sessionService.startSession({
-                    repo_name: repo.full_name,
+                    repo_name: repo?.full_name ?? '',
                     issue_id: issue.number,
                     issue_title: issue.title,
                     projectId,
@@ -95,13 +97,13 @@ export function useSession(): UseSessionReturn {
                     store.setActiveSession(result.data)
                     store.setChecklistItems([])
                     store.setNote(null)
-                    start(0)
+                    // El temporizador NO se inicia solo — el usuario presiona play manualmente
                 }
             } finally {
                 store.setIsLoading(false)
             }
         },
-        [store, start]
+        [store]
     )
 
     const pauseCurrentSession = useCallback(async (): Promise<void> => {
@@ -225,6 +227,24 @@ export function useSession(): UseSessionReturn {
         await sessionService.saveNote(store.activeSession.id, store.note.content)
     }, [store])
 
+    const cancelCurrentSession = useCallback(async (): Promise<void> => {
+        if (!store.activeSession || isProcessingRef.current) return
+        isProcessingRef.current = true
+        pause()
+        try {
+            await sessionService.cancelSession(store.activeSession.id)
+            reset()
+            store.reset()
+            navigate(ROUTES.DASHBOARD)
+        } finally {
+            isProcessingRef.current = false
+        }
+    }, [store, pause, reset, navigate])
+
+    const resetTimer = useCallback((): void => {
+        reset()
+    }, [reset])
+
     return {
         formattedTime,
         isRunning,
@@ -236,6 +256,8 @@ export function useSession(): UseSessionReturn {
         pauseCurrentSession,
         resumeCurrentSession,
         endCurrentSession,
+        cancelCurrentSession,
+        resetTimer,
         addChecklistItem,
         toggleChecklistItem,
         deleteChecklistItem,

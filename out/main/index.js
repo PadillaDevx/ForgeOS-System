@@ -4,6 +4,7 @@ const path = require("path");
 const Database = require("better-sqlite3");
 const fs = require("fs");
 const crypto$1 = require("crypto");
+const graphql = require("@octokit/graphql");
 function _interopNamespaceDefault(e) {
   const n = Object.create(null, { [Symbol.toStringTag]: { value: "Module" } });
   if (e) {
@@ -167,11 +168,12 @@ function createSession(input) {
   const id = crypto$1.randomUUID();
   const started_at = (/* @__PURE__ */ new Date()).toISOString();
   const github_login = input.github_login ?? "";
+  const project_id = input.projectId ?? null;
   const stmt = db2.prepare(`
-    INSERT INTO work_sessions (id, repo_name, issue_id, issue_title, started_at, status, github_login)
-    VALUES (@id, @repo_name, @issue_id, @issue_title, @started_at, 'activa', @github_login)
+    INSERT INTO work_sessions (id, repo_name, issue_id, issue_title, started_at, status, github_login, project_id)
+    VALUES (@id, @repo_name, @issue_id, @issue_title, @started_at, 'activa', @github_login, @project_id)
   `);
-  stmt.run({ id, repo_name: input.repo_name, issue_id: input.issue_id, issue_title: input.issue_title, started_at, github_login });
+  stmt.run({ id, repo_name: input.repo_name, issue_id: input.issue_id, issue_title: input.issue_title, started_at, github_login, project_id });
   return getSessionById(id);
 }
 const ALLOWED_UPDATE_COLUMNS$1 = [
@@ -222,6 +224,13 @@ function getActiveSession(githubLogin) {
   const stmt = db2.prepare("SELECT * FROM work_sessions WHERE status = 'activa' LIMIT 1");
   return stmt.get() ?? null;
 }
+function getSessionsByProject(projectId) {
+  const db2 = getDb();
+  const stmt = db2.prepare(
+    "SELECT * FROM work_sessions WHERE project_id = ? ORDER BY started_at DESC"
+  );
+  return stmt.all(projectId);
+}
 const IPC_CHANNELS = {
   // Authentication
   AUTH_START_DEVICE_FLOW: "auth:start-device-flow",
@@ -235,6 +244,7 @@ const IPC_CHANNELS = {
   SESSIONS_GET_ALL: "sessions:get-all",
   SESSIONS_GET_BY_REPO: "sessions:get-by-repo",
   SESSIONS_GET_ACTIVE: "sessions:get-active",
+  SESSIONS_GET_BY_PROJECT: "sessions:get-by-project",
   // Checklist Items
   CHECKLIST_GET: "checklist:get",
   CHECKLIST_ADD: "checklist:add",
@@ -266,6 +276,14 @@ const IPC_CHANNELS = {
   PROJECTS_UPDATE: "projects:update",
   PROJECTS_ARCHIVE: "projects:archive",
   PROJECTS_DELETE: "projects:delete",
+  PROJECTS_GET_METRICS: "projects:get-metrics",
+  // GitHub Projects v2 (GraphQL)
+  GITHUB_GET_PROJECTS: "github:get-projects",
+  GITHUB_CREATE_PROJECT: "github:create-project",
+  GITHUB_CLOSE_PROJECT: "github:close-project",
+  GITHUB_REOPEN_PROJECT: "github:reopen-project",
+  GITHUB_GET_PROJECT_ITEMS: "github:get-project-items",
+  GITHUB_UPDATE_PROJECT_ITEM_STATUS: "github:update-project-item-status",
   // Shell utilities
   SHELL_OPEN_EXTERNAL: "shell:open-external",
   // Validation
@@ -281,7 +299,14 @@ const IPC_CHANNELS = {
   VALIDATION_REMOVE_ITEM_FROM_PHASE: "validation:remove-item-from-phase",
   VALIDATION_DELETE_ITEM: "validation:delete-item",
   VALIDATION_GET_SUMMARY: "validation:get-summary",
-  VALIDATION_IMPORT_JSON: "validation:import-json"
+  VALIDATION_IMPORT_JSON: "validation:import-json",
+  // Validation Templates
+  VALIDATION_TEMPLATES_LIST: "validation-templates:list",
+  VALIDATION_TEMPLATES_GET: "validation-templates:get",
+  VALIDATION_TEMPLATES_CREATE: "validation-templates:create",
+  VALIDATION_TEMPLATES_DELETE: "validation-templates:delete",
+  VALIDATION_TEMPLATES_SAVE_FROM_PROJECT: "validation-templates:save-from-project",
+  VALIDATION_TEMPLATES_APPLY: "validation-templates:apply"
 };
 let _sessionToken = null;
 let _currentLogin = null;
@@ -337,7 +362,7 @@ async function handleStartDeviceFlow() {
       },
       body: new URLSearchParams({
         client_id: clientId,
-        scope: "repo read:org user"
+        scope: "repo read:org user project"
       }).toString()
     });
     if (!response.ok) {
@@ -530,6 +555,16 @@ function registerAuthHandlers() {
   electron.ipcMain.handle(IPC_CHANNELS.AUTH_SWITCH_PROFILE, (_, login) => handleSwitchProfile(login));
   electron.ipcMain.handle(IPC_CHANNELS.AUTH_DELETE_PROFILE, (_, login) => handleDeleteProfile(login));
 }
+async function safeHandle(fn) {
+  try {
+    return { success: true, data: await fn() };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error"
+    };
+  }
+}
 function addChecklistItem(sessionId, text) {
   const db2 = getDb();
   const id = crypto$1.randomUUID();
@@ -557,7 +592,7 @@ function getChecklistBySession(sessionId) {
   );
   return stmt.all(sessionId);
 }
-function createTemplate(name) {
+function createTemplate$1(name) {
   const db2 = getDb();
   const id = crypto$1.randomUUID();
   const created_at = (/* @__PURE__ */ new Date()).toISOString();
@@ -586,7 +621,7 @@ function getTemplateItems(templateId) {
     "SELECT * FROM checklist_template_items WHERE template_id = ? ORDER BY position ASC"
   ).all(templateId);
 }
-function deleteTemplate(id) {
+function deleteTemplate$1(id) {
   const db2 = getDb();
   db2.prepare("DELETE FROM checklist_templates WHERE id = ?").run(id);
 }
@@ -677,86 +712,88 @@ function getActiveReposCount() {
   const row = stmt.get();
   return row.count;
 }
-async function safeHandle$1(fn) {
-  try {
-    return { success: true, data: await fn() };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error"
-    };
-  }
-}
 function registerSessionHandlers() {
   electron.ipcMain.handle(IPC_CHANNELS.SESSIONS_CREATE, (_, input) => {
-    if (!input?.repo_name || typeof input.repo_name !== "string") {
-      return { success: false, error: "Invalid input: repo_name must be a non-empty string" };
+    if (typeof input?.repo_name !== "string") {
+      return { success: false, error: "Invalid input: repo_name must be a string" };
     }
     if (typeof input.issue_id !== "number") {
       return { success: false, error: "Invalid input: issue_id must be a number" };
     }
-    return safeHandle$1(() => createSession({ ...input, github_login: getCurrentLogin() ?? "" }));
+    return safeHandle(
+      () => createSession({
+        ...input,
+        github_login: getCurrentLogin() ?? "",
+        projectId: typeof input.projectId === "string" && input.projectId.length > 0 ? input.projectId : void 0
+      })
+    );
   });
   electron.ipcMain.handle(
     IPC_CHANNELS.SESSIONS_UPDATE,
-    (_, id, input) => safeHandle$1(() => updateSession(id, input))
+    (_, id, input) => safeHandle(() => updateSession(id, input))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.SESSIONS_GET_ALL,
-    () => safeHandle$1(() => getAllSessions(getCurrentLogin() ?? void 0))
+    () => safeHandle(() => getAllSessions(getCurrentLogin() ?? void 0))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.SESSIONS_GET_BY_REPO,
-    (_, repoName) => safeHandle$1(() => getSessionsByRepo(repoName))
+    (_, repoName) => safeHandle(() => getSessionsByRepo(repoName))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.SESSIONS_GET_ACTIVE,
-    () => safeHandle$1(() => getActiveSession(getCurrentLogin() ?? void 0))
+    () => safeHandle(() => getActiveSession(getCurrentLogin() ?? void 0))
   );
+  electron.ipcMain.handle(IPC_CHANNELS.SESSIONS_GET_BY_PROJECT, (_, projectId) => {
+    if (!projectId || typeof projectId !== "string") {
+      return { success: false, error: "Invalid input: projectId must be a non-empty string" };
+    }
+    return safeHandle(() => getSessionsByProject(projectId));
+  });
   electron.ipcMain.handle(
     IPC_CHANNELS.CHECKLIST_GET,
-    (_, sessionId) => safeHandle$1(() => getChecklistBySession(sessionId))
+    (_, sessionId) => safeHandle(() => getChecklistBySession(sessionId))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.CHECKLIST_ADD,
-    (_, sessionId, text) => safeHandle$1(() => addChecklistItem(sessionId, text))
+    (_, sessionId, text) => safeHandle(() => addChecklistItem(sessionId, text))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.CHECKLIST_TOGGLE,
-    (_, id, checked) => safeHandle$1(() => toggleChecklistItem(id, checked))
+    (_, id, checked) => safeHandle(() => toggleChecklistItem(id, checked))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.CHECKLIST_DELETE,
-    (_, id) => safeHandle$1(() => deleteChecklistItem(id))
+    (_, id) => safeHandle(() => deleteChecklistItem(id))
   );
-  electron.ipcMain.handle(IPC_CHANNELS.TEMPLATES_GET, () => safeHandle$1(() => getTemplates()));
+  electron.ipcMain.handle(IPC_CHANNELS.TEMPLATES_GET, () => safeHandle(() => getTemplates()));
   electron.ipcMain.handle(
     IPC_CHANNELS.TEMPLATES_CREATE,
-    (_, name) => safeHandle$1(() => createTemplate(name))
+    (_, name) => safeHandle(() => createTemplate$1(name))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.TEMPLATES_GET_ITEMS,
-    (_, templateId) => safeHandle$1(() => getTemplateItems(templateId))
+    (_, templateId) => safeHandle(() => getTemplateItems(templateId))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.TEMPLATES_DELETE,
-    (_, id) => safeHandle$1(() => deleteTemplate(id))
+    (_, id) => safeHandle(() => deleteTemplate$1(id))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.TEMPLATES_ADD_ITEM,
-    (_, templateId, text, position) => safeHandle$1(() => addTemplateItem(templateId, text, position))
+    (_, templateId, text, position) => safeHandle(() => addTemplateItem(templateId, text, position))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.NOTES_GET,
-    (_, sessionId) => safeHandle$1(() => getNoteBySession(sessionId))
+    (_, sessionId) => safeHandle(() => getNoteBySession(sessionId))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.NOTES_UPSERT,
-    (_, sessionId, content) => safeHandle$1(() => upsertNote(sessionId, content))
+    (_, sessionId, content) => safeHandle(() => upsertNote(sessionId, content))
   );
   electron.ipcMain.handle(
     IPC_CHANNELS.METRICS_GET_ALL,
-    () => safeHandle$1(() => ({
+    () => safeHandle(() => ({
       weeklyByDay: getWeeklyTimeByDay(),
       byRepo: getTimeByRepo(),
       completionRate: getChecklistCompletionRate(),
@@ -864,8 +901,8 @@ function Collection() {
   return hook2;
 }
 const Hook = { Collection };
-var VERSION$7 = "0.0.0-development";
-var userAgent = `octokit-endpoint.js/${VERSION$7} ${getUserAgent()}`;
+var VERSION$6 = "0.0.0-development";
+var userAgent = `octokit-endpoint.js/${VERSION$6} ${getUserAgent()}`;
 var DEFAULTS = {
   method: "GET",
   baseUrl: "https://api.github.com",
@@ -1164,17 +1201,17 @@ function parse(options) {
 function endpointWithDefaults(defaults, route, options) {
   return parse(merge(defaults, route, options));
 }
-function withDefaults$2(oldDefaults, newDefaults) {
+function withDefaults$1(oldDefaults, newDefaults) {
   const DEFAULTS2 = merge(oldDefaults, newDefaults);
   const endpoint2 = endpointWithDefaults.bind(null, DEFAULTS2);
   return Object.assign(endpoint2, {
     DEFAULTS: DEFAULTS2,
-    defaults: withDefaults$2.bind(null, DEFAULTS2),
+    defaults: withDefaults$1.bind(null, DEFAULTS2),
     merge: merge.bind(null, DEFAULTS2),
     parse
   });
 }
-var endpoint = withDefaults$2(null, DEFAULTS);
+var endpoint = withDefaults$1(null, DEFAULTS);
 var dist = {};
 var hasRequiredDist;
 function requireDist() {
@@ -1441,10 +1478,10 @@ class RequestError extends Error {
     this.request = requestCopy;
   }
 }
-var VERSION$6 = "10.0.9";
+var VERSION$5 = "10.0.9";
 var defaults_default = {
   headers: {
-    "user-agent": `octokit-request.js/${VERSION$6} ${getUserAgent()}`
+    "user-agent": `octokit-request.js/${VERSION$5} ${getUserAgent()}`
   }
 };
 function isPlainObject(value) {
@@ -1593,7 +1630,7 @@ function toErrorMessage(data) {
   }
   return `Unknown error: ${JSON.stringify(data)}`;
 }
-function withDefaults$1(oldEndpoint, newDefaults) {
+function withDefaults(oldEndpoint, newDefaults) {
   const endpoint2 = oldEndpoint.defaults(newDefaults);
   const newApi = function(route, parameters) {
     const endpointOptions = endpoint2.merge(route, parameters);
@@ -1607,121 +1644,16 @@ function withDefaults$1(oldEndpoint, newDefaults) {
     };
     Object.assign(request2, {
       endpoint: endpoint2,
-      defaults: withDefaults$1.bind(null, endpoint2)
+      defaults: withDefaults.bind(null, endpoint2)
     });
     return endpointOptions.request.hook(request2, endpointOptions);
   };
   return Object.assign(newApi, {
     endpoint: endpoint2,
-    defaults: withDefaults$1.bind(null, endpoint2)
+    defaults: withDefaults.bind(null, endpoint2)
   });
 }
-var request = withDefaults$1(endpoint, defaults_default);
-var VERSION$5 = "0.0.0-development";
-function _buildMessageForResponseErrors(data) {
-  return `Request failed due to following response errors:
-` + data.errors.map((e) => ` - ${e.message}`).join("\n");
-}
-var GraphqlResponseError = class extends Error {
-  constructor(request2, headers, response) {
-    super(_buildMessageForResponseErrors(response));
-    this.request = request2;
-    this.headers = headers;
-    this.response = response;
-    this.errors = response.errors;
-    this.data = response.data;
-    if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, this.constructor);
-    }
-  }
-  name = "GraphqlResponseError";
-  errors;
-  data;
-};
-var NON_VARIABLE_OPTIONS = [
-  "method",
-  "baseUrl",
-  "url",
-  "headers",
-  "request",
-  "query",
-  "mediaType",
-  "operationName"
-];
-var FORBIDDEN_VARIABLE_OPTIONS = ["query", "method", "url"];
-var GHES_V3_SUFFIX_REGEX = /\/api\/v3\/?$/;
-function graphql(request2, query, options) {
-  if (options) {
-    if (typeof query === "string" && "query" in options) {
-      return Promise.reject(
-        new Error(`[@octokit/graphql] "query" cannot be used as variable name`)
-      );
-    }
-    for (const key in options) {
-      if (!FORBIDDEN_VARIABLE_OPTIONS.includes(key)) continue;
-      return Promise.reject(
-        new Error(
-          `[@octokit/graphql] "${key}" cannot be used as variable name`
-        )
-      );
-    }
-  }
-  const parsedOptions = typeof query === "string" ? Object.assign({ query }, options) : query;
-  const requestOptions = Object.keys(
-    parsedOptions
-  ).reduce((result, key) => {
-    if (NON_VARIABLE_OPTIONS.includes(key)) {
-      result[key] = parsedOptions[key];
-      return result;
-    }
-    if (!result.variables) {
-      result.variables = {};
-    }
-    result.variables[key] = parsedOptions[key];
-    return result;
-  }, {});
-  const baseUrl = parsedOptions.baseUrl || request2.endpoint.DEFAULTS.baseUrl;
-  if (GHES_V3_SUFFIX_REGEX.test(baseUrl)) {
-    requestOptions.url = baseUrl.replace(GHES_V3_SUFFIX_REGEX, "/api/graphql");
-  }
-  return request2(requestOptions).then((response) => {
-    if (response.data.errors) {
-      const headers = {};
-      for (const key of Object.keys(response.headers)) {
-        headers[key] = response.headers[key];
-      }
-      throw new GraphqlResponseError(
-        requestOptions,
-        headers,
-        response.data
-      );
-    }
-    return response.data.data;
-  });
-}
-function withDefaults(request2, newDefaults) {
-  const newRequest = request2.defaults(newDefaults);
-  const newApi = (query, options) => {
-    return graphql(newRequest, query, options);
-  };
-  return Object.assign(newApi, {
-    defaults: withDefaults.bind(null, newRequest),
-    endpoint: newRequest.endpoint
-  });
-}
-withDefaults(request, {
-  headers: {
-    "user-agent": `octokit-graphql.js/${VERSION$5} ${getUserAgent()}`
-  },
-  method: "POST",
-  url: "/graphql"
-});
-function withCustomRequest(customRequest) {
-  return withDefaults(customRequest, {
-    method: "POST",
-    url: "/graphql"
-  });
-}
+var request = withDefaults(endpoint, defaults_default);
 var b64url = "(?:[a-zA-Z0-9_-]+)";
 var sep = "\\.";
 var jwtRE = new RegExp(`^${b64url}${sep}${b64url}${sep}${b64url}$`);
@@ -1851,7 +1783,7 @@ let Octokit$1 = class Octokit {
       requestDefaults.headers["time-zone"] = options.timeZone;
     }
     this.request = request.defaults(requestDefaults);
-    this.graphql = withCustomRequest(this.request).defaults(requestDefaults);
+    this.graphql = graphql.withCustomRequest(this.request).defaults(requestDefaults);
     this.log = createLogger(options.log);
     this.hook = hook2;
     if (!options.authStrategy) {
@@ -4510,10 +4442,6 @@ async function handleGetRepos() {
       sort: "updated",
       per_page: 100
     });
-    console.log(`[GitHub] Fetched ${allRepoData.length} repositories from API`);
-    const privateCount = allRepoData.filter((r) => r.private).length;
-    const publicCount = allRepoData.filter((r) => !r.private).length;
-    console.log(`[GitHub] Private: ${privateCount}, Public: ${publicCount}`);
     const repos = allRepoData.map((repo) => ({
       id: repo.id,
       name: repo.name,
@@ -4521,7 +4449,11 @@ async function handleGetRepos() {
       description: repo.description ?? null,
       stargazers_count: repo.stargazers_count,
       updated_at: repo.updated_at ?? (/* @__PURE__ */ new Date()).toISOString(),
+      pushed_at: repo.pushed_at ?? null,
       open_issues_count: repo.open_issues_count,
+      language: repo.language ?? null,
+      forks_count: repo.forks_count ?? 0,
+      private: repo.private ?? false,
       html_url: repo.html_url,
       owner: { login: repo.owner.login }
     }));
@@ -4622,6 +4554,275 @@ function registerGithubHandlers() {
     (_, owner, repo) => handleGetIssues(owner, repo)
   );
   electron.ipcMain.handle(IPC_CHANNELS.GITHUB_GET_USER, () => handleGetUser());
+  electron.ipcMain.handle(IPC_CHANNELS.GITHUB_GET_PROJECTS, () => handleGetProjects());
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_CREATE_PROJECT,
+    (_, title, description) => handleCreateProject$1(title, description)
+  );
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_CLOSE_PROJECT,
+    (_, projectId) => handleSetProjectClosed(projectId, true)
+  );
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_REOPEN_PROJECT,
+    (_, projectId) => handleSetProjectClosed(projectId, false)
+  );
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_GET_PROJECT_ITEMS,
+    (_, projectId) => handleGetProjectItems(projectId)
+  );
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_UPDATE_PROJECT_ITEM_STATUS,
+    (_, projectId, itemId, fieldId, optionId) => handleUpdateProjectItemStatus(projectId, itemId, fieldId, optionId)
+  );
+}
+async function handleGetProjects() {
+  try {
+    const token = getSessionToken();
+    if (!token) return { success: false, error: "Not authenticated" };
+    const authedGraphql = graphql.graphql.defaults({ headers: { authorization: `token ${token}` } });
+    const data = await authedGraphql(`
+            query {
+                viewer {
+                    id
+                    projectsV2(first: 50) {
+                        nodes {
+                            id
+                            number
+                            title
+                            shortDescription
+                            url
+                            closed
+                            updatedAt
+                            readme
+                        }
+                    }
+                }
+            }
+        `);
+    const projects = data.viewer.projectsV2.nodes.map((n) => ({
+      id: n.id,
+      number: n.number,
+      title: n.title,
+      shortDescription: n.shortDescription,
+      url: n.url,
+      closed: n.closed,
+      updatedAt: n.updatedAt,
+      readme: n.readme
+    }));
+    return { success: true, data: projects };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+  }
+}
+async function handleCreateProject$1(title, description) {
+  try {
+    const token = getSessionToken();
+    if (!token) return { success: false, error: "Not authenticated" };
+    const authedGraphql = graphql.graphql.defaults({ headers: { authorization: `token ${token}` } });
+    const viewerData = await authedGraphql(`query { viewer { id } }`);
+    const ownerId = viewerData.viewer.id;
+    const data = await authedGraphql(`
+            mutation CreateProject($ownerId: ID!, $title: String!) {
+                createProjectV2(input: { ownerId: $ownerId, title: $title }) {
+                    projectV2 {
+                        id
+                        number
+                        title
+                        url
+                        closed
+                        updatedAt
+                    }
+                }
+            }
+        `, { ownerId, title });
+    const p = data.createProjectV2.projectV2;
+    const project = {
+      id: p.id,
+      number: p.number,
+      title: p.title,
+      shortDescription: description ?? null,
+      url: p.url,
+      closed: p.closed,
+      updatedAt: p.updatedAt,
+      readme: null
+    };
+    if (description) {
+      try {
+        await authedGraphql(`
+                    mutation UpdateProjectDesc($projectId: ID!, $shortDescription: String!) {
+                        updateProjectV2(input: { projectId: $projectId, shortDescription: $shortDescription }) {
+                            projectV2 { id closed }
+                        }
+                    }
+                `, { projectId: p.id, shortDescription: description });
+      } catch {
+      }
+    }
+    return { success: true, data: project };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+  }
+}
+async function handleGetProjectItems(projectId) {
+  try {
+    const token = getSessionToken();
+    if (!token) return { success: false, error: "Not authenticated" };
+    const authedGraphql = graphql.graphql.defaults({ headers: { authorization: `token ${token}` } });
+    const data = await authedGraphql(`
+            query GetProjectItems($id: ID!) {
+                node(id: $id) {
+                    ... on ProjectV2 {
+                        fields(first: 20) {
+                            nodes {
+                                ... on ProjectV2SingleSelectField {
+                                    id
+                                    name
+                                    options {
+                                        id
+                                        name
+                                        color
+                                    }
+                                }
+                            }
+                        }
+                        items(first: 100) {
+                            nodes {
+                                id
+                                fieldValues(first: 10) {
+                                    nodes {
+                                        ... on ProjectV2ItemFieldSingleSelectValue {
+                                            name
+                                            optionId
+                                            field {
+                                                ... on ProjectV2SingleSelectField {
+                                                    name
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                content {
+                                    __typename
+                                    ... on Issue {
+                                        title
+                                        number
+                                        state
+                                        url
+                                        repository { nameWithOwner }
+                                    }
+                                    ... on PullRequest {
+                                        title
+                                        number
+                                        state
+                                        merged
+                                        url
+                                        repository { nameWithOwner }
+                                    }
+                                    ... on DraftIssue {
+                                        title
+                                        body
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        `, { id: projectId });
+    const statusField = data.node.fields.nodes.find(
+      (f) => f.name?.toLowerCase() === "status" && Array.isArray(f.options)
+    );
+    const statusOptions = statusField?.options ?? [];
+    const allItems = data.node.items.nodes.map((raw) => {
+      const content = raw.content;
+      const type = content.__typename ?? "DraftIssue";
+      const statusValue = raw.fieldValues.nodes.find(
+        (fv) => fv.field?.name?.toLowerCase() === "status"
+      );
+      let state = null;
+      if (type === "Issue") {
+        state = content.state === "CLOSED" ? "closed" : "open";
+      } else if (type === "PullRequest") {
+        state = content.merged ? "merged" : content.state === "CLOSED" ? "closed" : "open";
+      }
+      return {
+        id: raw.id,
+        type,
+        title: content.title ?? "(untitled)",
+        number: content.number ?? null,
+        state,
+        url: content.url ?? null,
+        repoName: content.repository?.nameWithOwner ?? null,
+        statusName: statusValue?.name ?? null,
+        statusOptionId: statusValue?.optionId ?? null
+      };
+    });
+    const board = {
+      fieldId: statusField?.id ?? "",
+      columns: statusOptions.map((opt) => ({
+        option: opt,
+        items: allItems.filter((item) => item.statusOptionId === opt.id)
+      })),
+      noStatus: allItems.filter((item) => item.statusOptionId === null)
+    };
+    return { success: true, data: board };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+  }
+}
+async function handleUpdateProjectItemStatus(projectId, itemId, fieldId, optionId) {
+  try {
+    const token = getSessionToken();
+    if (!token) return { success: false, error: "Not authenticated" };
+    const authedGraphql = graphql.graphql.defaults({ headers: { authorization: `token ${token}` } });
+    if (optionId === null) {
+      await authedGraphql(`
+                mutation ClearItemStatus($projectId: ID!, $itemId: ID!, $fieldId: ID!) {
+                    clearProjectV2ItemFieldValue(input: {
+                        projectId: $projectId
+                        itemId: $itemId
+                        fieldId: $fieldId
+                    }) {
+                        projectV2Item { id }
+                    }
+                }
+            `, { projectId, itemId, fieldId });
+    } else {
+      await authedGraphql(`
+                mutation UpdateItemStatus($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
+                    updateProjectV2ItemFieldValue(input: {
+                        projectId: $projectId
+                        itemId: $itemId
+                        fieldId: $fieldId
+                        value: { singleSelectOptionId: $optionId }
+                    }) {
+                        projectV2Item { id }
+                    }
+                }
+            `, { projectId, itemId, fieldId, optionId });
+    }
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+  }
+}
+async function handleSetProjectClosed(projectId, closed) {
+  try {
+    const token = getSessionToken();
+    if (!token) return { success: false, error: "Not authenticated" };
+    const authedGraphql = graphql.graphql.defaults({ headers: { authorization: `token ${token}` } });
+    await authedGraphql(`
+            mutation SetProjectClosed($projectId: ID!, $closed: Boolean!) {
+                updateProjectV2(input: { projectId: $projectId, closed: $closed }) {
+                    projectV2 { id closed }
+                }
+            }
+        `, { projectId, closed });
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+  }
 }
 function deserializeProject(row) {
   return {
@@ -4734,30 +4935,69 @@ function listProjectsWithProgress() {
     }
   }));
 }
+function getProjectTimeInvested(projectId) {
+  const db2 = getDb();
+  const stmt = db2.prepare(`
+        SELECT
+            COALESCE(SUM(duration_ms), 0) AS total_ms,
+            COUNT(*)                       AS session_count
+        FROM work_sessions
+        WHERE project_id = ?
+          AND duration_ms IS NOT NULL
+    `);
+  const row = stmt.get(projectId);
+  return {
+    totalMs: row.total_ms,
+    sessionCount: row.session_count
+  };
+}
+function getValidationProgressByDay(projectId) {
+  const db2 = getDb();
+  const stmt = db2.prepare(`
+        SELECT
+            date(validated_at) AS day,
+            COUNT(*)           AS count
+        FROM validation_items
+        WHERE project_id  = ?
+          AND validated_at IS NOT NULL
+          AND validated_at >= date('now', '-30 days')
+          AND status = 'ok'
+        GROUP BY day
+        ORDER BY day DESC
+        LIMIT 30
+    `);
+  const rows = stmt.all(projectId);
+  return rows.reverse();
+}
+function getUnstableModules(projectId) {
+  const db2 = getDb();
+  const stmt = db2.prepare(`
+        SELECT
+            vp.name  AS phase_name,
+            COUNT(*) AS unstable_count
+        FROM validation_phases     vp
+        JOIN validation_item_phases vip ON vp.id       = vip.phase_id
+        JOIN validation_items       vi  ON vi.id        = vip.item_id
+        WHERE vp.project_id = ?
+          AND vi.status IN ('broken', 'partial')
+        GROUP BY vp.id, vp.name
+        ORDER BY unstable_count DESC
+        LIMIT 5
+    `);
+  const rows = stmt.all(projectId);
+  return rows.map((r) => ({
+    phaseName: r.phase_name,
+    unstableCount: r.unstable_count
+  }));
+}
 const VALID_STATUSES$1 = ["active", "paused", "completed", "archived"];
-function handleListProjects() {
-  try {
-    const projects = listProjectsWithProgress();
-    return { success: true, data: projects };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error listing projects"
-    };
-  }
+async function handleListProjects() {
+  return safeHandle(() => listProjectsWithProgress());
 }
-function handleGetProjectById(_event, id) {
-  try {
-    const project = getProjectById(id);
-    return { success: true, data: project };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error fetching project"
-    };
-  }
+async function handleGetProjectById(_event, id) {
+  return safeHandle(() => getProjectById(id));
 }
-function handleCreateProject(_event, input) {
+async function handleCreateProject(_event, input) {
   if (!input || typeof input.name !== "string" || input.name.trim().length === 0) {
     return { success: false, error: "Project name is required" };
   }
@@ -4770,17 +5010,9 @@ function handleCreateProject(_event, input) {
   if (input.tags !== void 0 && !Array.isArray(input.tags)) {
     return { success: false, error: "Tags must be an array of strings" };
   }
-  try {
-    const project = createProject(input);
-    return { success: true, data: project };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error creating project"
-    };
-  }
+  return safeHandle(() => createProject(input));
 }
-function handleUpdateProject(_event, id, patch) {
+async function handleUpdateProject(_event, id, patch) {
   if (typeof id !== "string" || id.trim().length === 0) {
     return { success: false, error: "Project ID is required" };
   }
@@ -4798,37 +5030,29 @@ function handleUpdateProject(_event, id, patch) {
   if (patch.tags !== void 0 && !Array.isArray(patch.tags)) {
     return { success: false, error: "Tags must be an array of strings" };
   }
-  try {
-    const project = updateProject(id, patch);
-    return { success: true, data: project };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error updating project"
-    };
-  }
+  return safeHandle(() => updateProject(id, patch));
 }
-function handleArchiveProject(_event, id) {
-  try {
-    const project = archiveProject(id);
-    return { success: true, data: project };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error archiving project"
-    };
-  }
+async function handleArchiveProject(_event, id) {
+  return safeHandle(() => archiveProject(id));
 }
-function handleDeleteProject(_event, id) {
-  try {
-    const deleted = deleteProject(id);
-    return { success: true, data: deleted };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error deleting project"
-    };
+async function handleDeleteProject(_event, id) {
+  return safeHandle(() => deleteProject(id));
+}
+async function handleGetProjectMetrics(_event, projectId) {
+  if (!projectId?.trim()) {
+    return { success: false, error: "Project ID required" };
   }
+  return safeHandle(() => {
+    const timeData = getProjectTimeInvested(projectId);
+    const dailyProgress = getValidationProgressByDay(projectId);
+    const unstableModules = getUnstableModules(projectId);
+    return {
+      totalMs: timeData.totalMs,
+      sessionCount: timeData.sessionCount,
+      dailyProgress,
+      unstableModules
+    };
+  });
 }
 function registerProjectsHandlers() {
   electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_LIST, () => handleListProjects());
@@ -4837,6 +5061,7 @@ function registerProjectsHandlers() {
   electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_UPDATE, handleUpdateProject);
   electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_ARCHIVE, handleArchiveProject);
   electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_DELETE, handleDeleteProject);
+  electron.ipcMain.handle(IPC_CHANNELS.PROJECTS_GET_METRICS, handleGetProjectMetrics);
 }
 function registerShellHandlers() {
   electron.ipcMain.handle(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, async (_, url) => {
@@ -5044,16 +5269,6 @@ function getItemById(id) {
 }
 const VALID_STATUSES = ["pending", "ok", "broken", "partial", "unvalidated"];
 const VALID_CRITICALITIES = ["critical", "high", "normal", "low"];
-async function safeHandle(fn) {
-  try {
-    return { success: true, data: await fn() };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error"
-    };
-  }
-}
 function registerValidationIpc(ipcMainInstance) {
   ipcMainInstance.handle(
     IPC_CHANNELS.VALIDATION_GET_PHASES,
@@ -5132,6 +5347,7 @@ function registerValidationIpc(ipcMainInstance) {
       const { projectId, phases, mode } = payload;
       const tx = db2.transaction(() => {
         if (mode === "replace") {
+          db2.prepare("DELETE FROM validation_items WHERE project_id = ?").run(projectId);
           db2.prepare("DELETE FROM validation_phases WHERE project_id = ?").run(projectId);
         }
         let createdPhases = 0;
@@ -5149,6 +5365,169 @@ function registerValidationIpc(ipcMainInstance) {
         return { createdPhases, createdItems };
       });
       return tx();
+    })
+  );
+}
+function listTemplates() {
+  const db2 = getDb();
+  const rows = db2.prepare(`SELECT id, name, description, created_at AS createdAt FROM validation_templates ORDER BY created_at DESC`).all();
+  return rows;
+}
+function getTemplateWithPhases(templateId) {
+  const db2 = getDb();
+  const template = db2.prepare(`SELECT id, name, description, created_at AS createdAt FROM validation_templates WHERE id = ?`).get(templateId);
+  if (!template) return null;
+  const phases = db2.prepare(`
+      SELECT id, template_id AS templateId, name, description, order_index AS orderIndex
+      FROM template_phases
+      WHERE template_id = ?
+      ORDER BY order_index ASC
+    `).all(templateId);
+  const phaseIds = phases.map((p) => p.id);
+  const allItems = phaseIds.length > 0 ? db2.prepare(
+    `SELECT id, phase_id AS phaseId, text, criticality
+             FROM template_items
+             WHERE phase_id IN (${phaseIds.map(() => "?").join(",")})
+             ORDER BY rowid ASC`
+  ).all(...phaseIds) : [];
+  const itemsByPhase = /* @__PURE__ */ new Map();
+  for (const item of allItems) {
+    const list = itemsByPhase.get(item.phaseId) ?? [];
+    list.push(item);
+    itemsByPhase.set(item.phaseId, list);
+  }
+  return {
+    ...template,
+    phases: phases.map((p) => ({
+      ...p,
+      items: itemsByPhase.get(p.id) ?? []
+    }))
+  };
+}
+function createTemplate(name, description) {
+  if (!name || name.trim() === "") throw new Error("Template name cannot be empty");
+  const db2 = getDb();
+  const id = crypto$1.randomUUID();
+  const created_at = (/* @__PURE__ */ new Date()).toISOString();
+  db2.prepare(
+    `INSERT INTO validation_templates (id, name, description, created_at) VALUES (?, ?, ?, ?)`
+  ).run(id, name, description ?? null, created_at);
+  return id;
+}
+function deleteTemplate(templateId) {
+  const db2 = getDb();
+  db2.prepare(`DELETE FROM validation_templates WHERE id = ?`).run(templateId);
+}
+function saveTemplateFromProject(projectId, templateName, description) {
+  const db2 = getDb();
+  const tx = db2.transaction(() => {
+    const templateId = crypto$1.randomUUID();
+    const created_at = (/* @__PURE__ */ new Date()).toISOString();
+    db2.prepare(
+      `INSERT INTO validation_templates (id, name, description, created_at) VALUES (?, ?, ?, ?)`
+    ).run(templateId, templateName, description ?? null, created_at);
+    const phases = db2.prepare(
+      `SELECT id, name, description, order_index FROM validation_phases WHERE project_id = ? ORDER BY order_index ASC`
+    ).all(projectId);
+    for (const phase of phases) {
+      const tPhaseId = crypto$1.randomUUID();
+      db2.prepare(
+        `INSERT INTO template_phases (id, template_id, name, description, order_index, created_at) VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(tPhaseId, templateId, phase.name, phase.description, phase.order_index, created_at);
+      const items = db2.prepare(
+        `SELECT vi.text, vi.criticality
+           FROM validation_items vi
+           INNER JOIN validation_item_phases vip ON vip.item_id = vi.id
+           WHERE vip.phase_id = ?
+           ORDER BY vip.order_index ASC`
+      ).all(phase.id);
+      for (const item of items) {
+        const tItemId = crypto$1.randomUUID();
+        db2.prepare(
+          `INSERT INTO template_items (id, phase_id, text, criticality, created_at) VALUES (?, ?, ?, ?, ?)`
+        ).run(tItemId, tPhaseId, item.text, item.criticality, created_at);
+      }
+    }
+    return templateId;
+  });
+  return tx();
+}
+function applyTemplate(projectId, templateId, mode) {
+  const db2 = getDb();
+  const tx = db2.transaction(() => {
+    if (mode === "replace") {
+      db2.prepare(`DELETE FROM validation_items WHERE project_id = ?`).run(projectId);
+      db2.prepare(`DELETE FROM validation_phases WHERE project_id = ?`).run(projectId);
+    }
+    const template = getTemplateWithPhases(templateId);
+    if (!template) throw new Error(`Template not found: ${templateId}`);
+    const maxRow = db2.prepare(
+      `SELECT COALESCE(MAX(order_index), -1) AS max FROM validation_phases WHERE project_id = ?`
+    ).get(projectId);
+    let nextOrderIndex = maxRow.max + 1;
+    let createdPhases = 0;
+    let createdItems = 0;
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    for (const tPhase of template.phases) {
+      const phaseId = crypto$1.randomUUID();
+      db2.prepare(
+        `INSERT INTO validation_phases (id, project_id, name, description, order_index, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(phaseId, projectId, tPhase.name, tPhase.description ?? null, nextOrderIndex, now);
+      nextOrderIndex++;
+      createdPhases++;
+      let itemOrderIndex = 0;
+      for (const tItem of tPhase.items) {
+        const itemId = crypto$1.randomUUID();
+        db2.prepare(
+          `INSERT INTO validation_items (id, project_id, text, status, criticality, created_at)
+             VALUES (?, ?, ?, 'pending', ?, ?)`
+        ).run(itemId, projectId, tItem.text, tItem.criticality, now);
+        db2.prepare(
+          `INSERT INTO validation_item_phases (item_id, phase_id, order_index) VALUES (?, ?, ?)`
+        ).run(itemId, phaseId, itemOrderIndex);
+        itemOrderIndex++;
+        createdItems++;
+      }
+    }
+    return { createdPhases, createdItems };
+  });
+  return tx();
+}
+function registerValidationTemplatesIpc(ipcMainInstance) {
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_TEMPLATES_LIST,
+    () => safeHandle(() => listTemplates())
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_TEMPLATES_GET,
+    (_, templateId) => safeHandle(() => getTemplateWithPhases(templateId))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_TEMPLATES_CREATE,
+    (_, name, description) => safeHandle(() => {
+      if (!name || name.trim() === "") throw new Error("Template name cannot be empty");
+      return createTemplate(name, description);
+    })
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_TEMPLATES_DELETE,
+    (_, templateId) => safeHandle(() => deleteTemplate(templateId))
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_TEMPLATES_SAVE_FROM_PROJECT,
+    (_, projectId, name, description) => safeHandle(() => {
+      if (!name || name.trim() === "") throw new Error("Template name cannot be empty");
+      return saveTemplateFromProject(projectId, name, description);
+    })
+  );
+  ipcMainInstance.handle(
+    IPC_CHANNELS.VALIDATION_TEMPLATES_APPLY,
+    (_, projectId, templateId, mode) => safeHandle(() => {
+      if (mode !== "append" && mode !== "replace") {
+        throw new Error(`Invalid mode: ${mode}. Must be 'append' or 'replace'.`);
+      }
+      return applyTemplate(projectId, templateId, mode);
     })
   );
 }
@@ -5209,6 +5588,7 @@ electron.app.whenReady().then(() => {
   registerProjectsHandlers();
   registerShellHandlers();
   registerValidationIpc(electron.ipcMain);
+  registerValidationTemplatesIpc(electron.ipcMain);
   createWindow();
   electron.app.on("activate", () => {
     if (electron.BrowserWindow.getAllWindows().length === 0) {

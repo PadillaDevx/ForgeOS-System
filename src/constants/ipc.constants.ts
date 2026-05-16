@@ -59,6 +59,14 @@ export const IPC_CHANNELS = {
     PROJECTS_DELETE: 'projects:delete',
     PROJECTS_GET_METRICS: 'projects:get-metrics',
 
+    // GitHub Projects v2 (GraphQL)
+    GITHUB_GET_PROJECTS: 'github:get-projects',
+    GITHUB_CREATE_PROJECT: 'github:create-project',
+    GITHUB_CLOSE_PROJECT: 'github:close-project',
+    GITHUB_REOPEN_PROJECT: 'github:reopen-project',
+    GITHUB_GET_PROJECT_ITEMS: 'github:get-project-items',
+    GITHUB_UPDATE_PROJECT_ITEM_STATUS: 'github:update-project-item-status',
+
     // Shell utilities
     SHELL_OPEN_EXTERNAL: 'shell:open-external',
 

@@ -123,9 +123,9 @@ export function GitHubTab({ project, onGoToGeneral }: GitHubTabProps): React.JSX
             {/* Repo header */}
             <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                    <p className="font-mono text-sm font-semibold text-evergreen-text">{repo.full_name}</p>
+                    <p className="text-code-sm font-code-sm font-semibold text-on-surface">{repo.full_name}</p>
                     {repo.description && (
-                        <p className="mt-1 font-sans text-xs text-evergreen-muted">{repo.description}</p>
+                        <p className="mt-1 text-code-sm font-code-sm text-on-surface-variant">{repo.description}</p>
                     )}
                 </div>
                 <Button
@@ -142,30 +142,30 @@ export function GitHubTab({ project, onGoToGeneral }: GitHubTabProps): React.JSX
 
             {/* Stats grid */}
             <div className="grid grid-cols-3 gap-3">
-                <div className="flex flex-col items-center gap-1.5 rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-4">
+                <div className="flex flex-col items-center gap-1.5 tonal-surface rounded-xl px-3 py-4">
                     <StarIcon size={16} className="text-yellow-400" />
-                    <span className="font-mono text-lg font-semibold text-evergreen-text">
+                    <span className="text-headline-sm font-headline-sm text-on-surface">
                         {repo.stargazers_count.toLocaleString()}
                     </span>
-                    <span className="font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                    <span className="text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.stars')}
                     </span>
                 </div>
 
-                <div className="flex flex-col items-center gap-1.5 rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-4">
-                    <AlertCircleIcon size={16} className="text-evergreen-accent-bright" />
-                    <span className="font-mono text-lg font-semibold text-evergreen-text">
+                <div className="flex flex-col items-center gap-1.5 tonal-surface rounded-xl px-3 py-4">
+                    <AlertCircleIcon size={16} className="text-primary" />
+                    <span className="text-headline-sm font-headline-sm text-on-surface">
                         {repo.open_issues_count.toLocaleString()}
                     </span>
-                    <span className="font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                    <span className="text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.openIssues')}
                     </span>
                 </div>
 
-                <div className="flex flex-col items-center gap-1.5 rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-4">
-                    <CalendarIcon size={16} className="text-evergreen-muted" />
-                    <span className="font-sans text-xs font-medium text-evergreen-text">{lastUpdated}</span>
-                    <span className="font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                <div className="flex flex-col items-center gap-1.5 tonal-surface rounded-xl px-3 py-4">
+                    <CalendarIcon size={16} className="text-on-surface-variant" />
+                    <span className="text-code-sm font-code-sm font-medium text-on-surface">{lastUpdated}</span>
+                    <span className="text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.lastUpdated')}
                     </span>
                 </div>

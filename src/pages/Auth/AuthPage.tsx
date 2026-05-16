@@ -33,32 +33,30 @@ function HelpModal({ onClose, t }: { onClose: () => void; t: (k: TranslationKey)
             role="dialog"
             aria-modal="true"
         >
-            <div className="w-full max-w-md rounded-xl border border-evergreen-border bg-evergreen-card p-6 shadow-xl">
+            <div className="w-full max-w-md rounded-xl border border-outline-variant/20 bg-surface-container p-6 shadow-xl">
                 <div className="mb-4 flex items-center justify-between">
-                    <h2 className="font-sans text-base font-semibold text-evergreen-text">{t('auth.helpTitle')}</h2>
+                    <h2 className="text-headline-sm font-headline-sm text-on-surface">{t('auth.helpTitle')}</h2>
                     <button
                         onClick={onClose}
-                        className="rounded p-1 text-evergreen-muted transition-colors hover:text-evergreen-text focus:outline-none"
+                        className="material-symbols-outlined rounded p-1 text-on-surface-variant transition-colors hover:text-primary focus:outline-none"
                         aria-label="Close"
                     >
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        close
                     </button>
                 </div>
                 <ol className="space-y-3">
                     {(['auth.helpStep1', 'auth.helpStep2', 'auth.helpStep3', 'auth.helpStep4'] as TranslationKey[]).map((key, i) => (
                         <li key={key} className="flex gap-3">
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-evergreen-accent text-xs font-semibold text-evergreen-accent-bright">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary-container text-label-caps font-label-caps text-on-secondary-container">
                                 {i + 1}
                             </span>
-                            <p className="font-sans text-sm text-evergreen-muted">{t(key)}</p>
+                            <p className="text-body-md text-on-surface-variant">{t(key)}</p>
                         </li>
                     ))}
                 </ol>
                 <button
                     onClick={onClose}
-                    className="mt-5 w-full rounded-lg bg-evergreen-accent px-4 py-2 font-sans text-sm font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none"
+                    className="mt-5 w-full rounded-lg bg-primary px-4 py-2 text-label-caps font-label-caps font-medium text-on-primary transition-colors hover:bg-primary/80 focus:outline-none"
                 >
                     {t('auth.helpClose')}
                 </button>
@@ -220,13 +218,13 @@ export default function AuthPage(): React.JSX.Element {
     }, [navigate, setUser, setIsAuthenticated, setError])
 
     return (
-        <div className="flex h-full flex-col items-center justify-center bg-evergreen-bg px-6">
+        <div className="flex h-full flex-col items-center justify-center bg-background px-6">
             {/* Help button */}
             <div className="absolute right-4 top-4">
                 <button
                     type="button"
                     onClick={() => setShowHelpModal(true)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-evergreen-border text-xs font-semibold text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant text-label-caps font-label-caps text-on-surface-variant transition-colors hover:border-primary hover:text-primary focus:outline-none"
                     aria-label={t('auth.helpTitle')}
                 >
                     ?
@@ -236,69 +234,54 @@ export default function AuthPage(): React.JSX.Element {
             <div className="w-full max-w-sm">
                 {/* Logo / Branding */}
                 <div className="mb-10 text-center">
-                    <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-evergreen-accent">
-                        <svg
-                            className="h-7 w-7 text-evergreen-accent-bright"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-                            />
-                        </svg>
+                    <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-secondary-container">
+                        <span className="material-symbols-outlined text-on-secondary-container text-[28px]">forest</span>
                     </div>
-                    <h1 className="font-sans text-2xl font-semibold text-evergreen-text">DevTrack</h1>
-                    <p className="mt-1 font-sans text-sm text-evergreen-muted">
+                    <h1 className="text-headline-lg font-headline-lg text-primary">ForgeOS</h1>
+                    <p className="mt-1 text-body-md text-on-surface-variant">
                         {t('auth.subtitle')}
                     </p>
                 </div>
 
                 {/* Content card */}
-                <div className="rounded-xl border border-evergreen-border bg-evergreen-card p-6">
+                <div className="tonal-surface rounded-xl p-6">
                     {step === 'idle' && (
                         <div className="text-center">
                             {/* Saved profile selector */}
                             {profiles.length > 0 && (
                                 <div className="mb-5 space-y-2">
-                                    <p className="mb-2 font-sans text-xs text-evergreen-muted">{t('auth.savedAccounts')}</p>
+                                    <p className="mb-2 text-code-sm font-code-sm text-on-surface-variant">{t('auth.savedAccounts')}</p>
                                     {profiles.map((login) => (
                                         <div
                                             key={login}
-                                            className="flex items-center gap-2 rounded-lg border border-evergreen-border bg-evergreen-bg px-3 py-2"
+                                            className="flex items-center gap-2 rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2"
                                         >
-                                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-evergreen-accent text-xs font-semibold text-evergreen-accent-bright">
+                                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary-container text-label-caps font-label-caps text-on-secondary-container">
                                                 {login.slice(0, 2).toUpperCase()}
                                             </div>
-                                            <span className="flex-1 truncate text-left font-sans text-sm text-evergreen-text">
+                                            <span className="flex-1 truncate text-left text-body-md text-on-surface">
                                                 @{login}
                                             </span>
                                             <div className="flex items-center gap-1">
                                                 <button
                                                     onClick={() => { void handleSwitchProfile(login) }}
-                                                    className="rounded px-2 py-1 font-sans text-xs text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/20 focus:outline-none"
+                                                    className="rounded px-2 py-1 text-label-caps font-label-caps text-primary transition-colors hover:bg-primary/10 focus:outline-none"
                                                 >
                                                     {t('auth.switchProfile')}
                                                 </button>
                                                 <button
                                                     onClick={() => { void handleDeleteProfile(login) }}
-                                                    className="rounded p-1 text-evergreen-muted transition-colors hover:text-red-400 focus:outline-none"
+                                                    className="material-symbols-outlined rounded p-1 text-on-surface-variant text-[16px] transition-colors hover:text-error focus:outline-none"
                                                     aria-label={`${t('auth.deleteProfile')} @${login}`}
                                                 >
-                                                    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                    </svg>
+                                                    delete
                                                 </button>
                                             </div>
                                         </div>
                                     ))}
                                     <button
                                         onClick={() => { void handleStartAuth() }}
-                                        className="mt-1 w-full text-xs text-evergreen-muted underline transition-colors hover:text-evergreen-text focus:outline-none"
+                                        className="mt-1 w-full text-label-caps font-label-caps text-on-surface-variant underline transition-colors hover:text-primary focus:outline-none"
                                     >
                                         {t('auth.addAccount')}
                                     </button>
@@ -307,12 +290,12 @@ export default function AuthPage(): React.JSX.Element {
 
                             {profiles.length === 0 && (
                                 <>
-                                    <p className="mb-6 font-sans text-sm text-evergreen-muted">
+                                    <p className="mb-6 text-body-md text-on-surface-variant">
                                         {t('auth.description')}
                                     </p>
                                     <button
                                         onClick={() => { void handleStartAuth() }}
-                                        className="w-full rounded-lg bg-evergreen-accent px-4 py-2.5 font-sans text-sm font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright focus:ring-offset-2 focus:ring-offset-evergreen-card"
+                                        className="w-full rounded-lg bg-primary px-4 py-2.5 text-label-caps font-label-caps font-medium text-on-primary transition-colors hover:bg-primary/80 focus:outline-none focus:ring-2 focus:ring-primary"
                                     >
                                         {t('auth.connect')}
                                     </button>
@@ -323,48 +306,44 @@ export default function AuthPage(): React.JSX.Element {
 
                     {step === 'loading' && (
                         <div className="flex flex-col items-center gap-3">
-                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" />
-                            <p className="font-sans text-sm text-evergreen-muted">{t('auth.connecting')}</p>
+                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-outline-variant border-t-primary" />
+                            <p className="text-body-md text-on-surface-variant">{t('auth.connecting')}</p>
                         </div>
                     )}
 
                     {step === 'polling' && deviceData && (
                         <div className="text-center">
-                            <p className="mb-4 font-sans text-sm text-evergreen-muted">
+                            <p className="mb-4 text-body-md text-on-surface-variant">
                                 {t('auth.enterCode')}{' '}
                                 <button
                                     onClick={() => { window.open(deviceData.verification_uri, '_blank') }}
-                                    className="text-evergreen-accent-bright underline cursor-pointer bg-transparent border-none p-0 font-sans text-sm"
+                                    className="text-primary underline cursor-pointer bg-transparent border-none p-0 text-body-md"
                                 >
                                     {deviceData.verification_uri}
                                 </button>
                             </p>
 
-                            <div className="mb-4 flex items-center justify-between rounded-lg border border-evergreen-border bg-evergreen-bg px-4 py-3">
-                                <span className="font-mono text-xl font-medium tracking-widest text-evergreen-text">
+                            <div className="mb-4 flex items-center justify-between rounded-lg border border-outline-variant/20 bg-surface-container-high px-4 py-3">
+                                <span className="font-mono text-xl font-medium tracking-widest text-on-surface">
                                     {userCode}
                                 </span>
                                 <button
                                     onClick={() => { void handleCopyCode() }}
                                     title={t('auth.copyCode')}
-                                    className="ml-3 rounded p-1 text-evergreen-muted transition-colors hover:text-evergreen-text focus:outline-none"
+                                    className="ml-3 rounded p-1 text-on-surface-variant transition-colors hover:text-primary focus:outline-none"
                                     aria-label={t('auth.copyCode')}
                                 >
                                     {copiedCode ? (
-                                        <svg className="h-4 w-4 text-evergreen-accent-bright" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                        </svg>
+                                        <span className="material-symbols-outlined text-primary text-[18px]">check</span>
                                     ) : (
-                                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                        </svg>
+                                        <span className="material-symbols-outlined text-[18px]">content_copy</span>
                                     )}
                                 </button>
                             </div>
 
                             <div className="flex items-center justify-center gap-2">
-                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" />
-                                <p className="font-sans text-xs text-evergreen-muted">
+                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-outline-variant border-t-primary" />
+                                <p className="text-code-sm font-code-sm text-on-surface-variant">
                                     {t('auth.waiting')}
                                 </p>
                             </div>
@@ -373,7 +352,7 @@ export default function AuthPage(): React.JSX.Element {
 
                     {step === 'error' && (
                         <div className="text-center">
-                            <p className="mb-4 font-sans text-sm text-red-400">
+                            <p className="mb-4 text-body-md text-error">
                                 {errorMessage ?? t('auth.error')}
                             </p>
                             <button
@@ -382,7 +361,7 @@ export default function AuthPage(): React.JSX.Element {
                                     setErrorMessage(null)
                                     setDeviceData(null)
                                 }}
-                                className="w-full rounded-lg border border-evergreen-border px-4 py-2.5 font-sans text-sm text-evergreen-muted transition-colors hover:border-evergreen-accent-bright hover:text-evergreen-text focus:outline-none"
+                                className="w-full rounded-lg border border-outline-variant px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant transition-colors hover:border-primary hover:text-primary focus:outline-none"
                             >
                                 {t('auth.retry')}
                             </button>

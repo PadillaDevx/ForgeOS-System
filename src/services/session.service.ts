@@ -57,6 +57,13 @@ export async function endSession(
 }
 
 /**
+ * Cancels an active/paused session (marks as cancelada).
+ */
+export async function cancelSession(sessionId: string): Promise<IpcResponse<WorkSession>> {
+    return ipc.updateSession(sessionId, { status: 'cancelada' })
+}
+
+/**
  * Fetches the active session (if any).
  */
 export async function loadActiveSession(): Promise<IpcResponse<WorkSession | null>> {

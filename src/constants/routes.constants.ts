@@ -14,6 +14,7 @@ export const ROUTES = {
     PROJECTS: '/projects',
     PROJECT_DETAIL: '/projects/:id',
     PROJECT_DETAIL_TAB: '/projects/:id/:tab',
+    GITHUB_PROJECT: '/github-projects/:id',
 } as const
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES]

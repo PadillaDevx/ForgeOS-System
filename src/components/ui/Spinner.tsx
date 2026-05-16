@@ -25,7 +25,7 @@ export function Spinner({ size = 'md', className = '' }: SpinnerProps): React.JS
             width={px}
             height={px}
             viewBox={`0 0 ${px} ${px}`}
-            className={['animate-spin text-evergreen-accent-bright', className].filter(Boolean).join(' ')}
+            className={['animate-spin text-primary', className].filter(Boolean).join(' ')}
             aria-label="Loading"
             role="status"
         >

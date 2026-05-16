@@ -6,7 +6,6 @@
 
 import { ipcMain } from 'electron'
 import { IPC_CHANNELS } from '../../src/constants/ipc.constants'
-import type { IpcResponse } from '../../src/types/ipc.types'
 import type { ValidationCriticality, ValidationStatus, ParsedImport } from '../../src/types/validation.types'
 import {
   getPhasesWithProgress,
@@ -24,6 +23,7 @@ import {
   getValidationSummary,
 } from '../db/queries/validation.queries'
 import { getDb } from '../db/database'
+import { safeHandle } from './ipc.utils'
 
 /** Valid status values for runtime validation (mirrors ValidationStatus union). */
 const VALID_STATUSES: ValidationStatus[] = ['pending', 'ok', 'broken', 'partial', 'unvalidated']
@@ -32,24 +32,10 @@ const VALID_STATUSES: ValidationStatus[] = ['pending', 'ok', 'broken', 'partial'
 const VALID_CRITICALITIES: ValidationCriticality[] = ['critical', 'high', 'normal', 'low']
 
 /**
- * Wraps an IPC handler function in try/catch, returning IpcResponse<T>.
- */
-async function safeHandle<T>(fn: () => T | Promise<T>): Promise<IpcResponse<T>> {
-  try {
-    return { success: true, data: await fn() }
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    }
-  }
-}
-
-/**
  * Registers all validation IPC handlers on the given ipcMain instance.
  */
 export function registerValidationIpc(ipcMainInstance: typeof ipcMain): void {
-  // ─── Phases ─────────────────────────────────────────────────────────────────
+  // ─── Fases ───────────────────────────────────────────────────────────────────
 
   ipcMainInstance.handle(IPC_CHANNELS.VALIDATION_GET_PHASES, (_, projectId: string) =>
     safeHandle(() => getPhasesWithProgress(projectId))
@@ -84,7 +70,7 @@ export function registerValidationIpc(ipcMainInstance: typeof ipcMain): void {
       safeHandle(() => reorderPhases(projectId, orderedIds))
   )
 
-  // ─── Items ───────────────────────────────────────────────────────────────────
+  // ─── Ítems ───────────────────────────────────────────────────────────────────
 
   ipcMainInstance.handle(
     IPC_CHANNELS.VALIDATION_CREATE_ITEM,

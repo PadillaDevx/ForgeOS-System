@@ -6,9 +6,9 @@
 
 import { ipcMain } from 'electron'
 import { IPC_CHANNELS } from '../../src/constants/ipc.constants'
-import type { IpcResponse } from '../../src/types/ipc.types'
 import type { SessionStatus } from '../../src/types/session.types'
 import { getCurrentLogin } from './session-token'
+import { safeHandle } from './ipc.utils'
 import {
     createSession,
     updateSession,
@@ -53,27 +53,13 @@ interface UpdateSessionInput {
 }
 
 /**
- * Wraps an IPC handler function in try/catch, returning IpcResponse<T>.
- */
-async function safeHandle<T>(fn: () => T | Promise<T>): Promise<IpcResponse<T>> {
-    try {
-        return { success: true, data: await fn() }
-    } catch (error) {
-        return {
-            success: false,
-            error: error instanceof Error ? error.message : 'Unknown error',
-        }
-    }
-}
-
-/**
  * Registers all session, checklist, notes, templates, and metrics IPC handlers.
  */
 export function registerSessionHandlers(): void {
     // ─── Work Sessions ─────────────────────────────────────────────────────────
     ipcMain.handle(IPC_CHANNELS.SESSIONS_CREATE, (_, input: CreateSessionInput) => {
-        if (!input?.repo_name || typeof input.repo_name !== 'string') {
-            return { success: false, error: 'Invalid input: repo_name must be a non-empty string' }
+        if (typeof input?.repo_name !== 'string') {
+            return { success: false, error: 'Invalid input: repo_name must be a string' }
         }
         if (typeof input.issue_id !== 'number') {
             return { success: false, error: 'Invalid input: issue_id must be a number' }

@@ -106,7 +106,7 @@ export function SessionsTab({ project }: SessionsTabProps): React.JSX.Element {
                     <button
                         type="button"
                         onClick={() => navigate(ROUTES.SESSION, { state: { projectId: project.id } })}
-                        className="flex items-center gap-2 rounded-lg bg-evergreen-accent px-4 py-2 font-sans text-sm font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright"
+                        className="flex items-center gap-2 rounded-lg bg-secondary-container px-4 py-2 text-label-caps font-label-caps font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/80 focus:outline-none focus:ring-2 focus:ring-primary"
                     >
                         <PlayCircleIcon size={14} />
                         {t('projects.startSession')}
@@ -124,23 +124,22 @@ export function SessionsTab({ project }: SessionsTabProps): React.JSX.Element {
         <div className="space-y-3 p-6">
             {/* Total time badge + start button */}
             <div className="flex items-center justify-between">
-                <p className="font-sans text-xs text-evergreen-muted">
-                    {sessions.length} {sessions.length === 1 ? t('history.session') : t('history.sessions')}
+                <p className="text-code-sm font-code-sm text-on-surface-variant">
                 </p>
                 <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1.5 rounded-md bg-zinc-800 px-2.5 py-1">
-                        <ClockIcon size={11} className="text-evergreen-muted" />
-                        <span className="font-mono text-xs font-medium text-evergreen-accent-bright">
+                    <div className="flex items-center gap-1.5 rounded-md bg-surface-container-high px-2.5 py-1">
+                        <ClockIcon size={11} className="text-on-surface-variant" />
+                        <span className="text-code-sm font-code-sm font-medium text-primary">
                             {formatTotalTime(totalMs)}
                         </span>
-                        <span className="font-sans text-[10px] text-evergreen-muted">
+                        <span className="text-code-sm font-code-sm text-on-surface-variant">
                             {t('projects.totalTime')}
                         </span>
                     </div>
                     <button
                         type="button"
                         onClick={() => navigate(ROUTES.SESSION, { state: { projectId: project.id } })}
-                        className="flex items-center gap-1.5 rounded-md bg-evergreen-accent px-2.5 py-1 font-sans text-xs font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright"
+                        className="flex items-center gap-1.5 rounded-md bg-secondary-container px-2.5 py-1 text-label-caps font-label-caps font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/80 focus:outline-none focus:ring-2 focus:ring-primary"
                     >
                         <PlayCircleIcon size={11} />
                         {t('projects.startSession')}

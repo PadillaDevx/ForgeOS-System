@@ -72,6 +72,7 @@ export type TranslationKey =
     | 'session.goToRepos'
     | 'session.project'
     | 'session.noProject'
+    | 'session.modal.accept'
     // History
     | 'history.title'
     | 'history.empty'
@@ -224,6 +225,39 @@ export type TranslationKey =
     | 'validation.itemCount'
     | 'validation.appendMode'
     | 'validation.replaceMode'
+    // TopBar
+    | 'topbar.searchPlaceholder'
+    // Dashboard
+    | 'nav.dashboard'
+    | 'dashboard.greetingMorning'
+    | 'dashboard.greetingAfternoon'
+    | 'dashboard.greetingEvening'
+    | 'dashboard.subtitle'
+    | 'dashboard.timeToday'
+    | 'dashboard.completedSessions'
+    | 'dashboard.focusScore'
+    | 'dashboard.validations'
+    | 'dashboard.activeRepos'
+    | 'dashboard.viewAll'
+    | 'dashboard.recentIssues'
+    | 'dashboard.viewAllIssues'
+    | 'dashboard.noErrors'
+    | 'dashboard.todayCount'
+    | 'dashboard.startSession'
+    | 'dashboard.priority.high'
+    | 'dashboard.priority.medium'
+    | 'dashboard.priority.low'
+    // Repos filters
+    | 'repos.filter.language'
+    | 'repos.filter.lastPush'
+    | 'repos.filter.mostRecent'
+    | 'repos.filter.openIssues'
+    | 'repos.filter.stars'
+    | 'repos.filter.all'
+    // Session timer
+    | 'session.timerLabel'
+    | 'session.startSession'
+    | 'session.endValidate'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -293,6 +327,7 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'session.goToRepos': 'Ir a repositorios',
         'session.project': 'Proyecto',
         'session.noProject': 'Sin proyecto',
+        'session.modal.accept': 'Aceptar',
         // History
         'history.title': 'Historial',
         'history.empty': 'No hay sesiones aún — ¡empieza a trabajar!',
@@ -445,6 +480,35 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'validation.itemCount': 'ítems',
         'validation.appendMode': 'Agregar a existentes',
         'validation.replaceMode': 'Reemplazar todo',
+        'topbar.searchPlaceholder': 'Buscar…',
+        'nav.dashboard': 'Dashboard',
+        'dashboard.greetingMorning': 'Buenos días, artesano.',
+        'dashboard.greetingAfternoon': 'Buenas tardes, artesano.',
+        'dashboard.greetingEvening': 'Buenas noches, artesano.',
+        'dashboard.subtitle': 'Tu taller digital está listo para la precisión de hoy.',
+        'dashboard.timeToday': 'Tiempo hoy',
+        'dashboard.completedSessions': 'Sesiones completadas',
+        'dashboard.focusScore': 'Focus score',
+        'dashboard.validations': 'Validaciones',
+        'dashboard.activeRepos': 'Repositorios activos',
+        'dashboard.viewAll': 'Ver todos',
+        'dashboard.recentIssues': 'Issues recientes',
+        'dashboard.viewAllIssues': 'Ver todos los issues',
+        'dashboard.noErrors': 'Sin errores',
+        'dashboard.todayCount': 'hoy',
+        'dashboard.startSession': 'Start session',
+        'dashboard.priority.high': 'Alta',
+        'dashboard.priority.medium': 'Media',
+        'dashboard.priority.low': 'Baja',
+        'repos.filter.language': 'Lenguaje',
+        'repos.filter.lastPush': 'Último push',
+        'repos.filter.mostRecent': 'Más recientes',
+        'repos.filter.openIssues': 'Open Issues',
+        'repos.filter.stars': 'Estrellas',
+        'repos.filter.all': 'Todos',
+        'session.timerLabel': 'Tiempo de sesión',
+        'session.startSession': 'Iniciar sesión',
+        'session.endValidate': 'Finalizar y validar',
     },
     en: {
         // Auth
@@ -513,6 +577,7 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'session.goToRepos': 'Go to repositories',
         'session.project': 'Project',
         'session.noProject': 'No project',
+        'session.modal.accept': 'Accept',
         // History
         'history.title': 'History',
         'history.empty': 'No sessions yet — start working!',
@@ -665,5 +730,34 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'validation.itemCount': 'items',
         'validation.appendMode': 'Append to existing',
         'validation.replaceMode': 'Replace all',
+        'topbar.searchPlaceholder': 'Search…',
+        'nav.dashboard': 'Dashboard',
+        'dashboard.greetingMorning': 'Good morning, craftsman.',
+        'dashboard.greetingAfternoon': 'Good afternoon, craftsman.',
+        'dashboard.greetingEvening': 'Good evening, craftsman.',
+        'dashboard.subtitle': 'Your digital workshop is ready for today’s precision.',
+        'dashboard.timeToday': 'Time today',
+        'dashboard.completedSessions': 'Completed sessions',
+        'dashboard.focusScore': 'Focus score',
+        'dashboard.validations': 'Validations',
+        'dashboard.activeRepos': 'Active repos',
+        'dashboard.viewAll': 'View all',
+        'dashboard.recentIssues': 'Recent issues',
+        'dashboard.viewAllIssues': 'View all issues',
+        'dashboard.noErrors': 'No errors',
+        'dashboard.todayCount': 'today',
+        'dashboard.startSession': 'Start session',
+        'dashboard.priority.high': 'High',
+        'dashboard.priority.medium': 'Medium',
+        'dashboard.priority.low': 'Low',
+        'repos.filter.language': 'Language',
+        'repos.filter.lastPush': 'Last push',
+        'repos.filter.mostRecent': 'Most recent',
+        'repos.filter.openIssues': 'Open issues',
+        'repos.filter.stars': 'Stars',
+        'repos.filter.all': 'All',
+        'session.timerLabel': 'Session time',
+        'session.startSession': 'Start session',
+        'session.endValidate': 'End & validate',
     },
 }

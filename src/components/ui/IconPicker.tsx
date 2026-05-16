@@ -40,8 +40,8 @@ export function IconPicker({ value, onChange }: IconPickerProps): React.JSX.Elem
                         className={[
                             'flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
                             isSelected
-                                ? 'ring-2 ring-evergreen-accent-bright bg-evergreen-accent/20 text-evergreen-accent-bright'
-                                : 'bg-zinc-800/60 text-evergreen-muted hover:bg-zinc-700/60 hover:text-evergreen-text',
+                                ? 'ring-2 ring-primary bg-primary/20 text-primary'
+                                : 'bg-surface-container-high text-on-surface-variant hover:bg-secondary-container hover:text-on-secondary-container',
                         ].join(' ')}
                     >
                         <Icon size={16} />

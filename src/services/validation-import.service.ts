@@ -58,15 +58,22 @@ export function parseValidationJson(jsonText: string): ParsedImport {
     }
 
     const phaseObj = rawPhase as Record<string, unknown>
-    const name = phaseObj['name']
-    if (typeof name !== 'string' || name.trim() === '') {
+    // Accept both "name" and "title" as phase name
+    const rawName = phaseObj['name'] ?? phaseObj['title']
+    if (typeof rawName !== 'string' || rawName.trim() === '') {
       throw new ValidationImportError(
-        `Phase ${phaseIdx + 1} must have a non-empty "name" string.`
+        `Phase ${phaseIdx + 1} must have a non-empty "name" (or "title") string.`
       )
     }
+    const name = rawName.trim()
 
+    // Accept "description" or "objective" as description
     const description =
-      typeof phaseObj['description'] === 'string' ? phaseObj['description'] : undefined
+      typeof phaseObj['description'] === 'string'
+        ? phaseObj['description']
+        : typeof phaseObj['objective'] === 'string'
+          ? phaseObj['objective']
+          : undefined
 
     const rawItems = Array.isArray(phaseObj['items']) ? (phaseObj['items'] as unknown[]) : []
     const items = rawItems.map((rawItem, itemIdx) => {
@@ -77,27 +84,39 @@ export function parseValidationJson(jsonText: string): ParsedImport {
       }
 
       const itemObj = rawItem as Record<string, unknown>
-      const text = itemObj['text']
-      if (typeof text !== 'string' || text.trim() === '') {
+      // Accept "text", "title", or "description" as item text
+      const rawText = itemObj['text'] ?? itemObj['title'] ?? itemObj['description']
+      if (typeof rawText !== 'string' || rawText.trim() === '') {
         throw new ValidationImportError(
-          `Item ${itemIdx + 1} in phase "${name}" must have a non-empty "text" string.`
+          `Item ${itemIdx + 1} in phase "${name}" must have a non-empty "text" (or "title") string.`
         )
       }
 
-      const rawCriticality = itemObj['criticality']
-      const criticality: ValidationCriticality =
-        typeof rawCriticality === 'string' && VALID_CRITICALITIES.has(rawCriticality)
-          ? (rawCriticality as ValidationCriticality)
-          : 'normal'
+      // Accept "criticality" or "priority"; map "medium" → "normal"
+      const rawCriticality = itemObj['criticality'] ?? itemObj['priority']
+      const normalized =
+        typeof rawCriticality === 'string'
+          ? rawCriticality.toLowerCase() === 'medium'
+            ? 'normal'
+            : rawCriticality.toLowerCase()
+          : ''
+      const criticality: ValidationCriticality = VALID_CRITICALITIES.has(normalized)
+        ? (normalized as ValidationCriticality)
+        : 'normal'
 
-      return { text: text.trim(), criticality }
+      return { text: rawText.trim(), criticality }
     })
 
-    return { name: name.trim(), description, items }
+    return { name, description, items }
   })
 
+  // Accept "project_name" or "project" as the project name
   const projectName =
-    typeof obj['project_name'] === 'string' ? obj['project_name'] : undefined
+    typeof obj['project_name'] === 'string'
+      ? obj['project_name']
+      : typeof obj['project'] === 'string'
+        ? obj['project']
+        : undefined
 
   return { projectName, phases }
 }

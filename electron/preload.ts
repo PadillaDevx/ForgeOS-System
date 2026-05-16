@@ -52,6 +52,12 @@ export interface ElectronAPI {
     getRepos: () => Promise<unknown>
     getIssues: (owner: string, repo: string) => Promise<unknown>
     getGitHubUser: () => Promise<unknown>
+    getGitHubProjects: () => Promise<unknown>
+    createGitHubProject: (title: string, description?: string) => Promise<unknown>
+    closeGitHubProject: (projectId: string) => Promise<unknown>
+    reopenGitHubProject: (projectId: string) => Promise<unknown>
+    getGitHubProjectItems: (projectId: string) => Promise<unknown>
+    updateGitHubProjectItemStatus: (projectId: string, itemId: string, fieldId: string, optionId: string | null) => Promise<unknown>
 
     // Metrics
     getAllMetrics: () => Promise<unknown>
@@ -133,6 +139,14 @@ const api: ElectronAPI = {
     getRepos: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_REPOS),
     getIssues: (owner, repo) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_ISSUES, owner, repo),
     getGitHubUser: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_USER),
+    getGitHubProjects: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_PROJECTS),
+    createGitHubProject: (title: string, description?: string) =>
+        ipcRenderer.invoke(IPC_CHANNELS.GITHUB_CREATE_PROJECT, title, description),
+    closeGitHubProject: (projectId: string) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_CLOSE_PROJECT, projectId),
+    reopenGitHubProject: (projectId: string) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_REOPEN_PROJECT, projectId),
+    getGitHubProjectItems: (projectId: string) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_PROJECT_ITEMS, projectId),
+    updateGitHubProjectItemStatus: (projectId, itemId, fieldId, optionId) =>
+        ipcRenderer.invoke(IPC_CHANNELS.GITHUB_UPDATE_PROJECT_ITEM_STATUS, projectId, itemId, fieldId, optionId),
 
     // Metrics
     getAllMetrics: () => ipcRenderer.invoke(IPC_CHANNELS.METRICS_GET_ALL),

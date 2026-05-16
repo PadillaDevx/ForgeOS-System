@@ -47,8 +47,8 @@ export function SessionCard({ session, onClick }: SessionCardProps): React.JSX.E
 
     return (
         <article
-            className={`rounded-lg border bg-evergreen-card p-4 transition-colors ${onClick ? 'cursor-pointer hover:border-evergreen-accent/50' : ''
-                } ${isCompleted ? 'border-evergreen-border' : 'border-yellow-800/30'}`}
+            className={`tonal-surface rounded-xl p-4 transition-colors ${onClick ? 'cursor-pointer hover:border-primary/30' : ''
+                } ${!isCompleted ? 'border-tertiary-container/30' : ''}`}
             onClick={() => onClick?.(session)}
             role={onClick ? 'button' : undefined}
             tabIndex={onClick ? 0 : undefined}
@@ -67,15 +67,15 @@ export function SessionCard({ session, onClick }: SessionCardProps): React.JSX.E
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                        <p className="font-mono text-xs text-evergreen-muted">{session.repo_name}</p>
+                        <p className="text-code-sm font-code-sm text-on-surface-variant">{session.repo_name}</p>
                         {isPaused && (
-                            <span className="rounded-full bg-yellow-900/30 px-2 py-0.5 font-sans text-xs text-yellow-500">
+                            <span className="rounded-full bg-tertiary-container/30 px-2 py-0.5 text-code-sm font-code-sm text-tertiary">
                                 Paused
                             </span>
                         )}
                     </div>
-                    <p className="mt-0.5 truncate font-sans text-sm font-medium text-evergreen-text">
-                        <span className="mr-1.5 font-mono text-xs text-evergreen-muted">
+                    <p className="mt-0.5 truncate text-body-md font-medium text-on-surface">
+                        <span className="mr-1.5 text-code-sm font-code-sm text-on-surface-variant">
                             #{session.issue_id}
                         </span>
                         {session.issue_title}
@@ -84,20 +84,20 @@ export function SessionCard({ session, onClick }: SessionCardProps): React.JSX.E
 
                 <div className="shrink-0 text-right">
                     {session.duration_ms != null && session.duration_ms > 0 ? (
-                        <p className="font-mono text-sm font-medium text-evergreen-accent-bright">
+                        <p className="text-code-sm font-code-sm font-medium text-primary">
                             {formatDuration(session.duration_ms)}
                         </p>
                     ) : (
-                        <p className="font-mono text-sm text-evergreen-muted">—</p>
+                        <p className="text-code-sm font-code-sm text-on-surface-variant">—</p>
                     )}
-                    <p className="mt-0.5 font-sans text-xs text-evergreen-muted">
+                    <p className="mt-0.5 text-code-sm font-code-sm text-on-surface-variant">
                         {formatDate(session.started_at)}
                     </p>
                 </div>
             </div>
 
             {session.result_note && (
-                <p className="mt-3 line-clamp-2 font-sans text-xs text-evergreen-muted">
+                <p className="mt-3 line-clamp-2 text-code-sm font-code-sm text-on-surface-variant">
                     {session.result_note}
                 </p>
             )}

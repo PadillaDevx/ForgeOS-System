@@ -1,0 +1,896 @@
+{
+  "project": "HematoDX — Sistema de Apoyo Diagnóstico en Hematología",
+  "version": "1.0.0",
+  "fase1_target": "localStorage + UI funcional",
+  "total_phases": 8,
+  "phases": [
+    {
+      "id": 1,
+      "title": "Autenticación y sesión",
+      "color": "#185FA5",
+      "objective": "Verificar que el acceso al sistema funciona correctamente para los 4 roles",
+      "items": [
+        {
+          "id": "1-01",
+          "title": "Login con credenciales correctas",
+          "description": "Ingresar email y contraseña válidos, el sistema debe redirigir al dashboard correspondiente al rol",
+          "priority": "critical",
+          "roles": ["admin", "hematologist", "pathologist", "physician"],
+          "test_cases": [
+            "admin@hematodx.mx / Admin2024! → dashboard admin",
+            "hematologo@hematodx.mx / Hema2024! → dashboard usuario",
+            "patologo@hematodx.mx / Path2024! → dashboard usuario",
+            "medico@hematodx.mx / Med2024! → dashboard usuario"
+          ]
+        },
+        {
+          "id": "1-02",
+          "title": "Error visible con credenciales incorrectas",
+          "description": "Ingresar datos erróneos, debe aparecer mensaje de error claro sin romper la UI",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Email correcto + contraseña incorrecta → mensaje error",
+            "Email incorrecto + contraseña correcta → mensaje error",
+            "Ambos incorrectos → mensaje error",
+            "Campos vacíos → validación antes de llamar al servicio"
+          ]
+        },
+        {
+          "id": "1-03",
+          "title": "Rol Admin carga dashboard panorámico",
+          "description": "El admin debe ver todos los estudios de todos los usuarios con estadísticas globales",
+          "priority": "critical",
+          "roles": ["admin"],
+          "test_cases": [
+            "Admin ve estudios de hematólogo + patólogo + médico",
+            "Admin ve total activos, pendientes, completados, requieren revisión",
+            "Admin puede buscar cualquier paciente del sistema"
+          ]
+        },
+        {
+          "id": "1-04",
+          "title": "Rol Hematólogo ve solo sus estudios",
+          "description": "El hematólogo solo debe ver los estudios que él creó, no los de otros usuarios",
+          "priority": "critical",
+          "roles": ["hematologist"],
+          "test_cases": [
+            "Hematólogo login → solo aparecen estudios con createdBy = su ID",
+            "No puede ver estudios del patólogo ni del médico",
+            "Puede crear nuevos estudios",
+            "Puede validar estudios (cambiar estado a completado)"
+          ]
+        },
+        {
+          "id": "1-05",
+          "title": "Rol Patólogo ve solo sus estudios y puede validar",
+          "description": "El patólogo ve sus propios estudios y tiene permiso de validar",
+          "priority": "critical",
+          "roles": ["pathologist"],
+          "test_cases": [
+            "Patólogo login → solo sus estudios",
+            "Botón validar visible y funcional",
+            "No puede ver estudios del hematólogo ni del médico"
+          ]
+        },
+        {
+          "id": "1-06",
+          "title": "Rol Médico tratante ve solo sus estudios, sin validar",
+          "description": "El médico puede crear y consultar estudios pero NO puede validarlos",
+          "priority": "critical",
+          "roles": ["physician"],
+          "test_cases": [
+            "Médico login → solo sus estudios",
+            "Botón validar NO aparece o está deshabilitado",
+            "Puede crear estudios",
+            "No puede cambiar estado a completado"
+          ]
+        },
+        {
+          "id": "1-07",
+          "title": "Logout limpia sesión y redirige al login",
+          "description": "Al cerrar sesión se elimina el token de localStorage y no se puede acceder a rutas protegidas",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Click logout → redirige a /login",
+            "Intentar acceder a /dashboard después de logout → redirige a /login",
+            "localStorage no contiene datos de sesión tras logout"
+          ]
+        },
+        {
+          "id": "1-08",
+          "title": "Sesión persiste al recargar la página",
+          "description": "Si el usuario recarga el navegador debe seguir autenticado",
+          "priority": "data",
+          "roles": ["all"],
+          "test_cases": [
+            "Login → recargar página → sigue en dashboard",
+            "El nombre y rol del usuario siguen visibles en topbar",
+            "Los datos cargados son los correctos para ese rol"
+          ]
+        },
+        {
+          "id": "1-09",
+          "title": "Rutas protegidas bloquean acceso sin sesión",
+          "description": "Intentar acceder a cualquier ruta sin estar autenticado redirige al login",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Acceder a /dashboard sin login → /login",
+            "Acceder a /studies sin login → /login",
+            "Acceder a /admin sin login → /login",
+            "Admin intentar acceder a ruta exclusiva de admin sin login → /login"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Dashboard y navegación",
+      "color": "#0F6E56",
+      "objective": "Verificar que cada rol ve la información correcta en su dashboard y puede navegar sin errores",
+      "items": [
+        {
+          "id": "2-01",
+          "title": "Dashboard admin muestra estadísticas globales",
+          "description": "Las 4 tarjetas de estadísticas deben reflejar datos reales de todos los usuarios",
+          "priority": "critical",
+          "roles": ["admin"],
+          "test_cases": [
+            "Total activos = suma de estudios de todos los usuarios",
+            "Pendientes = estudios con status 'in_analysis'",
+            "Completados = estudios con status 'completed'",
+            "Requieren revisión = estudios con status 'requires_review'"
+          ]
+        },
+        {
+          "id": "2-02",
+          "title": "Dashboard usuario muestra solo sus estudios",
+          "description": "Las estadísticas y lista de estudios deben filtrar por el usuario actual",
+          "priority": "critical",
+          "roles": ["hematologist", "pathologist", "physician"],
+          "test_cases": [
+            "Crear estudio con usuario A → no aparece en dashboard de usuario B",
+            "Las estadísticas solo cuentan estudios propios",
+            "La lista de estudios recientes solo muestra los propios"
+          ]
+        },
+        {
+          "id": "2-03",
+          "title": "Buscador filtra por paciente, diagnóstico y muestra",
+          "description": "El campo de búsqueda debe encontrar estudios por múltiples criterios",
+          "priority": "ux",
+          "roles": ["admin", "hematologist", "pathologist", "physician"],
+          "test_cases": [
+            "Buscar por nombre del paciente → aparecen sus estudios",
+            "Buscar por ID del estudio (HEM-...) → aparece ese estudio",
+            "Buscar por diagnóstico presuntivo → aparecen estudios con ese dx",
+            "Buscar por tipo de muestra → filtra correctamente",
+            "Búsqueda vacía → muestra todos"
+          ]
+        },
+        {
+          "id": "2-04",
+          "title": "Badges de estado se muestran con colores correctos",
+          "description": "Cada estado del estudio debe tener su color y texto correspondiente",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "En análisis → badge azul",
+            "Completado → badge verde",
+            "Requiere revisión → badge rojo/naranja",
+            "Pendiente → badge gris/amarillo"
+          ]
+        },
+        {
+          "id": "2-05",
+          "title": "Botón Nuevo estudio respeta permisos por rol",
+          "description": "Solo los roles con permiso de edición deben ver y poder usar el botón de crear estudio",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Admin → puede crear",
+            "Hematólogo → puede crear",
+            "Patólogo → puede crear",
+            "Médico tratante → puede crear",
+            "Usuario sin rol definido → NO puede crear"
+          ]
+        },
+        {
+          "id": "2-06",
+          "title": "Navegación sidebar funciona sin romper rutas",
+          "description": "Todos los enlaces del menú lateral llevan a la vista correcta",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Click Estudios → /studies",
+            "Click Pacientes → /patients",
+            "Click Panel (admin) → /admin",
+            "Click Usuarios (admin) → /admin/users",
+            "Click Configuración → /settings",
+            "Ningún link produce error 404"
+          ]
+        },
+        {
+          "id": "2-07",
+          "title": "Panel admin muestra lista de usuarios activos",
+          "description": "El administrador puede ver todos los usuarios registrados con su rol y estado",
+          "priority": "critical",
+          "roles": ["admin"],
+          "test_cases": [
+            "Lista muestra los 4 usuarios seed",
+            "Cada usuario muestra nombre, email, rol y estado activo/inactivo",
+            "Admin NO aparece en la lista de estudios activos de otros"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Creación y edición de estudios",
+      "color": "#993C1D",
+      "objective": "Verificar que el flujo completo de crear un estudio funciona y persiste correctamente",
+      "items": [
+        {
+          "id": "3-01",
+          "title": "Formulario nuevo estudio guarda en localStorage",
+          "description": "Al completar el formulario y guardar, el estudio debe aparecer en la lista",
+          "priority": "critical",
+          "roles": ["admin", "hematologist", "pathologist", "physician"],
+          "test_cases": [
+            "Llenar todos los campos requeridos → guardar → aparece en lista",
+            "Recargar página → el estudio sigue existiendo",
+            "El estudio tiene el ID generado automáticamente"
+          ]
+        },
+        {
+          "id": "3-02",
+          "title": "ID clínico se genera automáticamente",
+          "description": "El ID debe tener formato HEM-YYYYMMDD-XXXX y generarse sin intervención del usuario",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Crear estudio → ID generado con fecha actual",
+            "Dos estudios creados el mismo día → IDs diferentes",
+            "El ID aparece en el breadcrumb y en la lista"
+          ]
+        },
+        {
+          "id": "3-03",
+          "title": "Tipo de muestra pobla correctamente el etiquetado",
+          "description": "Al seleccionar el tipo de muestra, el árbol de etiquetado debe cambiar",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Sangre periférica → etiquetado muestra leucocitos/eritrocitos/plaquetas",
+            "Médula ósea → etiquetado muestra series mieloide/eritroide/megacariocítica/linfoide",
+            "Ganglio linfático → etiquetado muestra compartimentos folicular/paracortical/sinusal",
+            "Tejido sólido → etiquetado muestra células tumorales/estroma/infiltrado"
+          ]
+        },
+        {
+          "id": "3-04",
+          "title": "Diagnóstico presuntivo pobla el dropdown de confirmado",
+          "description": "Al seleccionar un diagnóstico presuntivo, solo deben aparecer los diagnósticos confirmados de esa categoría",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Presuntivo: Neoplasia mieloide → confirmado muestra LMA, NMP, NMD",
+            "Presuntivo: Neoplasia linfoide → confirmado muestra LLA-B, LLA-T, Linfoma B",
+            "Presuntivo: Condiciones no neoplásicas → confirmado muestra Reactivo, Anemia, etc.",
+            "Cambiar presuntivo → confirmado se resetea y recarga"
+          ]
+        },
+        {
+          "id": "3-05",
+          "title": "Subtipo se concatena desde estudios complementarios",
+          "description": "Al escribir el resultado de un estudio complementario, debe poblar automáticamente el subtipo del diagnóstico",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Seleccionar citometría + escribir resultado → aparece en subtipo",
+            "Seleccionar PCR/NGS + escribir resultado → concatena al diagnóstico",
+            "Diagnóstico final = presuntivo + confirmado + subtipo"
+          ]
+        },
+        {
+          "id": "3-06",
+          "title": "Estado del estudio cambia correctamente",
+          "description": "Los 4 estados deben poder cambiarse y persistir",
+          "priority": "data",
+          "roles": ["all"],
+          "test_cases": [
+            "Estado inicial al crear = En análisis",
+            "Cambiar a Requiere revisión → se guarda",
+            "Cambiar a Completado → solo si tiene permiso de validación",
+            "Cambiar a Pendiente → se guarda"
+          ]
+        },
+        {
+          "id": "3-07",
+          "title": "Solo patólogo y hematólogo pueden validar",
+          "description": "El botón de validar solo debe estar disponible para los roles autorizados",
+          "priority": "critical",
+          "roles": ["pathologist", "hematologist"],
+          "test_cases": [
+            "Patólogo puede mover estado a Completado",
+            "Hematólogo puede mover estado a Completado",
+            "Médico tratante NO puede mover estado a Completado",
+            "Admin puede mover estado a cualquiera (gestión)"
+          ]
+        },
+        {
+          "id": "3-08",
+          "title": "Calidad de muestra, tinción y tipo se guardan",
+          "description": "Los tres sub-apartados del tipo de muestra deben persistir correctamente",
+          "priority": "data",
+          "roles": ["all"],
+          "test_cases": [
+            "Calidad: Adecuada/Subóptima/No valorable → se guarda",
+            "Tinción: Wright/Giemsa/Otra → se guarda",
+            "Tipo de muestra: los 4 tipos → se guarda",
+            "Recargar página → los valores siguen siendo los mismos"
+          ]
+        },
+        {
+          "id": "3-09",
+          "title": "Campos de texto libre guardan correctamente",
+          "description": "Tratamiento y notas deben persistir con su contenido",
+          "priority": "data",
+          "roles": ["all"],
+          "test_cases": [
+            "Escribir tratamiento → guardar → recargar → texto persiste",
+            "Escribir notas clínicas → persiste",
+            "Checkboxes de eventos clínicos (síndrome anémico, etc.) → persisten",
+            "Campo adicional de notas → persiste"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Visor de imágenes (Canvas/Konva)",
+      "color": "#533F9A",
+      "objective": "Verificar que la imagen microscópica se carga, visualiza y navega correctamente",
+      "items": [
+        {
+          "id": "4-01",
+          "title": "Subida de imagen funciona y se muestra en canvas",
+          "description": "El usuario puede cargar una imagen y verla en el canvas de Konva",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Subir .jpg → aparece en canvas centrada",
+            "Subir .png → aparece en canvas centrada",
+            "Subir .tif → aparece en canvas (si el browser lo soporta)",
+            "Imagen grande (>5MB) → carga sin congelar la UI",
+            "Badge superior izquierdo muestra tipo de muestra y aumento"
+          ]
+        },
+        {
+          "id": "4-02",
+          "title": "Zoom in y zoom out funcionan",
+          "description": "Los botones de zoom y el scroll del mouse deben acercar y alejar la imagen",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Botón Zoom + → imagen se acerca",
+            "Botón Zoom - → imagen se aleja",
+            "Scroll mouse hacia arriba → zoom in",
+            "Scroll mouse hacia abajo → zoom out",
+            "Zoom centrado en posición del cursor (no en esquina)"
+          ]
+        },
+        {
+          "id": "4-03",
+          "title": "Reset zoom regresa a vista inicial",
+          "description": "El botón Reset debe volver al zoom 100% con la imagen centrada",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Hacer zoom extremo → click Reset → imagen vuelve a tamaño inicial",
+            "Mover imagen → click Reset → imagen vuelve al centro",
+            "El porcentaje de zoom en UI vuelve a mostrar 100%"
+          ]
+        },
+        {
+          "id": "4-04",
+          "title": "Pan/Mover imagen funciona en modo mover",
+          "description": "Con la herramienta Mover activa, el drag debe desplazar la imagen",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Activar herramienta Mover → cursor cambia a mano",
+            "Drag sobre imagen → imagen se desplaza",
+            "Las regiones dibujadas se mueven junto con la imagen",
+            "Click derecho también activa pan (comportamiento alternativo)"
+          ]
+        },
+        {
+          "id": "4-05",
+          "title": "Galería muestra todas las imágenes del estudio",
+          "description": "Si hay múltiples imágenes en un estudio, la galería las muestra como thumbnails",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Subir 3 imágenes → galería muestra 3 thumbnails",
+            "Click en thumbnail → carga esa imagen en el canvas",
+            "Imagen activa tiene borde azul",
+            "Imagen con anotaciones tiene badge verde con checkmark",
+            "Contador muestra '2/3' etc."
+          ]
+        },
+        {
+          "id": "4-06",
+          "title": "Anotaciones persisten al cambiar de imagen",
+          "description": "Al cambiar de imagen en la galería, las anotaciones de cada una deben guardarse",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Dibujar región en imagen 1 → cambiar a imagen 2 → volver a imagen 1 → región sigue ahí",
+            "Cada imagen tiene sus propias regiones independientes",
+            "El conteo de etiquetas cambia al cambiar de imagen"
+          ]
+        },
+        {
+          "id": "4-07",
+          "title": "Brillo y contraste ajustan la imagen en tiempo real",
+          "description": "Los sliders de brillo y contraste deben afectar la visualización inmediatamente",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Activar herramienta Brillo → aparecen dos sliders",
+            "Mover slider brillo → imagen se aclara/oscurece en tiempo real",
+            "Mover slider contraste → contraste cambia en tiempo real",
+            "Los sliders van de -100 a +100",
+            "Cerrar sliders → imagen mantiene los ajustes aplicados"
+          ]
+        },
+        {
+          "id": "4-08",
+          "title": "Mini mapa muestra la zona visible del canvas",
+          "description": "El mini mapa en la esquina inferior derecha refleja la posición actual del viewport",
+          "priority": "nice",
+          "roles": ["all"],
+          "test_cases": [
+            "Mini mapa visible en esquina inferior derecha",
+            "Rectángulo azul indica zona visible actual",
+            "Al hacer zoom o pan, el rectángulo del mini mapa se actualiza"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Herramientas de segmentación y dibujo",
+      "color": "#854F0B",
+      "objective": "Verificar que todas las herramientas de creación de regiones funcionan sobre el canvas",
+      "items": [
+        {
+          "id": "5-01",
+          "title": "Herramienta Rectángulo crea región correctamente",
+          "description": "Con Rect activo, drag sobre el canvas debe crear un rectángulo con color y número",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Activar Rect → cursor cambia a crosshair",
+            "Drag → se dibuja preview del rectángulo en tiempo real",
+            "Soltar mouse → rectángulo queda guardado con color",
+            "Número de región visible dentro del rectángulo",
+            "Rectángulo muy pequeño (<5px) → no se crea"
+          ]
+        },
+        {
+          "id": "5-02",
+          "title": "Herramienta Círculo crea región correctamente",
+          "description": "Con Círculo activo, drag debe crear un círculo desde el punto de origen",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Activar Circ → cursor crosshair",
+            "Drag → preview del círculo con radio dinámico",
+            "Soltar → círculo guardado",
+            "Radio muy pequeño (<5px) → no se crea"
+          ]
+        },
+        {
+          "id": "5-03",
+          "title": "Herramienta Polígono crea región con múltiples puntos",
+          "description": "Click para agregar vértices, doble clic para cerrar el polígono",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Activar Políg → cursor crosshair",
+            "Click 1, 2, 3... → puntos conectados con línea punteada",
+            "Doble clic → polígono se cierra y guarda",
+            "Menos de 3 puntos + doble clic → no se crea",
+            "Polígono guardado tiene relleno semitransparente"
+          ]
+        },
+        {
+          "id": "5-04",
+          "title": "Herramienta Pincel traza contorno freehand",
+          "description": "Con Pincel activo, el drag debe trazar una línea continua siguiendo el movimiento",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Activar Pincel → cursor cambia",
+            "Click + drag → traza línea continua suavizada",
+            "Soltar → trazo guardado como región",
+            "Tension 0.5 hace la línea suave, no cuadrada"
+          ]
+        },
+        {
+          "id": "5-05",
+          "title": "Herramienta Seleccionar permite mover regiones",
+          "description": "Con Seleccionar activo, click en región la selecciona y permite moverla",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Activar Sel → click en región → región resaltada (borde más grueso)",
+            "Drag sobre región seleccionada → se mueve",
+            "Click en área vacía → deselecciona"
+          ]
+        },
+        {
+          "id": "5-06",
+          "title": "Borrar elimina la región seleccionada",
+          "description": "El botón Borrar debe eliminar solo la región actualmente seleccionada",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Seleccionar región → click Borrar → región desaparece",
+            "Sin región seleccionada → botón Borrar deshabilitado o no hace nada",
+            "Otras regiones no se ven afectadas"
+          ]
+        },
+        {
+          "id": "5-07",
+          "title": "Deshacer y Rehacer funcionan correctamente",
+          "description": "Ctrl+Z debe deshacer la última acción, Ctrl+Y rehacerla",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Dibujar región → Deshacer → región desaparece",
+            "Deshacer → Rehacer → región vuelve",
+            "Deshacer múltiples veces → historial respetado",
+            "Shortcut Ctrl+Z funciona",
+            "Shortcut Ctrl+Y funciona"
+          ]
+        },
+        {
+          "id": "5-08",
+          "title": "Limpiar todo borra todas las regiones con confirmación",
+          "description": "El botón Limpiar debe pedir confirmación antes de borrar todo",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Click Limpiar → aparece diálogo de confirmación",
+            "Confirmar → todas las regiones borradas",
+            "Cancelar → regiones se mantienen",
+            "Después de limpiar, el conteo de etiquetas vuelve a 0"
+          ]
+        },
+        {
+          "id": "5-09",
+          "title": "Al terminar de dibujar, herramienta vuelve a Seleccionar",
+          "description": "Después de crear cualquier región, el modo activo debe cambiar automáticamente a Seleccionar",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Dibujar rectángulo → modo cambia a Sel automáticamente",
+            "Dibujar círculo → modo cambia a Sel",
+            "Cerrar polígono → modo cambia a Sel",
+            "Soltar pincel → modo cambia a Sel"
+          ]
+        },
+        {
+          "id": "5-10",
+          "title": "Herramienta Medir dibuja línea y muestra distancia en µm",
+          "description": "Con Medir activo, el drag dibuja una línea y calcula la distancia según el aumento del estudio",
+          "priority": "nice",
+          "roles": ["all"],
+          "test_cases": [
+            "Activar Medir → cursor crosshair",
+            "Drag → línea amarilla punteada en tiempo real",
+            "Soltar → texto con distancia en µm aparece junto a la línea",
+            "Aumento 40x → factor 0.25 µm/pixel",
+            "Aumento 100x → factor 0.10 µm/pixel"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Etiquetado clínico jerárquico",
+      "color": "#3B6D11",
+      "objective": "Verificar que el flujo de etiquetado cambia según el tipo de muestra y persiste correctamente",
+      "items": [
+        {
+          "id": "6-01",
+          "title": "Al dibujar región, panel de etiquetado se activa automáticamente",
+          "description": "Después de crear una región, el panel derecho debe mostrar el formulario de etiquetado con foco",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Dibujar rectángulo → panel derecho salta a sección Etiquetar",
+            "Formulario de etiquetado muestra el primer paso activo",
+            "El número de región seleccionada aparece en el aviso"
+          ]
+        },
+        {
+          "id": "6-02",
+          "title": "Etiquetado sangre periférica tiene árbol correcto",
+          "description": "Para estudios de sangre periférica el árbol debe tener leucocitos/eritrocitos/plaquetas",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Tipo muestra: Sangre periférica → Nivel 1: Leucocitos, Eritrocitos, Plaquetas, Otro",
+            "Seleccionar Leucocitos → Nivel 2: Blastos, Neutrófilos, Linfocitos, Monocitos, Eosinófilos, Basófilos",
+            "Seleccionar Eritrocitos → Nivel 2: Normal, Microcito, Esferocito, Drepanocito, Esquistocito...",
+            "Seleccionar Plaquetas → Nivel 2: Normal, Gigante, Hipogranular, Agregados"
+          ]
+        },
+        {
+          "id": "6-03",
+          "title": "Etiquetado médula ósea tiene árbol correcto",
+          "description": "Para estudios de médula ósea el árbol debe mostrar las series celulares",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Tipo muestra: Médula ósea → Nivel 1: Serie mieloide, eritroide, megacariocítica, linfoide, especiales",
+            "Serie mieloide → Nivel 2: Mieloblasto, Promielocito, Mielocito, Metamielocito, Neutrófilo...",
+            "Serie eritroide → Nivel 2: Proeritroblasto, Eritroblasto basófilo, policromatófilo, ortocromático",
+            "Campos especiales: Relación M:E (numérico), Celularidad global (dropdown)"
+          ]
+        },
+        {
+          "id": "6-04",
+          "title": "Etiquetado ganglio linfático tiene árbol correcto",
+          "description": "Para estudios de ganglio el árbol debe mostrar compartimentos y arquitectura",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Tipo muestra: Ganglio → Nivel 1: Zona folicular, paracortical, sinusal, Arquitectura, Microambiente",
+            "Zona folicular → Centrocito, Centroblasto, Célula del manto, Zona marginal",
+            "Arquitectura → selección múltiple: difuso, nodular, folicular, borramiento parcial/completo",
+            "Microambiente → selección múltiple: fibrosis, necrosis, infiltrado, vascularización"
+          ]
+        },
+        {
+          "id": "6-05",
+          "title": "Etiquetado tejido sólido tiene árbol correcto",
+          "description": "Para biopsia de tejido sólido el árbol debe mostrar células tumorales y estroma",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Tipo muestra: Tejido sólido → Nivel 1: Células tumorales, Estroma, Infiltrado inflamatorio, Distribución, Patrón",
+            "Células tumorales → Pleomórficas, Monomórficas, Con mitosis, Con necrosis",
+            "Estroma → Fibroso, Mixoide, Vascular",
+            "Patrón arquitectural → Difuso, Nodular, Folicular, Sólido, Trabecular"
+          ]
+        },
+        {
+          "id": "6-06",
+          "title": "La etiqueta asignada aparece sobre la región en el canvas",
+          "description": "Después de asignar una etiqueta, la región debe mostrar el nombre del tipo celular y tomar el color correspondiente",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Asignar Mieloblasto → región se torna azul #3b82f6, label 'Mieloblasto' visible",
+            "Asignar Eritroblasto → región roja #ef4444",
+            "Asignar Megacariocito → región naranja #f59e0b",
+            "Asignar Linfocito → región verde #22c55e",
+            "Sin etiquetar → región gris #6b7280 con ícono de advertencia"
+          ]
+        },
+        {
+          "id": "6-07",
+          "title": "Conteo de etiquetas se actualiza en tiempo real",
+          "description": "El panel de Recuento debe reflejar inmediatamente cada etiqueta asignada",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Asignar primera etiqueta Mieloblasto → aparece en recuento: Mieloblasto 1 (100%)",
+            "Asignar segunda etiqueta Eritroblasto → recuento: Mieloblasto 50%, Eritroblasto 50%",
+            "Los porcentajes se recalculan automáticamente",
+            "Las barras de progreso proporcionales se actualizan"
+          ]
+        },
+        {
+          "id": "6-08",
+          "title": "Tabla de objetos anotados muestra todas las regiones",
+          "description": "La tabla de la sección Objetos debe listar todas las regiones con su ID, etiqueta, forma e imagen",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Crear región → aparece en tabla con ID autoincremental (#1001, #1002...)",
+            "Asignar etiqueta → tabla actualiza el nombre de etiqueta",
+            "Columna Forma muestra: Rect. / Círculo / Políg. / Pincel",
+            "Click en fila → canvas hace zoom y centra esa región"
+          ]
+        },
+        {
+          "id": "6-09",
+          "title": "Campo Otro permite escribir tipo celular manualmente",
+          "description": "En cualquier nivel del árbol, la opción Otro debe habilitar un input de texto libre",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Seleccionar Otro en Nivel 1 → aparece input de texto",
+            "Escribir nombre → se guarda como la etiqueta de la región",
+            "La etiqueta personalizada aparece en tabla y recuento"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Módulo de laboratorio y cálculos",
+      "color": "#632E80",
+      "objective": "Verificar que la tabla de biometría y los cálculos automáticos funcionan correctamente",
+      "items": [
+        {
+          "id": "7-01",
+          "title": "Tabla de biometría hemática captura valores",
+          "description": "El usuario puede ingresar parámetro, unidad y valor para cada fila de la biometría",
+          "priority": "data",
+          "roles": ["all"],
+          "test_cases": [
+            "Hemoglobina: 12.5 g/dL → se guarda",
+            "Leucocitos: 8000 /µL → se guarda",
+            "Neutrófilos: 65 % → se guarda",
+            "Linfocitos: 25 % → se guarda",
+            "Plaquetas: 250000 /µL → se guarda"
+          ]
+        },
+        {
+          "id": "7-02",
+          "title": "Campo reticulocitos es opcional",
+          "description": "El campo de reticulocitos no es requerido y el formulario debe ser válido sin él",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Sin reticulocitos → formulario válido",
+            "Con reticulocitos → se habilita cálculo de PR",
+            "Campo visible pero no marcado como requerido"
+          ]
+        },
+        {
+          "id": "7-03",
+          "title": "NLR se calcula automáticamente",
+          "description": "NLR = Neutrófilos / Linfocitos, debe calcularse al ingresar ambos valores",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Neutrófilos: 65, Linfocitos: 25 → NLR = 2.60",
+            "Cambiar cualquier valor → NLR se recalcula inmediatamente",
+            "Si falta algún valor → NLR muestra '—' o 'pendiente'",
+            "Resultado redondeado a 2 decimales"
+          ]
+        },
+        {
+          "id": "7-04",
+          "title": "PLR se calcula automáticamente",
+          "description": "PLR = Plaquetas / Linfocitos, debe calcularse al ingresar ambos valores",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Plaquetas: 250000, Linfocitos absolutas: 2000 → PLR = 125.0",
+            "Cambiar valor → PLR se recalcula",
+            "Si falta valor → PLR muestra '—'"
+          ]
+        },
+        {
+          "id": "7-05",
+          "title": "MC se calcula automáticamente",
+          "description": "MC (Monocyte Count ratio) se calcula con los valores disponibles",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Valores ingresados → MC calculado correctamente",
+            "Resultado visible en sección de cálculos automáticos",
+            "Se actualiza en tiempo real"
+          ]
+        },
+        {
+          "id": "7-06",
+          "title": "PR solo se calcula si reticulocitos están capturados",
+          "description": "El cálculo de PR (Production Ratio) es condicional a tener reticulocitos",
+          "priority": "data",
+          "roles": ["all"],
+          "test_cases": [
+            "Sin reticulocitos → PR no aparece o muestra 'Requiere reticulocitos'",
+            "Con reticulocitos ingresados → PR calculado y visible",
+            "PR se actualiza si cambia el valor de reticulocitos"
+          ]
+        },
+        {
+          "id": "7-07",
+          "title": "Validación rechaza texto en campos numéricos",
+          "description": "Los campos de valores de laboratorio no deben aceptar letras ni caracteres especiales",
+          "priority": "data",
+          "roles": ["all"],
+          "test_cases": [
+            "Escribir 'abc' en campo valor → no se acepta o muestra error",
+            "Escribir valor negativo → validación según el parámetro",
+            "Escribir valor fuera de rango → advertencia visual (no bloqueo)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Rendimiento y responsivo (tablet)",
+      "color": "#4A1B0C",
+      "objective": "Verificar que el sistema es usable en el dispositivo del doctor (Lenovo Yoga Book, 1024px, 4GB RAM)",
+      "items": [
+        {
+          "id": "8-01",
+          "title": "Layout funciona en pantalla de 1024px",
+          "description": "El sistema debe ser completamente usable en 1024px de ancho sin scroll horizontal",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Visor a 1024px → los 3 paneles caben sin overflow",
+            "No aparece scrollbar horizontal en ninguna pantalla",
+            "El texto no se corta ni se superpone",
+            "Los botones de toolbar son tocables (mínimo 40x40px)"
+          ]
+        },
+        {
+          "id": "8-02",
+          "title": "Canvas no se pixela en pantalla táctil",
+          "description": "La imagen microscópica debe verse nítida en pantalla de alta densidad",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Cargar imagen en Yoga Book → imagen nítida sin pixelado",
+            "Hacer zoom → imagen mantiene calidad",
+            "devicePixelRatio considerado en el Stage de Konva"
+          ]
+        },
+        {
+          "id": "8-03",
+          "title": "Dropdowns son usables con lápiz y toque",
+          "description": "Todos los menús desplegables del etiquetado deben abrirse y seleccionarse con toque",
+          "priority": "ux",
+          "roles": ["all"],
+          "test_cases": [
+            "Tap en dropdown de tipo celular → se abre",
+            "Tap en opción del dropdown → se selecciona",
+            "Los elementos tienen mínimo 44px de altura para touch targets",
+            "El lápiz del Yoga Book puede seleccionar opciones"
+          ]
+        },
+        {
+          "id": "8-04",
+          "title": "Imagen grande no congela la UI en 4GB RAM",
+          "description": "El dispositivo del doctor tiene solo 4GB RAM y procesador Intel Atom, debe funcionar",
+          "priority": "critical",
+          "roles": ["all"],
+          "test_cases": [
+            "Cargar imagen de 10MB → UI sigue respondiendo durante carga",
+            "Hacer zoom en imagen grande → no hay lag visible mayor a 200ms",
+            "Dibujar 20 regiones → UI sigue fluida",
+            "Cambiar entre 4 imágenes del estudio → no hay memory leak visible"
+          ]
+        },
+        {
+          "id": "8-05",
+          "title": "Autoguardado funciona correctamente",
+          "description": "El sistema debe guardar automáticamente sin intervención del usuario",
+          "priority": "data",
+          "roles": ["all"],
+          "test_cases": [
+            "Asignar etiqueta → 'Autoguardado HH:MM' aparece en barra inferior",
+            "Esperar 2 minutos sin acción → autoguardado se ejecuta",
+            "Cerrar y reabrir el estudio → todos los cambios persisten",
+            "El ícono de nube cambia a estado de guardado exitoso"
+          ]
+        }
+      ]
+    }
+  ]
+}

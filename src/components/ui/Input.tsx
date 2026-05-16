@@ -22,17 +22,17 @@ export function Input({
     return (
         <div className="flex flex-col gap-1">
             {label && (
-                <label htmlFor={inputId} className="text-xs font-medium text-evergreen-muted">
+                <label htmlFor={inputId} className="text-label-caps font-label-caps text-on-surface-variant">
                     {label}
                 </label>
             )}
             <input
                 id={inputId}
                 className={[
-                    'w-full rounded border border-evergreen-border bg-evergreen-card px-3 py-2',
-                    'text-sm text-evergreen-text placeholder:text-evergreen-muted',
-                    'focus:border-evergreen-accent-bright focus:outline-none',
-                    'focus:ring-1 focus:ring-evergreen-accent-bright/50',
+                    'w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2',
+                    'text-body-md text-on-surface placeholder:text-on-surface-variant',
+                    'focus:border-primary focus:outline-none',
+                    'focus:ring-1 focus:ring-primary/50',
                     'transition-colors duration-150',
                     error ? 'border-red-500' : '',
                     className,

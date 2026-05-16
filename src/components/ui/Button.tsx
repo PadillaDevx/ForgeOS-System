@@ -16,10 +16,10 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-    primary: 'bg-evergreen-accent text-white hover:bg-evergreen-accent-bright',
+    primary: 'bg-primary text-on-primary hover:bg-primary/80',
     secondary:
-        'bg-transparent border border-evergreen-border hover:border-evergreen-accent text-evergreen-text',
-    ghost: 'bg-transparent hover:bg-evergreen-card text-evergreen-text',
+        'bg-transparent border border-outline-variant hover:border-primary text-on-surface',
+    ghost: 'bg-transparent hover:bg-surface-container text-on-surface',
     danger: 'bg-red-900/40 hover:bg-red-800/60 text-red-300',
 }
 
@@ -44,7 +44,7 @@ export function Button({
             className={[
                 'inline-flex items-center justify-center gap-2 rounded font-medium',
                 'transition-colors duration-150 focus:outline-none',
-                'focus-visible:ring-2 focus-visible:ring-evergreen-accent-bright/50',
+                'focus-visible:ring-2 focus-visible:ring-primary/50',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 variantClasses[variant],
                 sizeClasses[size],

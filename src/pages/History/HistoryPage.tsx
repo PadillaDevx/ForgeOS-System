@@ -113,11 +113,11 @@ export default function HistoryPage(): React.JSX.Element {
     return (
         <div className="flex h-full flex-col">
             {/* Header */}
-            <div className="border-b border-evergreen-border px-6 py-4">
+            <div className="border-b border-outline-variant/10 px-6 py-4">
                 <div className="flex items-center justify-between">
-                    <h1 className="font-sans text-base font-semibold text-evergreen-text">{t('history.title')}</h1>
+                    <h1 className="text-headline-sm font-headline-sm text-on-surface">{t('history.title')}</h1>
                     {filteredSessions.length > 0 && (
-                        <span className="font-sans text-xs text-evergreen-muted">
+                        <span className="text-code-sm font-code-sm text-on-surface-variant">
                             {filteredSessions.length}{' '}
                             {filteredSessions.length === 1 ? t('history.session') : t('history.sessions')}
                             {totalTime > 0 && ` · ${formatTotalTime(totalTime)}`}
@@ -131,7 +131,7 @@ export default function HistoryPage(): React.JSX.Element {
                         <select
                             value={selectedRepo}
                             onChange={(e) => setSelectedRepo(e.target.value)}
-                            className="rounded-lg border border-evergreen-border bg-evergreen-card px-3 py-1.5 font-sans text-sm text-evergreen-text focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                            className="rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-1.5 text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                             aria-label="Filter by repository"
                         >
                             {repoOptions.map((repo) => (
@@ -149,8 +149,8 @@ export default function HistoryPage(): React.JSX.Element {
                 {isLoading && (
                     <div className="flex h-40 items-center justify-center">
                         <div className="flex flex-col items-center gap-3">
-                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" />
-                            <p className="font-sans text-sm text-evergreen-muted">{t('history.loading')}</p>
+                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-outline-variant border-t-primary" />
+                            <p className="text-body-md text-on-surface-variant">{t('history.loading')}</p>
                         </div>
                     </div>
                 )}
@@ -163,21 +163,8 @@ export default function HistoryPage(): React.JSX.Element {
 
                 {!isLoading && !error && filteredSessions.length === 0 && (
                     <div className="flex h-40 flex-col items-center justify-center gap-2">
-                        <svg
-                            className="h-8 w-8 text-evergreen-muted"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1.5}
-                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                            />
-                        </svg>
-                        <p className="font-sans text-sm text-evergreen-muted">
+                        <span className="material-symbols-outlined text-on-surface-variant text-[32px]">history</span>
+                        <p className="text-body-md text-on-surface-variant">
                             {t('history.empty')}
                         </p>
                     </div>
@@ -187,7 +174,7 @@ export default function HistoryPage(): React.JSX.Element {
                     <div className="space-y-6">
                         {Array.from(groupedSessions.entries()).map(([date, daySessions]) => (
                             <section key={date}>
-                                <h2 className="mb-2 font-sans text-xs font-semibold uppercase tracking-wider text-evergreen-muted">
+                                <h2 className="mb-2 text-label-caps font-label-caps text-on-surface-variant">
                                     {date}
                                 </h2>
                                 <div className="space-y-2">

@@ -33,7 +33,7 @@ export function BarChart({
     if (data.length === 0) {
         return (
             <div className="flex items-center justify-center" style={{ height }}>
-                <p className="font-sans text-xs text-evergreen-muted">No data available</p>
+                <p className="text-code-sm font-code-sm text-on-surface-variant">No data available</p>
             </div>
         )
     }
@@ -75,9 +75,9 @@ export function BarChart({
             <div className="flex justify-around">
                 {data.map((item, i) => (
                     <div key={`label-${i}`} className="flex flex-1 flex-col items-center">
-                        <span className="font-sans text-xs text-evergreen-muted">{item.label}</span>
+                        <span className="text-code-sm font-code-sm text-on-surface-variant">{item.label}</span>
                         {item.value > 0 && (
-                            <span className="font-mono text-xs text-evergreen-accent-bright">
+                            <span className="text-code-sm font-code-sm text-primary">
                                 {formatValue(item.value)}
                             </span>
                         )}

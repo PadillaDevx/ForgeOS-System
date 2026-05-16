@@ -96,7 +96,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
     if (loading) {
         return (
             <div
-                className="flex h-full items-center justify-center bg-evergreen-bg"
+                className="flex h-full items-center justify-center bg-background"
                 aria-label={t('common.loading')}
                 data-testid="project-detail-loading"
             >
@@ -110,7 +110,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
     if (notFound || !project) {
         return (
             <div
-                className="flex h-full flex-col bg-evergreen-bg"
+                className="flex h-full flex-col bg-background"
                 data-testid="project-detail-not-found"
             >
                 <div className="border-b border-white/[0.07] px-6 py-4">
@@ -155,7 +155,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
     // ── Full detail view ──────────────────────────────────────────────────────
 
     return (
-        <div className="flex h-full flex-col overflow-hidden bg-evergreen-bg">
+        <div className="flex h-full flex-col overflow-hidden bg-background">
             {/* Top accent bar */}
             <div
                 className="h-0.5 w-full shrink-0"
@@ -187,7 +187,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
                         >
                             <Icon size={13} style={{ color: project.color }} />
                         </span>
-                        <span className="truncate font-sans text-sm font-semibold text-evergreen-text">
+                        <span className="truncate text-body-md font-semibold text-on-surface">
                             {project.name}
                         </span>
                     </div>
@@ -209,8 +209,8 @@ export default function ProjectDetailPage(): React.JSX.Element {
                             className={[
                                 'shrink-0 rounded-md px-3 py-1 font-sans text-xs transition-colors focus:outline-none',
                                 activeTab === tabId
-                                    ? 'bg-evergreen-accent/30 text-evergreen-accent-bright'
-                                    : 'text-evergreen-muted hover:text-evergreen-text',
+                                    ? 'bg-secondary-container text-on-secondary-container'
+                                    : 'text-on-surface-variant hover:text-on-surface',
                             ].join(' ')}
                         >
                             {label}

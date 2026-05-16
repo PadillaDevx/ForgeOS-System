@@ -14,10 +14,10 @@ interface BadgeProps {
 }
 
 const variantClasses: Record<BadgeVariant, string> = {
-    green: 'bg-evergreen-accent/30 text-evergreen-accent-bright',
+    green: 'bg-secondary-container text-on-secondary-container',
     yellow: 'bg-yellow-900/40 text-yellow-300',
-    red: 'bg-red-900/40 text-red-300',
-    gray: 'bg-white/5 text-evergreen-muted',
+    red: 'bg-error/20 text-error',
+    gray: 'bg-surface-container text-on-surface-variant',
 }
 
 export function Badge({

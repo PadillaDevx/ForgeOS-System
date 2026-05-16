@@ -18,6 +18,8 @@ import HistoryPage from './pages/History/HistoryPage'
 import MetricsPage from './pages/Metrics/MetricsPage'
 import ProjectsPage from './pages/Projects/ProjectsPage'
 import ProjectDetailPage from './pages/Projects/ProjectDetailPage'
+import GitHubProjectPage from './pages/GitHubProject/GitHubProjectPage'
+import DashboardPage from './pages/Dashboard/DashboardPage'
 
 /**
  * Restores the auth session from the stored token on app mount.
@@ -59,8 +61,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }): React.JSX.
 
     if (isLoading) {
         return (
-            <div className="flex h-full items-center justify-center bg-evergreen-bg">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" />
+            <div className="flex h-full items-center justify-center bg-background">
+                <div className="h-6 w-6 animate-spin rounded-full border-2 border-outline-variant border-t-primary" />
             </div>
         )
     }
@@ -86,7 +88,7 @@ function AppRoutes(): React.JSX.Element {
                     </ProtectedRoute>
                 }
             >
-                <Route index element={<Navigate to={ROUTES.REPOS} replace />} />
+                <Route index element={<DashboardPage />} />
                 <Route path={ROUTES.REPOS} element={<ReposPage />} />
                 <Route path={ROUTES.ISSUES} element={<IssuesPage />} />
                 <Route path={ROUTES.SESSION} element={<SessionPage />} />
@@ -95,8 +97,9 @@ function AppRoutes(): React.JSX.Element {
                 <Route path={ROUTES.PROJECTS} element={<ProjectsPage />} />
                 <Route path={ROUTES.PROJECT_DETAIL} element={<ProjectDetailPage />} />
                 <Route path={ROUTES.PROJECT_DETAIL_TAB} element={<ProjectDetailPage />} />
+                <Route path={ROUTES.GITHUB_PROJECT} element={<GitHubProjectPage />} />
             </Route>
-            <Route path="*" element={<Navigate to={ROUTES.REPOS} replace />} />
+            <Route path="*" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
         </Routes>
     )
 }
@@ -109,8 +112,8 @@ export default function App(): React.JSX.Element {
         <BrowserRouter>
             <React.Suspense
                 fallback={
-                    <div className="flex h-full items-center justify-center bg-evergreen-bg">
-                        <div className="h-6 w-6 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" />
+                    <div className="flex h-full items-center justify-center bg-background">
+                        <div className="h-6 w-6 animate-spin rounded-full border-2 border-outline-variant border-t-primary" />
                     </div>
                 }
             >

@@ -21,6 +21,8 @@ interface ProjectCardProps {
     project: ProjectWithProgress
     /** Called when the card body is clicked. */
     onClick: () => void
+    /** Called when the delete button is clicked. */
+    onDelete?: () => void
 }
 
 /**
@@ -32,7 +34,7 @@ interface ProjectCardProps {
  * - Up to 3 tags
  * - Time placeholder ("0h")
  */
-export function ProjectCard({ project, onClick }: ProjectCardProps): React.JSX.Element {
+export function ProjectCard({ project, onClick, onDelete }: ProjectCardProps): React.JSX.Element {
     const { t } = useTranslation()
     const Icon = resolveProjectIcon(project.icon)
 
@@ -49,7 +51,7 @@ export function ProjectCard({ project, onClick }: ProjectCardProps): React.JSX.E
         <button
             type="button"
             onClick={onClick}
-            className="group relative w-full rounded-xl border border-white/[0.07] bg-zinc-900 text-left transition-all hover:border-white/[0.14] hover:bg-zinc-800/70 hover:shadow-lg hover:shadow-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-evergreen-accent-bright/60"
+            className="tonal-surface group/card relative w-full rounded-xl text-left transition-all hover:border-primary/30 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
         >
             {/* Colored left accent bar */}
             <span
@@ -59,8 +61,8 @@ export function ProjectCard({ project, onClick }: ProjectCardProps): React.JSX.E
             />
 
             <div className="px-4 py-4 pl-5">
-                {/* Header row: icon + name + status badge */}
-                <div className="flex items-start justify-between gap-2">
+                {/* Header row: icon + name + status badge + delete */}
+                <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                         <span
                             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
@@ -68,18 +70,28 @@ export function ProjectCard({ project, onClick }: ProjectCardProps): React.JSX.E
                         >
                             <Icon size={15} style={{ color: project.color }} />
                         </span>
-                        <span className="truncate font-sans text-sm font-semibold text-evergreen-text">
+                        <span className="truncate text-body-md font-semibold text-on-surface">
                             {project.name}
                         </span>
                     </div>
-                    <Badge variant={statusVariant} className="shrink-0">
-                        {statusLabel}
-                    </Badge>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        <Badge variant={statusVariant}>{statusLabel}</Badge>
+                        {onDelete && (
+                            <button
+                                type="button"
+                                aria-label="Eliminar proyecto"
+                                onClick={(e) => { e.stopPropagation(); onDelete() }}
+                                className="rounded p-1 text-on-surface-variant opacity-0 transition-opacity hover:text-error group-hover/card:opacity-100 focus:opacity-100 focus:outline-none"
+                            >
+                                <span className="material-symbols-outlined text-[16px]">delete</span>
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Description */}
                 {project.description && (
-                    <p className="mt-2 line-clamp-2 font-sans text-xs leading-relaxed text-evergreen-muted">
+                    <p className="mt-2 line-clamp-2 text-code-sm font-code-sm leading-relaxed text-on-surface-variant">
                         {project.description}
                     </p>
                 )}
@@ -88,10 +100,10 @@ export function ProjectCard({ project, onClick }: ProjectCardProps): React.JSX.E
                 {total > 0 && (
                     <div className="mt-3">
                         <div className="mb-1 flex items-center justify-between">
-                            <span className="font-sans text-[10px] text-evergreen-muted">
+                            <span className="text-code-sm font-code-sm text-on-surface-variant">
                                 {t('projects.validationProgress')}
                             </span>
-                            <span className="font-mono text-[10px] text-evergreen-muted">
+                            <span className="text-code-sm font-code-sm text-on-surface-variant">
                                 {ok}/{total} · {progressPct}%
                             </span>
                         </div>
@@ -110,18 +122,18 @@ export function ProjectCard({ project, onClick }: ProjectCardProps): React.JSX.E
                         {visibleTags.map((tag) => (
                             <span
                                 key={tag}
-                                className="inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] text-evergreen-muted ring-1 ring-white/10"
+                                className="inline-flex items-center rounded-md px-1.5 py-0.5 text-code-sm font-code-sm text-on-surface-variant ring-1 ring-outline-variant/30"
                             >
                                 {tag}
                             </span>
                         ))}
                         {extraTags > 0 && (
-                            <span className="inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] text-evergreen-muted ring-1 ring-white/10">
+                            <span className="inline-flex items-center rounded-md px-1.5 py-0.5 text-code-sm font-code-sm text-on-surface-variant ring-1 ring-outline-variant/30">
                                 +{extraTags}
                             </span>
                         )}
                     </div>
-                    <span className="shrink-0 font-mono text-[10px] text-evergreen-muted">0h</span>
+                    <span className="shrink-0 text-code-sm font-code-sm text-on-surface-variant">0h</span>
                 </div>
             </div>
         </button>

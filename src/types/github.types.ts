@@ -17,7 +17,11 @@ export interface GitHubRepo {
     description: string | null
     stargazers_count: number
     updated_at: string
+    pushed_at?: string | null
     open_issues_count: number
+    language?: string | null
+    forks_count?: number
+    private?: boolean
     html_url: string
     owner: {
         login: string
@@ -42,4 +46,51 @@ export interface GitHubIssue {
     updated_at: string
     html_url: string
     repository_full_name: string
+}
+
+export interface GitHubProject {
+    /** GraphQL node ID (used for mutations) */
+    id: string
+    /** Sequential project number within the owner */
+    number: number
+    title: string
+    shortDescription: string | null
+    url: string
+    closed: boolean
+    updatedAt: string
+    readme: string | null
+}
+
+// ─── GitHub Projects v2 Board ─────────────────────────────────────────────────
+
+export type GitHubProjectItemContentType = 'Issue' | 'PullRequest' | 'DraftIssue'
+export type GitHubProjectItemState = 'open' | 'closed' | 'merged'
+
+export interface GitHubProjectItem {
+    id: string
+    type: GitHubProjectItemContentType
+    title: string
+    number: number | null
+    state: GitHubProjectItemState | null
+    url: string | null
+    repoName: string | null
+    statusName: string | null
+    statusOptionId: string | null
+}
+
+export interface GitHubProjectStatusOption {
+    id: string
+    name: string
+    /** GitHub color enum: RED | ORANGE | YELLOW | GREEN | BLUE | PURPLE | PINK | GRAY */
+    color: string
+}
+
+export interface GitHubProjectBoard {
+    /** Node ID of the "Status" single-select field — required for mutations */
+    fieldId: string
+    columns: Array<{
+        option: GitHubProjectStatusOption
+        items: GitHubProjectItem[]
+    }>
+    noStatus: GitHubProjectItem[]
 }

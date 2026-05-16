@@ -1,159 +1,345 @@
-# TASKS.md — ForgeOS: Projects & Functional Validation
+# Plan
 
 ## Problem
-ForgeOS is a fully functional Electron + React + SQLite desktop app. Projects are stored in a flat JSON file, lack rich metadata, and have no connection to validation, sessions, or metrics. The system needs a complete redesign of the project entity as the central organizing unit of the application, with functional validation (phase/item checklists, JSON import, templates) as the core differentiator.
+
+ForgeOS (internal package: `devtrack`) is an Electron 34 + React 18 + TypeScript desktop app for development traceability. Over time, the codebase has accumulated:
+
+- **Dead code**: unused imports, orphaned variables, debug `console.log` statements, and a locally-redefined interface that shadows the canonical one in `src/types/`.
+- **Duplicated logic**: the `safeHandle<T>` utility is copy-pasted verbatim into 3 separate IPC files; time-formatting functions (`formatMs`, `formatHm`, `formatTime`, `relativeTime`, `formatRelativeTime`) are defined privately in 5 different files despite being functionally identical.
+- **Architecture violations**: 18 renderer files (pages and components) import `ipc.bridge` directly, bypassing the intended service layer. The only legal caller of `window.electronAPI` is `src/services/ipc.bridge.ts`; all other renderer code must go through named service modules.
+- **Inflated files**: `ProjectsPage.tsx` (965 lines), `github.ipc.ts` (636 lines), `GitHubProjectPage.tsx` (563 lines), `GeneralTab.tsx` (543 lines), and others mix multiple unrelated responsibilities.
+- **Documentation**: All comments, JSDoc, and file headers are in English. Project standard requires Spanish.
 
 ## Solution
-Eight sequential features migrate projects to SQLite, rebuild the Projects UI, add a per-project detail view with tabs, implement a validation system with drag & drop phases, JSON import, template storage, session linking, and project metrics. All features use existing IPC/query patterns. New dependencies: `lucide-react`, `@dnd-kit/core`, `@dnd-kit/sortable`.
+
+A five-phase structural refactoring (no functionality changes):
+
+1. **Phase 1 — Quick Wins**: Remove dead code, fix `eslint-disable` suppressions.
+2. **Phase 2 — Shared Utilities**: Extract `safeHandle<T>` to `electron/ipc/ipc.utils.ts`; extract all time helpers to `src/utils/time.utils.ts`.
+3. **Phase 3 — Service Layer Enforcement**: Create the missing service files (`auth.service.ts`, `projects.service.ts`, `validation.service.ts`, `metrics.service.ts`); expand `github.service.ts`; update all 18 violating files to consume only service modules.
+4. **Phase 4 — File Decomposition**: Split the 5 inflated files into focused single-responsibility modules.
+5. **Phase 5 — Documentation**: Apply Spanish-language JSDoc and file headers to every modified file and all remaining untouched files.
 
 ---
 
-### Feature 1: Projects — Database Layer & Data Migration
-Migrate projects from JSON flat file (`userData/projects.json`) to SQLite. Create the `projects` table with full schema (color, icon, tags, status, updated_at). Rewrite `projects.ipc.ts` to use SQLite queries. Update TypeScript types and IPC constants. Add i18n keys.
+### Feature 1: Phase 1 — Dead Code Removal & ESLint Fix
 
-  - [x] Create `electron/db/migrations/003_projects_table.sql` — defines `projects` table with columns: id, name, description, status (active|paused|completed|archived), color, icon, tags (JSON array as TEXT), repo_name, created_at, updated_at
-  - [x] Create `electron/db/queries/projects.queries.ts` — export functions: `listProjects`, `getProjectById`, `createProject`, `updateProject`, `archiveProject`, `deleteProject`, `getProjectWithValidationProgress` using `better-sqlite3` prepared statements
-  - [x] Update `electron/db/database.ts` — add `migrateProjectsFromJson(db)` function called after `runMigrations()`: reads `userData/projects.json` if it exists and table is empty, maps old fields to new schema, inserts rows, renames file to `.bak`
-  - [x] Rewrite `electron/ipc/projects.ipc.ts` — remove all `fs` JSON I/O, import `getDb()` and all query functions, register handlers for: `projects:list`, `projects:get-by-id`, `projects:create`, `projects:update`, `projects:archive`, `projects:delete`. `list` handler returns `validationProgress: { total, ok }` per project
-  - [x] Update `src/constants/ipc.constants.ts` — add `PROJECTS_GET_BY_ID`, `PROJECTS_UPDATE`, `PROJECTS_ARCHIVE` constants under `// Projects` section
-  - [x] Update `src/types/project.types.ts` — replace `Project` interface with new shape (add color, icon, tags, status, updatedAt), add `ProjectStatus` union type, add `ProjectWithProgress` type, keep `CreateProjectInput` but extend it
-  - [x] Update `src/services/ipc.bridge.ts` — add `getProjectById(id)`, `updateProject(id, patch)`, `archiveProject(id)` bridge functions
-  - [x] Add project i18n keys to `src/i18n/translations.ts` — add `projects.*` namespace covering status labels (active, paused, completed, archived), form labels, action buttons in both `en` and `es` locales
-  - [x] Run `npm run typecheck` and fix any TypeScript errors (pre-existing errors only, none caused by Feature 1)
-  - [x] Run `vitest run --reporter=verbose` — 42 tests pass (16 new project query tests added)
-  - [x] Write tests in `electron/db/__tests__/queries.test.ts` — cover `listProjects`, `getProjectById`, `createProject`, `updateProject`, `deleteProject` using in-memory SQLite
-  - [x] Pass code review
-  - [x] Commit
+Remove three categories of dead code that have been identified with certainty and carry zero risk: a duplicate interface, debug log statements, and invalid `eslint-disable` suppressions.
+
+- [x] **Task 1.1** — Open `src/pages/Session/SessionPage.tsx`. Locate the local `interface ChecklistItem` at lines 24–29 (fields: `id`, `text`, `checked`). Delete the entire interface declaration.
+- [x] **Task 1.2** — In the same file, add `import type { ChecklistItem } from '../../types/session.types'` to the imports block. Verify `ChecklistItemRowProps.item` still resolves (the canonical interface is a superset: it also has `session_id` and `created_at`, which are compatible).
+- [x] **Task 1.3** — Open `electron/ipc/github.ipc.ts`. Delete lines 96 and 99 (the two `console.log` statements that print `Fetched N repos` and `Private: X, Public: Y`). Confirm no logic is affected — these are pure diagnostic prints.
+- [x] **Task 1.4** — Open `src/hooks/useSession.ts`, line 82. Replace `// eslint-disable-next-line react-hooks/exhaustive-deps` with a Spanish-language comment: `// Se ejecuta solo al montar — las dependencias son singletons estables`. Ensure the `useEffect` dependency array is explicitly `[]`.
+- [x] **Task 1.5** — Open `src/pages/Session/SessionPage.tsx`, line 132. Replace `// eslint-disable-line react-hooks/exhaustive-deps` with the same pattern: move the comment above the hook call and write `// Se ejecuta solo al montar — no debe re-ejecutarse al cambiar dependencias`. Ensure dependency array is explicitly `[]`.
+- [x] **Build**: verify build compiles without errors (`npm run build` or `electron-vite build`).
+- [x] **Tests**: run existing test suite (`npm run test`) and confirm all tests pass. Add a unit test in `electron/ipc/__tests__/` or an appropriate location verifying that `github.ipc` no longer emits console output during repo fetch.
+- [x] Pass code review — C1 corregido (dep array `[isLoading]` con comentario preciso + eslint-disable explicado); M1 evaluado (cambios son pre-existentes, no revertir); M2/M3/M4 comentarios traducidos al español; 198/198 tests pasan
+- [ ] Commit: `refactor: remove dead code and fix eslint suppressions (Phase 1)`
 
 ---
 
-### Feature 2: Projects List Page — UI Redesign
-Rebuild `ProjectsPage.tsx` with rich card design. Install `lucide-react`. Create color palette and icon picker components. Add status filter. Create full project creation form with color, icon, tags, and repo fields.
+### Feature 2: Phase 2A — Extract `safeHandle<T>` to Shared IPC Utility
 
-  - [x] Install `lucide-react` — run `npm install lucide-react` and verify it appears in `package.json` dependencies
-  - [x] Create `src/constants/project.constants.ts` — define `PROJECT_COLORS` array (12 objects `{ name, hex }` with dark-friendly palette), define `PROJECT_ICONS` array (~20 Lucide icon name strings: Code, Server, Globe, Database, Cpu, Package, Layers, Rocket, Shield, Zap, GitBranch, Monitor, etc.)
-  - [x] Create `src/components/ui/ColorPalette.tsx` — controlled component `<ColorPalette value onChange />` rendering 4×3 grid of circular swatches; selected swatch shows checkmark ring; keyboard-navigable
-  - [x] Create `src/components/ui/IconPicker.tsx` — controlled component `<IconPicker value onChange />` rendering scrollable grid of Lucide icons by name; selected icon highlighted with border ring
-  - [x] Create `src/components/ProjectCard.tsx` — receives `ProjectWithProgress` prop; renders: colored left border using `project.color`, Lucide icon by name, name + description (line-clamp-2), status badge, validation progress bar `ok/total`, tags (overflow hidden), click navigates to `/projects/:id`
-  - [x] Rewrite `src/pages/Projects/ProjectsPage.tsx` — header with title + "New Project" button; status filter tab bar (All | Active | Paused | Completed | Archived); responsive grid (2-col md, 3-col lg) of `<ProjectCard>`; create panel (modal or slide-over) with all new fields; `<EmptyState>` when no projects
-  - [x] Run `npm run typecheck` and fix any TypeScript errors
-  - [x] Run build check with `npm run preview` or `electron-vite build` and verify no compile errors
-  - [x] Write Vitest component tests for `ColorPalette.tsx` and `IconPicker.tsx` — verify selection behavior and rendering
-  - [x] Pass code review
-  - [x] Commit
+The identical `safeHandle<T>` function is copy-pasted in `sessions.ipc.ts`, `validation.ipc.ts`, and `validation-templates.ipc.ts`. Extract it to a single shared module.
 
----
-
-### Feature 3: Project Detail View — Tabs Architecture
-Create the `/projects/:id` route with a tabbed layout. Implement General, GitHub, Issues, and Sessions tabs (stub or functional). Add routing.
-
-  - [x] Update `src/constants/routes.constants.ts` — add `PROJECT_DETAIL: '/projects/:id'` and `PROJECT_DETAIL_TAB: '/projects/:id/:tab'`
-  - [x] Create `src/pages/Projects/ProjectDetailPage.tsx` — reads `projectId` from `useParams()`; fetches project via `ipc.getProjectById()`; renders accent bar with project color; icon + name header; tab bar: General | GitHub | Issues | Sessions | Validation; uses `:tab` URL param to persist active tab; shows 404-style state if project not found
-  - [x] Create `src/pages/Projects/tabs/GeneralTab.tsx` — editable metadata (name, description, color, icon, status, tags, repo_name); local edit mode state; Save / Cancel buttons; "Archive project" danger action; displays creation date
-  - [x] Create `src/pages/Projects/tabs/GitHubTab.tsx` — if no `repo_name`: empty state with "Link a repo" CTA; if set: calls existing GitHub IPC to fetch real-time repo data (description, stars, open issues count, last push); `shell.openExternal` link; graceful error state for API failures
-  - [x] Create `src/pages/Projects/tabs/IssuesTab.tsx` — if `repo_name` set: fetches issues via existing `github:get-issues` IPC filtered by repo; reuses existing issues list UI pattern; if no repo: empty state
-  - [x] Create `src/pages/Projects/tabs/SessionsTab.tsx` — fetches sessions via `sessions:get-by-project` IPC (added in Feature 7); for now use placeholder with `sessions:get-all` filtered client-side; shows `SessionCard` list + total time; empty state
-  - [x] Update `src/App.tsx` — add `<Route path="/projects/:id" element={<ProjectDetailPage />} />` and `<Route path="/projects/:id/:tab" element={<ProjectDetailPage />} />` nested correctly in the router
-  - [x] Run `npm run typecheck` and fix any TypeScript errors
-  - [x] Run build check and verify routing works end to end
-  - [x] Write Vitest tests for route constants and `ProjectDetailPage` mount (mock IPC)
-  - [x] Pass code review
-  - [x] Commit
+- [x] **Task 2.1** — Create `electron/ipc/ipc.utils.ts`. The file must:
+  - Import `IpcResponse` from the correct types path (check `electron/ipc/sessions.ipc.ts` imports to confirm the path, likely `'../../src/types/ipc.types'` or a local alias).
+  - Export `safeHandle<T>` with the identical signature: `async function safeHandle<T>(fn: () => T | Promise<T>): Promise<IpcResponse<T>>`.
+  - Add a Spanish-language file header JSDoc explaining the module's purpose.
+- [x] **Task 2.2** — Open `electron/ipc/sessions.ipc.ts`. Delete the local `safeHandle` function (lines 58–64). Add `import { safeHandle } from './ipc.utils'` at the top with other local imports. Verify the rest of the file uses `safeHandle` without changes.
+- [x] **Task 2.3** — Open `electron/ipc/validation.ipc.ts`. Delete the local `safeHandle` function (lines 37–43). Add the same import from `./ipc.utils`.
+- [x] **Task 2.4** — Open `electron/ipc/validation-templates.ipc.ts`. Delete the local `safeHandle` function (lines 22–28). Add the same import from `./ipc.utils`.
+- [x] **Task 2.5** — Confirm via `grep -r "safeHandle" electron/ipc/` that only `ipc.utils.ts` defines the function, and the three consumer files only import it.
+- [x] **Build**: verify build compiles without errors.
+- [x] **Tests**: run `npm run test`. Add or update a test in `electron/ipc/__tests__/` that imports `safeHandle` from `ipc.utils` and verifies it returns `{ success: true, data }` on success and `{ success: false, error }` on thrown errors.
+- [x] Pass code review — C1+M1: header/JSDoc de ipc.utils.ts traducido al español y tags no estándar eliminados; C2: header de ipc.utils.test.ts traducido; C3: projects.ipc.ts migrado a safeHandle (7 try/catch reemplazados); M4+m1: eslint-disable con comentario español y descripciones de tests en español; m3: separadores de validation.ipc.ts traducidos. 204/204 tests pasan.
+- [x] Commit: `refactor: extract safeHandle to ipc.utils.ts (Phase 2A)`
 
 ---
 
-### Feature 4: Validation — Database Schema & IPC Layer
-Create `validation_phases`, `validation_items`, and `validation_item_phases` tables (many-to-many). Build all query functions and IPC handlers. Add TypeScript types and IPC constants. Register in `main.ts`.
+### Feature 3: Phase 2B — Extract Time Utilities to `src/utils/time.utils.ts`
 
-  - [x] Create `electron/db/migrations/004_validation_schema.sql` — creates tables: `validation_phases` (id, project_id FK→projects, name, description, order_index, created_at), `validation_items` (id, project_id FK→projects, text, status DEFAULT 'pending', criticality DEFAULT 'normal', notes, validated_at, created_at), `validation_item_phases` (item_id FK→items, phase_id FK→phases, order_index, PRIMARY KEY(item_id, phase_id))
-  - [x] Create `electron/db/queries/validation.queries.ts` — export: `getPhasesWithProgress`, `getPhaseWithItems`, `createPhase`, `updatePhase`, `deletePhase`, `reorderPhases` (transaction), `createItem`, `addItemToPhase`, `updateItemStatus`, `updateItem`, `removeItemFromPhase`, `deleteItem`, `getValidationSummary`; all use prepared statements and handle FK cascade correctly
-  - [x] Create `electron/ipc/validation.ipc.ts` — register all IPC handlers for channels: `validation:get-phases`, `validation:get-phase-items`, `validation:create-phase`, `validation:update-phase`, `validation:delete-phase`, `validation:reorder-phases`, `validation:create-item`, `validation:update-item-status`, `validation:update-item`, `validation:remove-item-from-phase`, `validation:delete-item`, `validation:get-summary`, `validation:import-json`; all follow `IpcResponse<T>` pattern
-  - [x] Update `electron/main.ts` — import `registerValidationIpc` and call it after existing IPC registrations
-  - [x] Add `src/constants/ipc.constants.ts` — add all `validation:*` channel constants under `// Validation` section
-  - [x] Create `src/types/validation.types.ts` — define: `ValidationStatus` union, `ValidationCriticality` union, `ValidationPhase`, `ValidationPhaseWithProgress`, `ValidationItem`, `ValidationSummary`, `ImportPhase`, `ImportItem`, `ParsedImport` interfaces
-  - [x] Update `src/services/ipc.bridge.ts` — add all validation IPC bridge functions
-  - [x] Run `npm run typecheck` and fix any TypeScript errors
-  - [x] Write tests in `electron/db/__tests__/queries.test.ts` — cover validation query functions: createPhase, createItem, addItemToPhase, updateItemStatus, getValidationSummary, reorderPhases; use in-memory SQLite with both 003 and 004 migrations applied
-  - [x] Pass code review
-  - [x] Commit
+Five time-formatting functions are privately defined in five different files. Consolidate them into a single shared utility module.
 
----
-
-### Feature 5: Validation Tab UI
-Build the full validation UI: summary metrics header, collapsible phase cards with drag & drop reordering via dnd-kit, item rows with status cycling and inline notes, criticality badges. Install dnd-kit.
-
-  - [x] Install `@dnd-kit/core` and `@dnd-kit/sortable` — run `npm install @dnd-kit/core @dnd-kit/sortable` and verify in `package.json`
-  - [x] Create `src/components/validation/CriticalityBadge.tsx` — small badge component; prop: `criticality: ValidationCriticality`; background/text color map: critical=red-900/red-300, high=orange-900/orange-300, normal=zinc-700/zinc-400, low=zinc-800/zinc-500
-  - [x] Create `src/components/validation/StatusIcon.tsx` — renders Lucide icon for each status: ok=CheckCircle2 (green-400), broken=XCircle (red-400), partial=AlertCircle (yellow-400), pending=Circle (zinc-500), unvalidated=MinusCircle (zinc-600); prop: `status: ValidationStatus`
-  - [x] Create `src/components/validation/ValidationItemRow.tsx` — renders one validation item: status cycle button (click cycles pending→ok→broken→partial→unvalidated→pending), item text (click to edit inline with input, saves on Enter/blur), `<CriticalityBadge>`, notes toggle button; notes textarea appears inline below and saves on blur; delete button; calls IPC on each action
-  - [x] Create `src/components/validation/PhaseCard.tsx` — collapsible card; header: drag handle (useSortable from dnd-kit), order number, phase name, `X/Y` progress fraction, up-arrow button, down-arrow button, collapse/expand chevron, delete button; body (when expanded): list of `<ValidationItemRow>` + "Add item" inline form; uses `useSortable` hook for dnd integration
-  - [x] Create `src/components/validation/ValidationSummaryHeader.tsx` — 4 metric stat cards in a row: Total items (zinc), Completed ok (green), Progress % (blue), Critical pending (red); receives `ValidationSummary` prop; updates when summary changes
-  - [x] Create `src/pages/Projects/tabs/ValidationTab.tsx` — fetches summary + phases on mount; renders `<ValidationSummaryHeader>` then `<DndContext onDragEnd={handleReorder}>` wrapping `<SortableContext items={phaseIds}>` with list of `<PhaseCard>`; optimistic phase reorder: update local state first, then IPC `validation:reorder-phases`; if IPC fails, revert; "Add phase" button at bottom
-  - [x] Wire `ValidationTab` into `ProjectDetailPage.tsx` — import and render when active tab is 'validation'
-  - [x] Run `npm run typecheck` and fix any TypeScript errors
-  - [x] Run build check and verify drag & drop renders without errors
-  - [x] Write Vitest tests for `CriticalityBadge`, `StatusIcon`, and `validation-import.service` (created next feature); mock IPC calls in `ValidationTab` test
-  - [x] Pass code review
-  - [x] Commit
+- [ ] **Task 3.1** — Create `src/utils/time.utils.ts`. The file must export three functions:
+  - `formatStopwatch(ms: number): string` — formats milliseconds as `HH:MM:SS`. Copy the implementation from `src/hooks/useTimer.ts` (`formatMs`, line 26) or `src/pages/Metrics/MetricsPage.tsx` (`formatMs`, line 37) — they are identical.
+  - `formatDuration(ms: number): string` — formats milliseconds as `Xh Ym`. Copy from `src/pages/Projects/tabs/GeneralTab.tsx` (`formatTime`, line 61) or `src/pages/Dashboard/DashboardPage.tsx` (`formatHm`, line 20) — same logic.
+  - `formatRelativeTime(iso: string | null | undefined): string` — returns a human-readable relative string (`Xm`, `Xh`, `Xd`, etc.). Copy from `src/pages/Dashboard/DashboardPage.tsx` (`relativeTime`, line 32) or `src/pages/Repos/ReposPage.tsx` (`formatRelativeTime`, line 20) — same logic.
+  - Add a Spanish-language file header JSDoc.
+  - Add Spanish JSDoc for each exported function (`@param`, `@returns`).
+- [ ] **Task 3.2** — Open `src/hooks/useTimer.ts`. Delete the private `formatMs` function. Add `import { formatStopwatch } from '../utils/time.utils'`. Replace all internal usages of `formatMs(...)` with `formatStopwatch(...)`.
+- [ ] **Task 3.3** — Open `src/pages/Metrics/MetricsPage.tsx`. Delete the private `formatMs` function. Add `import { formatStopwatch } from '../../utils/time.utils'`. Replace all usages of `formatMs(...)` with `formatStopwatch(...)`.
+- [ ] **Task 3.4** — Open `src/pages/Projects/tabs/GeneralTab.tsx`. Delete the private `formatTime` function (line 61). Add `import { formatDuration } from '../../../utils/time.utils'`. Replace all usages of `formatTime(...)` with `formatDuration(...)`.
+- [ ] **Task 3.5** — Open `src/pages/Dashboard/DashboardPage.tsx`. Delete both `formatHm` (line 20) and `relativeTime` (line 32). Add `import { formatDuration, formatRelativeTime } from '../../utils/time.utils'`. Replace all usages of `formatHm(...)` with `formatDuration(...)` and `relativeTime(...)` with `formatRelativeTime(...)`.
+- [ ] **Task 3.6** — Open `src/pages/Repos/ReposPage.tsx`. Delete the private `formatRelativeTime` function (line 20). Add `import { formatRelativeTime } from '../../utils/time.utils'`. Replace all usages (the function name is the same, so only the import site changes).
+- [ ] **Task 3.7** — Run `grep -r "formatMs\|formatHm\|formatTime\|relativeTime\|formatRelativeTime" src/` to confirm no private definitions remain.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add unit tests in `src/utils/__tests__/time.utils.test.ts` covering: zero input, typical values, boundary cases (e.g., `formatDuration(0)` → `0h 0m`, `formatRelativeTime(null)` → expected fallback string, `formatStopwatch(3661000)` → `01:01:01`).
+- [ ] Pass code review
+- [ ] Commit: `refactor: extract time utilities to src/utils/time.utils.ts (Phase 2B)`
 
 ---
 
-### Feature 6: JSON Import + Validation Templates
-Implement the JSON import pipeline: file drop zone, parser/validator service, preview modal with replace/append choice. Add validation template storage and apply functionality.
+### Feature 4: Phase 3A — Create `src/services/auth.service.ts`
 
-  - [ ] Create `src/services/validation-import.service.ts` — pure renderer-side service; export: `parseImportJson(raw: string): ImportParseResult` — parses JSON, validates structure (phases array, each phase has name, each item has text, criticality defaults to 'normal' if missing/invalid), returns `{ valid, error?, data?: ParsedImport }`; export `ImportParseResult` type
-  - [ ] Create `src/components/validation/ImportPreviewModal.tsx` — receives `ParsedImport` and `hasExistingPhases: boolean` props; shows summary (X phases, Y items total), lists phase names with item counts; if `hasExistingPhases`: radio choice "Append to existing" / "Replace all existing"; "Confirm import" button calls `validation:import-json` IPC; "Cancel" closes; loading state during import; error display on failure
-  - [ ] Create `src/components/validation/ImportJsonButton.tsx` — hidden `<input type="file" accept=".json" />`; styled trigger button "Import JSON"; drag-drop zone overlay on `ValidationTab` (dragover event); on file selected/dropped: `FileReader` reads content, calls `parseImportJson`, if valid opens `<ImportPreviewModal>`, if invalid shows inline error message with specific validation failure reason
-  - [ ] Update `electron/ipc/validation.ipc.ts` — implement `validation:import-json` handler: receives `{ projectId, phases: ParsedImport['phases'], mode: 'append' | 'replace' }`; if mode='replace': DELETE all phases for project in transaction; then for each phase: INSERT phase, INSERT items, INSERT junction rows; entire operation in `db.transaction()`; return summary of created counts
-  - [ ] Create `electron/db/migrations/005_validation_templates.sql` — creates tables: `validation_templates` (id, name, description, created_at), `template_phases` (id, template_id FK→templates CASCADE, name, description, order_index), `template_items` (id, phase_id FK→template_phases CASCADE, text, criticality, order_index)
-  - [ ] Create `electron/db/queries/validation-templates.queries.ts` — export: `listTemplates`, `getTemplateWithPhases`, `saveAsTemplate` (reads all project phases/items, inserts into template tables in transaction), `applyTemplate` (reads template, calls import logic), `deleteTemplate`
-  - [ ] Create `electron/ipc/validation-templates.ipc.ts` — register: `templates:validation:list`, `templates:validation:save`, `templates:validation:apply`, `templates:validation:delete`; register in `electron/main.ts`
-  - [ ] Update `src/constants/ipc.constants.ts` — add `templates:validation:*` channel constants
-  - [ ] Update `src/services/ipc.bridge.ts` — add template IPC bridge functions
-  - [ ] Update `src/pages/Projects/tabs/ValidationTab.tsx` — add "Save as template" button in header (opens name input popover, calls `templates:validation:save`); add "Load template" button (opens `<TemplatePickerModal>` listing templates with apply action)
-  - [ ] Create `src/components/validation/TemplatePickerModal.tsx` — lists saved templates with name, description, phase count; "Apply" button calls `templates:validation:apply` with mode choice; "Delete template" button; empty state
-  - [ ] Add `templates.*` and `validation.*` i18n keys to `src/i18n/translations.ts` for both `en` and `es`
-  - [ ] Run `npm run typecheck` and fix any TypeScript errors
-  - [ ] Run build check
-  - [ ] Write Vitest tests for `validation-import.service.ts` — cover valid JSON, missing phases, missing item text, invalid criticality (should default), empty phases array, malformed JSON
-  - [ ] Write tests for `validation-templates.queries.ts` — cover saveAsTemplate and listTemplates
-  - [x] Pass code review
-  - [x] Commit
+Create a dedicated auth service so that auth-related IPC calls are no longer made directly from UI components.
 
----
-
-### Feature 7: Sessions ↔ Projects Integration
-Add `project_id` column to `work_sessions`. Update session creation to optionally associate a project. Wire `SessionsTab` to show only project-filtered sessions.
-
-  - [x] Create `electron/db/migrations/006_work_sessions_project_id.sql` — `ALTER TABLE work_sessions ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL`
-  - [x] Update `electron/db/queries/sessions.queries.ts` — add `getSessionsByProject(db, projectId)` selecting WHERE project_id = ? ORDER BY started_at DESC
-  - [x] Update `electron/ipc/sessions.ipc.ts` — add handler for `sessions:get-by-project` using `getSessionsByProject`; update `sessions:create` handler to accept optional `projectId` field in input and persist it
-  - [x] Update `src/constants/ipc.constants.ts` — add `SESSIONS_GET_BY_PROJECT: 'sessions:get-by-project'`
-  - [x] Update `src/types/session.types.ts` — add optional `projectId?: string` to `WorkSession` interface and `CreateSessionInput`
-  - [x] Update `src/services/ipc.bridge.ts` — add `getSessionsByProject(projectId: string)` bridge function
-  - [x] Update `src/pages/Projects/tabs/SessionsTab.tsx` — call `ipc.getSessionsByProject(projectId)` and remove the client-side filter placeholder from Feature 3; display sessions with `SessionCard`; show total time invested sum formatted as Xh Xm
-  - [x] Update session start flow in existing `src/pages/Session/` — add optional project selector dropdown populated from `projects:list`; pre-fill `projectId` when launching session from within a project's `SessionsTab`
-  - [x] Run `npm run typecheck` and fix any TypeScript errors
-  - [x] Run build check
-  - [x] Write tests — cover `getSessionsByProject` query and verify sessions:create correctly stores project_id
-  - [x] Pass code review
-  - [x] Commit
+- [ ] **Task 4.1** — Create `src/services/auth.service.ts`. Wrap the following IPC bridge calls, each as a named export with Spanish JSDoc:
+  - `startDeviceFlow()` → `ipc.startDeviceFlow()`
+  - `pollDeviceFlow(deviceCode: string)` → `ipc.pollDeviceFlow(deviceCode)`
+  - `saveToken(token: string)` → `ipc.saveToken(token)`
+  - `loadToken()` → `ipc.loadToken()`
+  - `logout()` → `ipc.logout()`
+  - `listProfiles()` → `ipc.listProfiles()`
+  - `switchProfile(login: string)` → `ipc.switchProfile(login)`
+  - `deleteProfile(login: string)` → `ipc.deleteProfile(login)`
+  - `getGitHubUser()` → `ipc.getGitHubUser()`
+  - Add a Spanish-language file header JSDoc explaining the module's purpose and its relationship to `ipc.bridge.ts`.
+- [ ] **Task 4.2** — Open `src/App.tsx`. Locate `AuthInitializer` (the component that calls `ipc.loadToken()` and `ipc.getGitHubUser()` inside `useEffect`). Replace those calls with `authService.loadToken()` and `authService.getGitHubUser()`. Update the import: add `import * as authService from './services/auth.service'` and remove `ipc.bridge` if it is no longer needed in `App.tsx`.
+- [ ] **Task 4.3** — Open `src/components/Layout/TopBar.tsx`. In `handleLogout`, replace `ipc.logout()` with `authService.logout()`. Update imports accordingly.
+- [ ] **Task 4.4** — Open `src/pages/Auth/AuthPage.tsx`. Replace all direct `ipc.*` auth calls (`startDeviceFlow`, `pollDeviceFlow`, `saveToken`, `getGitHubUser`, `listProfiles`, `switchProfile`, `deleteProfile`) with their `authService.*` equivalents. Verify all state transitions and error paths remain identical.
+- [ ] **Task 4.5** — Run `grep -rn "ipc\.startDeviceFlow\|ipc\.pollDeviceFlow\|ipc\.saveToken\|ipc\.loadToken\|ipc\.logout\|ipc\.listProfiles\|ipc\.switchProfile\|ipc\.deleteProfile\|ipc\.getGitHubUser" src/` to confirm zero remaining direct usage outside `auth.service.ts`.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add unit tests in `src/services/__tests__/auth.service.test.ts` that mock `ipc.bridge` and verify each exported function delegates to the correct IPC call.
+- [ ] Pass code review
+- [ ] Commit: `refactor: create auth.service.ts and migrate auth IPC calls (Phase 3A)`
 
 ---
 
-### Feature 8: Project Metrics
-Add per-project metrics: total time invested, validation progress over time, unstable modules. Surface in GeneralTab.
+### Feature 5: Phase 3B — Create `src/services/projects.service.ts`
 
-  - [x] Create `electron/db/queries/project-metrics.queries.ts` — export: `getProjectTimeInvested(db, projectId)` (SUM duration_ms WHERE project_id = ?), `getValidationProgressByDay(db, projectId)` (COUNT of validated items grouped by DATE(validated_at) for last 30 days), `getUnstableModules(db, projectId)` (per-phase count of broken+partial items, ORDER BY count DESC LIMIT 5)
-  - [x] Update `electron/ipc/projects.ipc.ts` — add `projects:get-metrics` handler that calls all three metric queries and returns `ProjectMetrics` object
-  - [x] Update `src/constants/ipc.constants.ts` — add `PROJECTS_GET_METRICS: 'projects:get-metrics'`
-  - [x] Add `ProjectMetrics` interface to `src/types/project.types.ts` — `{ totalMs, sessionCount, dailyProgress, unstableModules }`
-  - [x] Update `src/services/ipc.bridge.ts` — add `getProjectMetrics(projectId: string)` bridge function
-  - [x] Update `src/pages/Projects/tabs/GeneralTab.tsx` — after metadata section add "Project Metrics" section: `<MetricCard>` for total time (formatted Xh Xm using existing MetricCard component), bar chart (recharts BarChart) for daily validation progress (last 30 days), ordered list of top unstable modules with issue counts; show skeleton placeholders while loading; graceful empty state if no data
-  - [x] Create `docs/architecture/projects.md` — ERD diagram (Mermaid) of new project-related tables, description of each table's role, data flow diagram for projects module
-  - [x] Create `docs/architecture/validation.md` — data flow: JSON import → parser → IPC → DB → UI; schema description for validation_phases, validation_items, validation_item_phases, templates; phase reordering mechanism
-  - [x] Run `npm run typecheck` and fix any TypeScript errors
-  - [x] Run `npm run test:coverage` and verify overall coverage >= 80% on new files
-  - [x] Run build check — `electron-vite build` must complete without errors
-  - [x] Write tests for `project-metrics.queries.ts` — cover getProjectTimeInvested with known session data, getUnstableModules with mixed item statuses
-  - [x] Pass code review
+Create a dedicated projects service to encapsulate all project-related IPC calls.
+
+- [ ] **Task 5.1** — Create `src/services/projects.service.ts`. Wrap the following IPC calls with Spanish JSDoc:
+  - `listProjects()` → `ipc.listProjects()`
+  - `getProjectById(id: number)` → `ipc.getProjectById(id)`
+  - `createProject(data: CreateProjectDto)` → `ipc.createProject(data)` (confirm the DTO type from `ipc.bridge.ts`)
+  - `updateProject(id: number, data: UpdateProjectDto)` → `ipc.updateProject(id, data)`
+  - `archiveProject(id: number)` → `ipc.archiveProject(id)`
+  - `deleteProject(id: number)` → `ipc.deleteProject(id)`
+  - `getProjectMetrics(id: number)` → `ipc.getProjectMetrics(id)`
+  - Add a Spanish-language file header JSDoc.
+- [ ] **Task 5.2** — Open `src/pages/Projects/ProjectsPage.tsx`. Replace all `ipc.listProjects`, `ipc.createProject`, `ipc.deleteProject` calls with `projectsService.*`. Update imports (keep the `ipc.getRepos` and `ipc.getGitHubProjects` calls for now — they will move in Feature 7).
+- [ ] **Task 5.3** — Open `src/pages/Projects/ProjectDetailPage.tsx`. Replace `ipc.getProjectById(...)` with `projectsService.getProjectById(...)`. Update imports.
+- [ ] **Task 5.4** — Open `src/pages/Projects/tabs/GeneralTab.tsx`. Replace `ipc.updateProject`, `ipc.archiveProject`, and `ipc.getProjectMetrics` with `projectsService.*`. Update imports.
+- [ ] **Task 5.5** — Open `src/pages/Projects/tabs/SessionsTab.tsx`. If it calls `ipc.getSessionsByProject`, move that call to `metrics.service` (created in Feature 8) or `session.service`. For now, note it as a dependency and defer until Feature 8.
+- [ ] **Task 5.6** — Run `grep -rn "ipc\.listProjects\|ipc\.getProjectById\|ipc\.createProject\|ipc\.updateProject\|ipc\.archiveProject\|ipc\.deleteProject\|ipc\.getProjectMetrics" src/` to confirm zero remaining direct usage outside `projects.service.ts`.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add unit tests in `src/services/__tests__/projects.service.test.ts` mocking `ipc.bridge` and verifying delegation.
+- [ ] Pass code review
+- [ ] Commit: `refactor: create projects.service.ts and migrate project IPC calls (Phase 3B)`
+
+---
+
+### Feature 6: Phase 3C — Create `src/services/validation.service.ts`
+
+Create a dedicated validation service to encapsulate all validation and validation-template IPC calls currently spread across `ValidationTab.tsx`, `TemplatesModal.tsx`, `PhaseCard.tsx`, and `NewSessionModal.tsx`.
+
+- [ ] **Task 6.1** — Open `src/services/ipc.bridge.ts` and `src/constants/ipc.constants.ts`. Identify every function that invokes a `VALIDATION_*` or `VALIDATION_TEMPLATES_*` channel. List them: phase CRUD (create, update, delete, reorder), item CRUD (create, update, delete, reorder), validation summary, JSON import, template CRUD (list, get, create, update, delete), template items (list, add, update, delete, reorder).
+- [ ] **Task 6.2** — Create `src/services/validation.service.ts`. Wrap every identified function with its matching IPC bridge call, using Spanish JSDoc for each. Add a Spanish file header JSDoc explaining the module's purpose and relationship to `ipc.bridge.ts`.
+- [ ] **Task 6.3** — Open `src/pages/Projects/tabs/ValidationTab.tsx`. Replace all `ipc.*` validation calls with `validationService.*`. Update imports.
+- [ ] **Task 6.4** — Open `src/components/validation/TemplatesModal.tsx`. Replace all `ipc.*` template CRUD calls with `validationService.*`. Update imports.
+- [ ] **Task 6.5** — Open `src/components/validation/PhaseCard.tsx`. Replace all `ipc.*` phase/item CRUD calls with `validationService.*`. Update imports.
+- [ ] **Task 6.6** — Open `src/pages/Session/NewSessionModal.tsx`. Replace `ipc.getTemplates`, `ipc.getTemplateItems`, and `ipc.addChecklistItem` with `validationService.*`. Update imports (the `ipc.getRepos` and `ipc.getIssues` calls stay for now — they move in Feature 7).
+- [ ] **Task 6.7** — Run `grep -rn "VALIDATION_" src/pages src/components` to confirm zero remaining direct IPC channel string references in UI files.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add unit tests in `src/services/__tests__/validation.service.test.ts` mocking `ipc.bridge` and verifying each function delegates correctly.
+- [ ] Pass code review
+- [ ] Commit: `refactor: create validation.service.ts and migrate validation IPC calls (Phase 3C)`
+
+---
+
+### Feature 7: Phase 3D — Expand `src/services/github.service.ts`
+
+The current `github.service.ts` has only two zero-value pass-through wrappers (`fetchUserRepos` and `fetchRepoIssues`). Expand it to cover all GitHub-related IPC calls currently made directly in pages.
+
+- [ ] **Task 7.1** — Open `src/services/github.service.ts`. Review the two existing functions (`fetchUserRepos`, `fetchRepoIssues`). Decide whether to rename them for clarity (`getRepos`, `getIssues`) or keep the existing names for backwards compatibility. If renamed, update all existing callers in `src/hooks/useGitHub.ts`.
+- [ ] **Task 7.2** — Add the following new exported functions to `github.service.ts`, each wrapping the corresponding `ipc.bridge` call with Spanish JSDoc:
+  - `openExternal(url: string)` → `ipc.openExternal(url)`
+  - `getGitHubProjects(owner: string, repo: string)` → `ipc.getGitHubProjects(owner, repo)`
+  - `createGitHubProject(owner: string, title: string)` → `ipc.createGitHubProject(owner, title)`
+  - `closeGitHubProject(projectId: string)` → `ipc.closeGitHubProject(projectId)`
+  - `reopenGitHubProject(projectId: string)` → `ipc.reopenGitHubProject(projectId)`
+  - `getGitHubProjectItems(projectId: string)` → `ipc.getGitHubProjectItems(projectId)`
+  - `updateGitHubProjectItemStatus(itemId: string, status: string, projectId: string)` → `ipc.updateGitHubProjectItemStatus(itemId, status, projectId)` (verify exact parameter signature from `ipc.bridge.ts`)
+  - `getIssues(owner: string, repo: string)` → `ipc.getIssues(owner, repo)` (if not already covered)
+- [ ] **Task 7.3** — Open `src/pages/Repos/ReposPage.tsx`. Replace `ipc.openExternal(url)` with `githubService.openExternal(url)`. Update imports.
+- [ ] **Task 7.4** — Open `src/pages/Projects/ProjectsPage.tsx`. Replace `ipc.getRepos`, `ipc.getGitHubProjects`, `ipc.createGitHubProject` calls with `githubService.*`. Update imports.
+- [ ] **Task 7.5** — Open `src/pages/Projects/tabs/GitHubTab.tsx`. Replace `ipc.getGitHubProjectItems` and `ipc.updateGitHubProjectItemStatus` with `githubService.*`. Update imports.
+- [ ] **Task 7.6** — Open `src/pages/Projects/tabs/IssuesTab.tsx`. Replace `ipc.getIssues(...)` with `githubService.getIssues(...)`. Update imports.
+- [ ] **Task 7.7** — Open `src/pages/GitHubProject/GitHubProjectPage.tsx`. Replace all `ipc.*` GitHub calls with the corresponding `githubService.*` functions. Update imports.
+- [ ] **Task 7.8** — Open `src/pages/Session/NewSessionModal.tsx`. Replace `ipc.getRepos` and `ipc.getIssues` with `githubService.*`. Update imports.
+- [ ] **Task 7.9** — Run `grep -rn "ipc\.getRepos\|ipc\.getIssues\|ipc\.openExternal\|ipc\.getGitHubProjects\|ipc\.createGitHubProject\|ipc\.closeGitHubProject\|ipc\.reopenGitHubProject\|ipc\.getGitHubProjectItems\|ipc\.updateGitHubProjectItemStatus" src/` to confirm zero remaining direct calls outside service files.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add or expand tests in `src/services/__tests__/github.service.test.ts` covering all new functions.
+- [ ] Pass code review
+- [ ] Commit: `refactor: expand github.service.ts and migrate GitHub IPC calls (Phase 3D)`
+
+---
+
+### Feature 8: Phase 3E — Create `src/services/metrics.service.ts`
+
+Create a dedicated metrics/sessions service to cover `getAllMetrics`, `getAllSessions`, and `getSessionsByProject`.
+
+- [ ] **Task 8.1** — Create `src/services/metrics.service.ts`. Wrap the following IPC bridge calls with Spanish JSDoc:
+  - `getAllMetrics()` → `ipc.getAllMetrics()`
+  - `getAllSessions()` → `ipc.getAllSessions()`
+  - `getSessionsByProject(projectId: number)` → `ipc.getSessionsByProject(projectId)` (verify this function exists in `ipc.bridge.ts`; if the name is different, use the correct one)
+  - Add a Spanish-language file header JSDoc.
+- [ ] **Task 8.2** — Open `src/pages/Dashboard/DashboardPage.tsx`. Replace `ipc.getAllMetrics(...)` with `metricsService.getAllMetrics()`. Update imports. (The `github.service.fetchRepoIssues` call in this file is already correct and should not change.)
+- [ ] **Task 8.3** — Open `src/pages/Metrics/MetricsPage.tsx`. Replace `ipc.getAllMetrics(...)` with `metricsService.getAllMetrics()`. Update imports.
+- [ ] **Task 8.4** — Open `src/pages/History/HistoryPage.tsx`. Replace `ipc.getAllSessions(...)` with `metricsService.getAllSessions()`. Update imports.
+- [ ] **Task 8.5** — Open `src/pages/Projects/tabs/SessionsTab.tsx`. Replace `ipc.getSessionsByProject(...)` (or the equivalent `ipc.*` call) with `metricsService.getSessionsByProject(...)`. Update imports.
+- [ ] **Task 8.6** — Run `grep -rn "ipc\.getAllMetrics\|ipc\.getAllSessions\|ipc\.getSessionsByProject" src/` to confirm zero remaining direct usage outside `metrics.service.ts`.
+- [ ] **Task 8.7** — Final verification: run `grep -rn "from.*ipc\.bridge\|import.*ipc\.bridge" src/` and confirm that the only remaining consumers are the five service files (`auth.service.ts`, `projects.service.ts`, `validation.service.ts`, `github.service.ts`, `metrics.service.ts`) and `session.service.ts`.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add unit tests in `src/services/__tests__/metrics.service.test.ts` verifying delegation.
+- [ ] Pass code review
+- [ ] Commit: `refactor: create metrics.service.ts and enforce service layer boundary (Phase 3E)`
+
+---
+
+### Feature 9: Phase 4A — Decompose `src/pages/Projects/ProjectsPage.tsx`
+
+`ProjectsPage.tsx` is 965 lines and mixes at least 5 distinct UI concerns. Extract them into focused components.
+
+- [ ] **Task 9.1** — Read `src/pages/Projects/ProjectsPage.tsx` in full and identify the exact line ranges for each extractable unit: `ProjectListItem`, `ImportGitHubModal`, `GitHubProjectsSection`, and the project creation modal (may be inline).
+- [ ] **Task 9.2** — Extract `ProjectListItem` to `src/pages/Projects/ProjectListItem.tsx`. The component receives project data as props and renders a single list-row entry. Move the component definition, its local types/props interface, and any styles or sub-elements specific to it. Export it as a named export. In `ProjectsPage.tsx`, add `import { ProjectListItem } from './ProjectListItem'`.
+- [ ] **Task 9.3** — Extract `ImportGitHubModal` to `src/pages/Projects/ImportGitHubModal.tsx`. This is a self-contained modal for importing a GitHub repo as a project. Move the component definition, its local state, and any modal-specific handlers. Keep props minimal — pass only callbacks and visibility flags. Export as named export. Import it back in `ProjectsPage.tsx`.
+- [ ] **Task 9.4** — Extract `GitHubProjectsSection` to `src/pages/Projects/GitHubProjectsSection.tsx`. This sub-section renders GitHub Projects v2 boards. Move the component definition and any props interface. Export as named export. Import it back in `ProjectsPage.tsx`.
+- [ ] **Task 9.5** — Extract the project creation modal (inline form with color/icon pickers) to `src/pages/Projects/CreateProjectModal.tsx`. Move the component definition, its form state, and submission handler. Export as named export. Import it back in `ProjectsPage.tsx`.
+- [ ] **Task 9.6** — After all extractions, `ProjectsPage.tsx` should contain only: route-level state, the tab/filter logic, and the composition of the extracted components. Verify no business logic remains in the orchestrator file beyond orchestration.
+- [ ] **Task 9.7** — Verify that all service imports in the newly created files use `projectsService.*` and `githubService.*` (not `ipc.bridge` directly), since service layer was enforced in Features 5 and 7.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add component-level tests in `src/pages/Projects/__tests__/` for each new component, at minimum verifying they render without crashing.
+- [ ] Pass code review
+- [ ] Commit: `refactor: decompose ProjectsPage.tsx into focused components (Phase 4A)`
+
+---
+
+### Feature 10: Phase 4B — Split `electron/ipc/github.ipc.ts`
+
+`github.ipc.ts` is 636 lines mixing REST API handlers (repos, issues, user) with GraphQL handlers (GitHub Projects v2). Extract the GraphQL domain into its own IPC handler file.
+
+- [ ] **Task 10.1** — Read `electron/ipc/github.ipc.ts` in full. Identify the exact function names and line ranges for the six GraphQL handlers: `getGitHubProjects`, `createGitHubProject`, `closeGitHubProject`, `reopenGitHubProject`, `getGitHubProjectItems`, `updateGitHubProjectItemStatus`.
+- [ ] **Task 10.2** — Create `electron/ipc/github-projects.ipc.ts`. Define a `registerGitHubProjectsHandlers()` function that calls `ipcMain.handle(...)` for each of the six GraphQL channels. Move the six handler implementations from `github.ipc.ts` into this new function. Move any GraphQL-specific imports (e.g., `@octokit/graphql`) into this file if they are not shared with the REST handlers. Add a Spanish-language file header JSDoc.
+- [ ] **Task 10.3** — Open `electron/ipc/github.ipc.ts`. Delete the six GraphQL handler registrations and any GraphQL-only imports. Verify the cache helpers (`upsertRepoCache`, `getRepoCache`, `upsertIssueCache`, `getIssueCache`) remain in this file since they serve the REST handlers.
+- [ ] **Task 10.4** — Open `electron/main.ts`. Import `registerGitHubProjectsHandlers` from `./ipc/github-projects.ipc` and call it alongside the other handler registrations. Confirm the registration order does not break anything.
+- [ ] **Task 10.5** — Verify `IPC_CHANNELS` constants used in the new file reference the correct channel strings by cross-referencing `src/constants/ipc.constants.ts`.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add IPC handler tests in `electron/ipc/__tests__/` for `github-projects.ipc.ts` (mock `ipcMain.handle` and verify registration).
+- [ ] Pass code review
+- [ ] Commit: `refactor: split github.ipc.ts into REST and GraphQL handlers (Phase 4B)`
+
+---
+
+### Feature 11: Phase 4C — Decompose `src/pages/Repos/ReposPage.tsx`
+
+`ReposPage.tsx` is 501 lines with two full inline view-mode components (`RepoListItem` and `RepoCard`). Extract them.
+
+- [ ] **Task 11.1** — Read `src/pages/Repos/ReposPage.tsx` in full. Identify the exact line ranges for `RepoListItem` (list row component) and `RepoCard` (grid card component).
+- [ ] **Task 11.2** — Extract `RepoListItem` to `src/pages/Repos/RepoListItem.tsx`. Move the component definition and its props interface. The component should receive repo data and an `onOpenExternal` callback as props. Export as named export. Import back in `ReposPage.tsx`.
+- [ ] **Task 11.3** — Extract `RepoCard` to `src/pages/Repos/RepoCard.tsx`. Move the component definition and its props interface. Same props pattern. Export as named export. Import back in `ReposPage.tsx`.
+- [ ] **Task 11.4** — Verify `ReposPage.tsx` no longer defines any component other than `ReposPage` itself, and uses `githubService.openExternal(...)` (from Feature 7) instead of direct `ipc.*` calls.
+- [ ] **Task 11.5** — Ensure `formatRelativeTime` usage in the new files imports from `src/utils/time.utils` (from Feature 3).
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add component tests in `src/pages/Repos/__tests__/` for `RepoListItem` and `RepoCard`.
+- [ ] Pass code review
+- [ ] Commit: `refactor: extract RepoListItem and RepoCard from ReposPage (Phase 4C)`
+
+---
+
+### Feature 12: Phase 4D — Decompose `src/pages/Projects/tabs/GeneralTab.tsx`
+
+`GeneralTab.tsx` is 543 lines mixing view mode, edit form, archive confirmation, and a `recharts` metrics chart. Extract the archive confirmation and metrics chart into sub-components.
+
+- [ ] **Task 12.1** — Read `src/pages/Projects/tabs/GeneralTab.tsx` in full. Identify the exact line ranges for: the archive confirmation block (approximately lines 300–380) and the metrics/chart section (approximately lines 400–543).
+- [ ] **Task 12.2** — Extract the archive confirmation block to `src/pages/Projects/tabs/ArchiveConfirmation.tsx`. Move the component's JSX, its confirmation state variable, and the submit handler. The component receives `onConfirm: () => void` and `onCancel: () => void` as props. Export as named export. Import back in `GeneralTab.tsx`.
+- [ ] **Task 12.3** — Extract the metrics and chart section to `src/pages/Projects/tabs/ProjectMetricsChart.tsx`. Move the JSX and any chart-specific data-shaping logic. The component receives metrics data as props (no direct service calls — the parent `GeneralTab` should fetch and pass data). Export as named export. Import back in `GeneralTab.tsx`.
+- [ ] **Task 12.4** — Verify `GeneralTab.tsx` no longer contains inline component definitions, and that `formatDuration` is imported from `src/utils/time.utils` (from Feature 3), not defined locally.
+- [ ] **Task 12.5** — Verify `projectsService.getProjectMetrics` is used in `GeneralTab.tsx` (from Feature 5), not `ipc.*`.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add component tests in `src/pages/Projects/tabs/__tests__/` for `ArchiveConfirmation` and `ProjectMetricsChart`.
+- [ ] Pass code review
+- [ ] Commit: `refactor: extract ArchiveConfirmation and ProjectMetricsChart from GeneralTab (Phase 4D)`
+
+---
+
+### Feature 13: Phase 4E — Decompose `src/pages/GitHubProject/GitHubProjectPage.tsx`
+
+`GitHubProjectPage.tsx` is 563 lines with Kanban-style inline sub-components. Extract the item card to a focused component.
+
+- [ ] **Task 13.1** — Read `src/pages/GitHubProject/GitHubProjectPage.tsx` in full. Identify all inline component definitions (Kanban item card, status selector, column group, etc.) and their line ranges.
+- [ ] **Task 13.2** — Extract the Kanban item card component to `src/pages/GitHubProject/ProjectBoardItem.tsx`. Move the component definition and its props interface. Export as named export. Import back in `GitHubProjectPage.tsx`.
+- [ ] **Task 13.3** — If a status selector sub-component is identified as inline, extract it to `src/pages/GitHubProject/ProjectBoardStatusSelector.tsx`. If a column group sub-component is identified, extract it to `src/pages/GitHubProject/ProjectBoardColumn.tsx`. Only extract what exists — do not create files for components that do not exist in the current file.
+- [ ] **Task 13.4** — Verify `GitHubProjectPage.tsx` uses `githubService.*` for all IPC calls (from Feature 7), not `ipc.bridge` directly.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test`. Add component tests in `src/pages/GitHubProject/__tests__/` for `ProjectBoardItem`.
+- [ ] Pass code review
+- [ ] Commit: `refactor: extract inline components from GitHubProjectPage (Phase 4E)`
+
+---
+
+### Feature 14: Phase 5 — Documentation Standardization (Spanish)
+
+Apply Spanish-language JSDoc file headers and inline comment translation to every file modified in Phases 1–4 and to all remaining files that have not been touched yet.
+
+> **Rule**: Translate file headers, JSDoc (`@param`, `@returns`, descriptions), and inline comments. Do NOT change: variable names, function names, TypeScript identifiers, IPC channel strings, JSX attribute strings.
+
+- [ ] **Task 14.1** — Apply Spanish file header JSDoc to all newly created files from Phases 1–4:
+  - `electron/ipc/ipc.utils.ts`
+  - `electron/ipc/github-projects.ipc.ts`
+  - `src/utils/time.utils.ts`
+  - `src/services/auth.service.ts`
+  - `src/services/projects.service.ts`
+  - `src/services/validation.service.ts`
+  - `src/services/metrics.service.ts`
+  - `src/pages/Projects/ProjectListItem.tsx`
+  - `src/pages/Projects/ImportGitHubModal.tsx`
+  - `src/pages/Projects/GitHubProjectsSection.tsx`
+  - `src/pages/Projects/CreateProjectModal.tsx`
+  - `src/pages/Repos/RepoListItem.tsx`
+  - `src/pages/Repos/RepoCard.tsx`
+  - `src/pages/Projects/tabs/ArchiveConfirmation.tsx`
+  - `src/pages/Projects/tabs/ProjectMetricsChart.tsx`
+  - `src/pages/GitHubProject/ProjectBoardItem.tsx`
+  - (any other new files extracted in Phases 4D–4E)
+- [ ] **Task 14.2** — Apply Spanish file header and translate JSDoc to all Renderer `src/` files modified in Phases 1–4:
+  - `src/App.tsx`, `src/main.tsx`
+  - `src/hooks/useSession.ts`, `src/hooks/useTimer.ts`, `src/hooks/useGitHub.ts`, `src/hooks/useTranslation.ts`
+  - `src/services/github.service.ts`, `src/services/ipc.bridge.ts`, `src/services/session.service.ts`
+  - `src/pages/Session/SessionPage.tsx`, `src/pages/Session/NewSessionModal.tsx`
+  - `src/pages/Dashboard/DashboardPage.tsx`
+  - `src/pages/Metrics/MetricsPage.tsx`
+  - `src/pages/History/HistoryPage.tsx`
+  - `src/pages/Repos/ReposPage.tsx`
+  - `src/pages/Projects/ProjectsPage.tsx`, `src/pages/Projects/ProjectDetailPage.tsx`
+  - `src/pages/Projects/tabs/GeneralTab.tsx`, `src/pages/Projects/tabs/ValidationTab.tsx`, `src/pages/Projects/tabs/GitHubTab.tsx`, `src/pages/Projects/tabs/SessionsTab.tsx`, `src/pages/Projects/tabs/IssuesTab.tsx`
+  - `src/pages/Auth/AuthPage.tsx`
+  - `src/pages/GitHubProject/GitHubProjectPage.tsx`
+  - `src/components/Layout/TopBar.tsx`
+  - `src/components/validation/TemplatesModal.tsx`, `src/components/validation/PhaseCard.tsx`
+- [ ] **Task 14.3** — Apply Spanish file header and translate JSDoc to all `src/` files that require zero structural changes (documentation only):
+  - `src/types/ipc.types.ts`, `src/types/session.types.ts`, `src/types/project.types.ts`, `src/types/validation.types.ts`, `src/types/github.types.ts`
+  - `src/store/auth.store.ts`, `src/store/session.store.ts`, `src/store/ui.store.ts`, `src/store/theme.store.ts`, `src/store/language.store.ts`
+  - `src/constants/db.constants.ts`, `src/constants/project.constants.ts`
+  - `src/components/EmptyState.tsx`, `src/components/ErrorBoundary.tsx`, `src/components/ProjectCard.tsx`
+  - `src/components/Layout/AppShell.tsx`, `src/components/Layout/Sidebar.tsx`
+  - `src/services/swal.ts`, `src/services/validation-import.service.ts`
+  - `src/pages/Issues/` (any files in this directory)
+- [ ] **Task 14.4** — Apply Spanish file header and translate JSDoc to all `electron/` files modified in Phases 1–4:
+  - `electron/main.ts`, `electron/preload.ts`
+  - `electron/ipc/sessions.ipc.ts`, `electron/ipc/validation.ipc.ts`, `electron/ipc/validation-templates.ipc.ts`, `electron/ipc/github.ipc.ts`
+- [ ] **Task 14.5** — Apply Spanish file header and translate JSDoc to all remaining `electron/` files (documentation only):
+  - `electron/db/database.ts`
+  - All files in `electron/db/queries/` (verify with `ls electron/db/queries/`)
+  - `electron/ipc/auth.ipc.ts`, `electron/ipc/projects.ipc.ts`, `electron/ipc/shell.ipc.ts`, `electron/ipc/session-token.ts`
+- [ ] **Task 14.6** — Run `grep -rn "// " src/ electron/ --include="*.ts" --include="*.tsx" | grep -v "eslint\|@ts-\|http\|https" | grep -E "[a-zA-Z]{4}"` to identify any remaining English-language inline comments and translate them.
+- [ ] **Task 14.7** — Verify excluded files are untouched:
+  - `src/i18n/translations.ts` — bilingual by design, no changes needed.
+  - `src/constants/routes.constants.ts`, `src/constants/ipc.constants.ts` — constants only, no prose comments to translate.
+  - `electron/db/migrations/*.sql` — SQL files, no prose.
+- [ ] **Build**: verify build compiles without errors.
+- [ ] **Tests**: run `npm run test` to confirm no tests were broken by documentation changes (documentation does not affect runtime behavior).
+- [ ] Pass code review
+- [ ] Commit: `docs: standardize all comments and JSDoc to Spanish (Phase 5)`

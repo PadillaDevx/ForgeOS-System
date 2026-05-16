@@ -46,15 +46,15 @@ function LabelBadge({ label }: { label: GitHubLabel }): React.JSX.Element {
  */
 function IssueRow({ issue }: { issue: GitHubIssue }): React.JSX.Element {
     return (
-        <div className="flex items-start gap-3 rounded-lg border border-evergreen-border bg-evergreen-card p-4 transition-colors hover:border-evergreen-accent/50">
+        <div className="tonal-surface flex items-start gap-3 rounded-xl p-4 transition-colors hover:border-primary/30">
             <AlertCircleIcon
                 size={16}
-                className="mt-0.5 shrink-0 text-evergreen-accent-bright"
+                className="mt-0.5 shrink-0 text-primary"
                 aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
-                <p className="font-sans text-sm text-evergreen-text">
-                    <span className="mr-1.5 font-mono text-xs text-evergreen-muted">#{issue.number}</span>
+                <p className="text-body-md text-on-surface">
+                    <span className="mr-1.5 text-code-sm font-code-sm text-on-surface-variant">#{issue.number}</span>
                     {issue.title}
                 </p>
                 {issue.labels.length > 0 && (
@@ -132,7 +132,7 @@ export function IssuesTab({ project, onGoToGeneral }: IssuesTabProps): React.JSX
                         <button
                             type="button"
                             onClick={onGoToGeneral}
-                            className="mt-2 rounded-lg bg-evergreen-accent px-3 py-1.5 font-sans text-xs font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright"
+                            className="mt-2 rounded-lg bg-secondary-container px-3 py-1.5 text-label-caps font-label-caps font-medium text-on-secondary-container transition-colors hover:bg-secondary-container/80 focus:outline-none focus:ring-2 focus:ring-primary"
                         >
                             {t('projects.goToGeneral')}
                         </button>
@@ -184,7 +184,7 @@ export function IssuesTab({ project, onGoToGeneral }: IssuesTabProps): React.JSX
 
     return (
         <div className="space-y-2 p-6">
-            <p className="mb-3 font-sans text-xs text-evergreen-muted">
+            <p className="mb-3 text-code-sm font-code-sm text-on-surface-variant">
                 {issues.length} {t('issues.open').toLowerCase()}
             </p>
             {issues.map((issue) => (

@@ -16,13 +16,13 @@ export function EmptyState({ icon, title, subtitle, action }: EmptyStateProps): 
     return (
         <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
             {icon && (
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-evergreen-card text-evergreen-muted">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container text-on-surface-variant">
                     {icon}
                 </div>
             )}
             <div className="flex flex-col gap-1">
-                <p className="text-sm font-medium text-evergreen-text">{title}</p>
-                {subtitle && <p className="text-xs text-evergreen-muted">{subtitle}</p>}
+                <p className="text-body-md font-medium text-on-surface">{title}</p>
+                {subtitle && <p className="text-code-sm font-code-sm text-on-surface-variant">{subtitle}</p>}
             </div>
             {action}
         </div>

@@ -13,7 +13,7 @@ import type { Project } from '../../types/project.types'
 import { useTranslation } from '../../hooks/useTranslation'
 
 interface NewSessionModalProps {
-    onConfirm: (repo: GitHubRepo, issue: { number: number; title: string }, projectId?: string) => void
+    onConfirm: (repo: GitHubRepo | null, issue: { number: number; title: string }, projectId?: string) => void
     onCancel: () => void
     preselectedProjectId?: string
 }
@@ -30,11 +30,15 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
 
     const [issues, setIssues] = useState<GitHubIssue[]>([])
     const [issuesLoading, setIssuesLoading] = useState(false)
+    const [pendingIssue, setPendingIssue] = useState<GitHubIssue | null>(null)
     const [customTitle, setCustomTitle] = useState('')
     const [useCustomTitle, setUseCustomTitle] = useState(false)
 
     const [projects, setProjects] = useState<Project[]>([])
     const [selectedProjectId, setSelectedProjectId] = useState<string>(preselectedProjectId ?? '')
+
+    // Custom title for sessions without a linked issue (step 1)
+    const [directTitle, setDirectTitle] = useState('')
 
     // Load repos on mount
     useEffect(() => {
@@ -67,10 +71,11 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
         void loadProjects()
     }, [])
 
-    // Load issues when repo is selected
+    // Clicking a repo immediately advances to the issue step
     const handleSelectRepo = async (repo: GitHubRepo): Promise<void> => {
         setSelectedRepo(repo)
         setIssuesLoading(true)
+        setPendingIssue(null)
         setStep('issue')
         try {
             const result = await ipc.getIssues(repo.owner.login, repo.name)
@@ -84,16 +89,24 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
         }
     }
 
-    const handleConfirmIssue = (issue: GitHubIssue): void => {
-        if (!selectedRepo) return
-        onConfirm(selectedRepo, { number: issue.number, title: issue.title }, selectedProjectId || undefined)
+    // Confirm without a linked repo (step 1, custom title)
+    const handleConfirmDirect = (): void => {
+        const title = directTitle.trim()
+        if (!title) return
+        onConfirm(null, { number: 0, title }, selectedProjectId || undefined)
     }
 
-    const handleConfirmCustom = (): void => {
+    const handleConfirmIssue = (): void => {
         if (!selectedRepo) return
-        const title = customTitle.trim()
-        if (!title) return
-        onConfirm(selectedRepo, { number: 0, title }, selectedProjectId || undefined)
+        if (pendingIssue) {
+            onConfirm(selectedRepo, { number: pendingIssue.number, title: pendingIssue.title }, selectedProjectId || undefined)
+            return
+        }
+        if (useCustomTitle) {
+            const title = customTitle.trim()
+            if (!title) return
+            onConfirm(selectedRepo, { number: 0, title }, selectedProjectId || undefined)
+        }
     }
 
     const filteredRepos = repos.filter(
@@ -104,72 +117,154 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="new-session-modal-title"
+            onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
         >
-            <div className="w-full max-w-lg rounded-xl border border-evergreen-border bg-evergreen-card shadow-xl">
-                {/* Header */}
-                <div className="flex items-center justify-between border-b border-evergreen-border px-5 py-4">
-                    <h2
-                        id="new-session-modal-title"
-                        className="font-sans text-sm font-semibold text-evergreen-text"
-                    >
-                        {step === 'repo' ? 'Select repository' : `Issues · ${selectedRepo?.name ?? ''}`}
-                    </h2>
-                    {step === 'issue' && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setStep('repo')
-                                setIssues([])
-                                setCustomTitle('')
-                                setUseCustomTitle(false)
-                            }}
-                            className="font-sans text-xs text-evergreen-muted hover:text-evergreen-text transition-colors"
+            <div className="w-full max-w-md overflow-hidden rounded-2xl bg-surface-container-low shadow-2xl ring-1 ring-outline-variant/20">
+
+                {/* ── Header ─────────────────────────────────────────────── */}
+                <div className="flex items-center justify-between px-5 pt-5 pb-4">
+                    <div className="flex items-center gap-2 min-w-0">
+                        {step === 'issue' && (
+                            <button
+                                type="button"
+                                onClick={() => { setStep('repo'); setIssues([]); setCustomTitle(''); setUseCustomTitle(false) }}
+                                className="shrink-0 rounded-full p-1 text-on-surface-variant hover:text-primary hover:bg-primary-container/30 transition-colors focus:outline-none"
+                                aria-label="Volver a repositorios"
+                            >
+                                <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+                            </button>
+                        )}
+                        <h2
+                            id="new-session-modal-title"
+                            className="truncate text-[15px] font-semibold text-on-surface leading-tight"
                         >
-                            ← Back
-                        </button>
-                    )}
+                            {step === 'repo' ? 'Iniciar sesión' : selectedRepo?.name ?? 'Issues'}
+                        </h2>
+                        {step === 'issue' && (
+                            <span className="shrink-0 rounded-full bg-primary-container/40 px-2 py-0.5 text-[11px] font-medium text-on-primary-container">
+                                elige un issue
+                            </span>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onCancel}
+                        aria-label="Close"
+                        className="shrink-0 ml-2 rounded-full p-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors focus:outline-none"
+                    >
+                        <span className="material-symbols-outlined text-[18px]">close</span>
+                    </button>
                 </div>
 
-                {/* Body */}
-                <div className="max-h-96 overflow-y-auto p-3">
-                    {step === 'repo' && (
-                        <>
+                {/* ── Project selector ───────────────────────────────────── */}
+                {projects.length > 0 && (
+                    <div className="px-5 pb-3">
+                        <label
+                            htmlFor="new-session-project"
+                            className="block text-[11px] font-medium text-on-surface-variant/50 uppercase tracking-wide mb-1.5"
+                        >
+                            Vincular a proyecto
+                        </label>
+                        <select
+                            id="new-session-project"
+                            value={selectedProjectId}
+                            onChange={(e) => setSelectedProjectId(e.target.value)}
+                            className="w-full rounded-xl border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-[13px] text-on-surface focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-colors"
+                        >
+                            <option value="">{t('session.noProject')}</option>
+                            {projects.map((p) => (
+                                <option key={p.id} value={p.id}>{p.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
+
+                {/* ── Search / Input ──────────────────────────────────────── */}
+                {step === 'repo' && (
+                    <div className="px-4 pb-2 space-y-2">
+                        {/* Direct start: custom title without picking a repo */}
+                        <div className="flex gap-2">
+                            <input
+                                type="text"
+                                value={directTitle}
+                                onChange={(e) => setDirectTitle(e.target.value)}
+                                placeholder="Título de la sesión…"
+                                onKeyDown={(e) => { if (e.key === 'Enter') handleConfirmDirect() }}
+                                className="flex-1 rounded-xl border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-[13px] text-on-surface placeholder:text-on-surface-variant/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-colors"
+                            />
+                            <button
+                                type="button"
+                                onClick={handleConfirmDirect}
+                                disabled={!directTitle.trim()}
+                                className="shrink-0 rounded-xl bg-primary px-3 py-2 text-[12px] font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-30 focus:outline-none"
+                            >
+                                Iniciar
+                            </button>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <div className="h-px flex-1 bg-outline-variant/15" />
+                            <span className="text-[10px] uppercase tracking-widest text-on-surface-variant/40">o vincula un repo</span>
+                            <div className="h-px flex-1 bg-outline-variant/15" />
+                        </div>
+
+                        {/* Repo search */}
+                        <div className="relative">
+                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-on-surface-variant pointer-events-none">
+                                search
+                            </span>
                             <input
                                 type="text"
                                 value={repoSearch}
                                 onChange={(e) => setRepoSearch(e.target.value)}
-                                placeholder="Search repository..."
-                                className="mb-2 w-full rounded-lg border border-evergreen-border bg-evergreen-bg px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                                placeholder="Buscar repositorios…"
+                                className="w-full rounded-xl border border-outline-variant/20 bg-surface-container-high pl-9 pr-4 py-2 text-[13px] text-on-surface placeholder:text-on-surface-variant/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-colors"
                             />
+                        </div>
+                    </div>
+                )}
+
+                {/* ── Body / List ─────────────────────────────────────────── */}
+                <div className="max-h-72 overflow-y-auto px-2 pb-2">
+
+                    {/* Repo step */}
+                    {step === 'repo' && (
+                        <>
                             {reposLoading ? (
-                                <div className="flex justify-center py-8">
-                                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" />
+                                <div className="flex justify-center py-10">
+                                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-outline-variant border-t-primary" />
                                 </div>
                             ) : filteredRepos.length === 0 ? (
-                                <p className="py-6 text-center font-sans text-sm text-evergreen-muted">
-                                    No repositories found
-                                </p>
+                                <p className="py-8 text-center text-[13px] text-on-surface-variant">No se encontraron repositorios</p>
                             ) : (
-                                <ul className="space-y-0.5">
+                                <ul>
                                     {filteredRepos.map((repo) => (
                                         <li key={repo.id}>
                                             <button
                                                 type="button"
                                                 onClick={() => void handleSelectRepo(repo)}
-                                                className="w-full rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-evergreen-accent/20 focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                                                className="group w-full flex items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-surface-container-high transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
                                             >
-                                                <p className="font-mono text-xs font-medium text-evergreen-text">
-                                                    {repo.full_name}
-                                                </p>
-                                                {repo.description && (
-                                                    <p className="mt-0.5 truncate font-sans text-xs text-evergreen-muted">
-                                                        {repo.description}
+                                                <span className="material-symbols-outlined text-[16px] text-on-surface-variant shrink-0">
+                                                    folder_code
+                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate text-[13px] font-medium text-on-surface">
+                                                        {repo.full_name}
                                                     </p>
-                                                )}
+                                                    {repo.description && (
+                                                        <p className="mt-0.5 truncate text-[11px] text-on-surface-variant">
+                                                            {repo.description}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <span className="material-symbols-outlined text-[14px] text-on-surface-variant/40 shrink-0 group-hover:text-primary transition-colors">
+                                                    chevron_right
+                                                </span>
                                             </button>
                                         </li>
                                     ))}
@@ -178,90 +273,85 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
                         </>
                     )}
 
+                    {/* Issue step */}
                     {step === 'issue' && (
                         <>
-                            {/* Custom title option */}
-                            <div className="mb-2">
+                            {/* Custom title row */}
+                            <div className="pt-1 pb-1">
                                 <button
                                     type="button"
-                                    onClick={() => setUseCustomTitle((v) => !v)}
+                                    onClick={() => { setUseCustomTitle((v) => !v); setPendingIssue(null) }}
                                     className={[
-                                        'w-full rounded-lg border px-3 py-2.5 text-left font-sans text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright',
+                                        'group w-full flex items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/50',
                                         useCustomTitle
-                                            ? 'border-evergreen-accent-bright bg-evergreen-accent/10 text-evergreen-text'
-                                            : 'border-evergreen-border text-evergreen-muted hover:bg-evergreen-accent/10',
+                                            ? 'bg-primary-container/40 text-on-primary-container'
+                                            : 'hover:bg-surface-container-high text-on-surface-variant',
                                     ].join(' ')}
                                 >
-                                    + Session without issue (custom title)
+                                    <span className="material-symbols-outlined text-[16px] shrink-0">
+                                        edit_note
+                                    </span>
+                                    <span className="text-[13px] font-medium">Título personalizado</span>
                                 </button>
                                 {useCustomTitle && (
-                                    <div className="mt-2 flex gap-2">
-                                        <input
-                                            type="text"
-                                            value={customTitle}
-                                            onChange={(e) => setCustomTitle(e.target.value)}
-                                            placeholder="Session title..."
-                                            autoFocus
-                                            className="flex-1 rounded-lg border border-evergreen-border bg-evergreen-bg px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter') handleConfirmCustom()
-                                            }}
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={handleConfirmCustom}
-                                            disabled={!customTitle.trim()}
-                                            className="rounded-lg bg-evergreen-accent px-4 py-2 font-sans text-sm font-medium text-evergreen-accent-bright transition-colors hover:bg-evergreen-accent/80 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-evergreen-accent-bright"
-                                        >
-                                            Start
-                                        </button>
-                                    </div>
+                                    <input
+                                        type="text"
+                                        value={customTitle}
+                                        onChange={(e) => setCustomTitle(e.target.value)}
+                                        placeholder="Título de la sesión…"
+                                        autoFocus
+                                        className="mt-1.5 w-full rounded-xl border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-[13px] text-on-surface placeholder:text-on-surface-variant/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-colors"
+                                        onKeyDown={(e) => { if (e.key === 'Enter') handleConfirmIssue() }}
+                                    />
                                 )}
                             </div>
 
-                            <div className="mb-1 border-b border-evergreen-border" />
+                            <div className="my-1 h-px bg-outline-variant/10" />
 
                             {issuesLoading ? (
-                                <div className="flex justify-center py-8">
-                                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-evergreen-border border-t-evergreen-accent-bright" />
+                                <div className="flex justify-center py-10">
+                                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-outline-variant border-t-primary" />
                                 </div>
                             ) : issues.length === 0 ? (
-                                <p className="py-6 text-center font-sans text-sm text-evergreen-muted">
-                                    No open issues
-                                </p>
+                                <p className="py-8 text-center text-[13px] text-on-surface-variant">Sin issues abiertos</p>
                             ) : (
-                                <ul className="mt-1 space-y-0.5">
+                                <ul>
                                     {issues.map((issue) => (
                                         <li key={issue.id}>
                                             <button
                                                 type="button"
-                                                onClick={() => handleConfirmIssue(issue)}
-                                                className="w-full rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-evergreen-accent/20 focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                                                onClick={() => { setPendingIssue(issue); setUseCustomTitle(false) }}
+                                                className={[
+                                                    'group w-full flex items-start gap-3 rounded-xl px-3 py-2 text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/50',
+                                                    pendingIssue?.id === issue.id
+                                                        ? 'bg-primary/10 ring-1 ring-primary/30'
+                                                        : 'hover:bg-surface-container-high',
+                                                ].join(' ')}
                                             >
-                                                <div className="flex items-start gap-2">
-                                                    <span className="mt-0.5 shrink-0 font-mono text-xs text-evergreen-muted">
-                                                        #{issue.number}
-                                                    </span>
-                                                    <span className="font-sans text-sm text-evergreen-text leading-snug">
+                                                <span className="mt-0.5 shrink-0 text-[11px] font-mono text-on-surface-variant tabular-nums">
+                                                    #{issue.number}
+                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-[13px] text-on-surface leading-snug">
                                                         {issue.title}
-                                                    </span>
+                                                    </p>
+                                                    {issue.labels.length > 0 && (
+                                                        <div className="mt-1 flex flex-wrap gap-1">
+                                                            {issue.labels.map((label) => (
+                                                                <span
+                                                                    key={label.name}
+                                                                    className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                                                                    style={{
+                                                                        backgroundColor: `#${label.color}22`,
+                                                                        color: `#${label.color}`,
+                                                                    }}
+                                                                >
+                                                                    {label.name}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    )}
                                                 </div>
-                                                {issue.labels.length > 0 && (
-                                                    <div className="mt-1 flex flex-wrap gap-1">
-                                                        {issue.labels.map((label) => (
-                                                            <span
-                                                                key={label.name}
-                                                                className="rounded px-1.5 py-0.5 font-sans text-xs"
-                                                                style={{
-                                                                    backgroundColor: `#${label.color}26`,
-                                                                    color: `#${label.color}`,
-                                                                }}
-                                                            >
-                                                                {label.name}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                )}
                                             </button>
                                         </li>
                                     ))}
@@ -271,36 +361,28 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
                     )}
                 </div>
 
-                {/* Footer */}
-                <div className="border-t border-evergreen-border px-5 py-3 space-y-3">
-                    {/* Optional project association */}
-                    {projects.length > 0 && (
-                        <div className="flex items-center gap-2">
-                            <label htmlFor="new-session-project" className="font-sans text-xs text-evergreen-muted shrink-0">
-                                {t('session.project')}
-                            </label>
-                            <select
-                                id="new-session-project"
-                                value={selectedProjectId}
-                                onChange={(e) => setSelectedProjectId(e.target.value)}
-                                className="flex-1 rounded-md border border-evergreen-border bg-evergreen-bg px-2 py-1 font-sans text-xs text-evergreen-text focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
-                            >
-                                <option value="">{t('session.noProject')}</option>
-                                {projects.map((p) => (
-                                    <option key={p.id} value={p.id}>
-                                        {p.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
+                {/* ── Footer ─────────────────────────────────────────────── */}
+                <div className="border-t border-outline-variant/10 px-5 py-3 flex items-center justify-between">
                     <button
                         type="button"
                         onClick={onCancel}
-                        className="font-sans text-sm text-evergreen-muted transition-colors hover:text-evergreen-text focus:outline-none"
+                        className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-on-surface-variant hover:text-on-surface transition-colors focus:outline-none"
                     >
-                        Cancel
+                        Cancelar
                     </button>
+
+
+
+                    {step === 'issue' && (
+                        <button
+                            type="button"
+                            onClick={handleConfirmIssue}
+                            disabled={!pendingIssue && !(useCustomTitle && customTitle.trim())}
+                            className="rounded-lg bg-primary px-4 py-1.5 text-[12px] font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-30 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        >
+                            {t('session.modal.accept')}
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

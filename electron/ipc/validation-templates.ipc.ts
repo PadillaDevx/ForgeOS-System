@@ -6,7 +6,6 @@
 
 import { ipcMain } from 'electron'
 import { IPC_CHANNELS } from '../../src/constants/ipc.constants'
-import type { IpcResponse } from '../../src/types/ipc.types'
 import {
   listTemplates,
   getTemplateWithPhases,
@@ -15,20 +14,7 @@ import {
   saveTemplateFromProject,
   applyTemplate,
 } from '../db/queries/validation-templates.queries'
-
-/**
- * Wraps an IPC handler function in try/catch, returning IpcResponse<T>.
- */
-async function safeHandle<T>(fn: () => T | Promise<T>): Promise<IpcResponse<T>> {
-  try {
-    return { success: true, data: await fn() }
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    }
-  }
-}
+import { safeHandle } from './ipc.utils'
 
 /**
  * Registers all validation template IPC handlers.

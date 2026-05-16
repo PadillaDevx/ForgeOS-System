@@ -4,7 +4,7 @@
  * matching the SQLite schema defined in 001_initial.sql.
  */
 
-export type SessionStatus = 'activa' | 'pausada' | 'finalizada'
+export type SessionStatus = 'activa' | 'pausada' | 'finalizada' | 'cancelada'
 
 export interface WorkSession {
     id: string

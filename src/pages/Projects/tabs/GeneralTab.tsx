@@ -185,7 +185,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
             <div className="space-y-5 p-6">
                 {/* Name */}
                 <div>
-                    <label htmlFor="project-edit-name" className="mb-1.5 block font-sans text-xs font-medium text-evergreen-muted">
+                    <label htmlFor="project-edit-name" className="mb-1.5 block text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.name')} <span className="text-red-400">*</span>
                     </label>
                     <input
@@ -194,13 +194,13 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         autoFocus
-                        className="w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                        className="w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                 </div>
 
                 {/* Description */}
                 <div>
-                    <label htmlFor="project-edit-description" className="mb-1.5 block font-sans text-xs font-medium text-evergreen-muted">
+                    <label htmlFor="project-edit-description" className="mb-1.5 block text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.description')}
                     </label>
                     <input
@@ -209,20 +209,20 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder={t('projects.descriptionPlaceholder')}
-                        className="w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                        className="w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                 </div>
 
                 {/* Status */}
                 <div>
-                    <label htmlFor="project-edit-status" className="mb-1.5 block font-sans text-xs font-medium text-evergreen-muted">
+                    <label htmlFor="project-edit-status" className="mb-1.5 block text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.status')}
                     </label>
                     <select
                         id="project-edit-status"
                         value={status}
                         onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                        className="w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-sans text-sm text-evergreen-text focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                        className="w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     >
                         {STATUS_OPTIONS.map((s) => (
                             <option key={s} value={s}>
@@ -234,7 +234,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
 
                 {/* Color */}
                 <div>
-                    <label className="mb-1.5 block font-sans text-xs font-medium text-evergreen-muted">
+                    <label className="mb-1.5 block text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.color')}
                     </label>
                     <ColorPalette value={color} onChange={setColor} />
@@ -242,7 +242,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
 
                 {/* Icon */}
                 <div>
-                    <label className="mb-1.5 block font-sans text-xs font-medium text-evergreen-muted">
+                    <label className="mb-1.5 block text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.icon')}
                     </label>
                     <IconPicker value={icon} onChange={setIcon} />
@@ -250,7 +250,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
 
                 {/* Tags */}
                 <div>
-                    <label htmlFor="project-edit-tags" className="mb-1.5 block font-sans text-xs font-medium text-evergreen-muted">
+                    <label htmlFor="project-edit-tags" className="mb-1.5 block text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.tags')}
                     </label>
                     <input
@@ -259,16 +259,16 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                         value={tagsInput}
                         onChange={(e) => setTagsInput(e.target.value)}
                         placeholder={t('projects.tagsPlaceholder')}
-                        className="w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-sans text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                        className="w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
-                    <p className="mt-1 font-sans text-[10px] text-evergreen-muted">
+                    <p className="mt-1 text-code-sm font-code-sm text-on-surface-variant">
                         {t('projects.tagsHelp')}
                     </p>
                 </div>
 
                 {/* Repo name */}
                 <div>
-                    <label htmlFor="project-edit-repo" className="mb-1.5 block font-sans text-xs font-medium text-evergreen-muted">
+                    <label htmlFor="project-edit-repo" className="mb-1.5 block text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.repo')}
                     </label>
                     <input
@@ -277,7 +277,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                         value={repoName}
                         onChange={(e) => setRepoName(e.target.value)}
                         placeholder="owner/repo-name"
-                        className="w-full rounded-lg border border-white/[0.08] bg-zinc-800 px-3 py-2 font-mono text-sm text-evergreen-text placeholder:text-evergreen-muted focus:border-evergreen-accent-bright focus:outline-none focus:ring-1 focus:ring-evergreen-accent-bright"
+                        className="w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-code-sm font-code-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                 </div>
 
@@ -320,11 +320,11 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                         <Icon size={18} style={{ color: project.color }} />
                     </span>
                     <div className="min-w-0">
-                        <h2 className="truncate font-sans text-base font-semibold text-evergreen-text">
+                        <h2 className="truncate text-headline-sm font-headline-sm text-on-surface">
                             {project.name}
                         </h2>
                         {project.description && (
-                            <p className="mt-0.5 truncate font-sans text-xs text-evergreen-muted">
+                            <p className="mt-0.5 truncate text-code-sm font-code-sm text-on-surface-variant">
                                 {project.description}
                             </p>
                         )}
@@ -338,7 +338,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
             {/* Metadata grid */}
             <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg border border-white/[0.06] bg-zinc-800/40 p-3">
-                    <p className="mb-1.5 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                    <p className="mb-1.5 text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.status')}
                     </p>
                     <Badge variant={STATUS_BADGE_VARIANT[project.status]}>
@@ -347,40 +347,40 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                 </div>
 
                 <div className="rounded-lg border border-white/[0.06] bg-zinc-800/40 p-3">
-                    <p className="mb-1.5 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                    <p className="mb-1.5 text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.repo')}
                     </p>
-                    <p className="truncate font-mono text-xs text-evergreen-text">
+                    <p className="truncate text-code-sm font-code-sm text-on-surface">
                         {project.repoName ?? '—'}
                     </p>
                 </div>
 
                 <div className="rounded-lg border border-white/[0.06] bg-zinc-800/40 p-3">
-                    <p className="mb-1.5 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                    <p className="mb-1.5 text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.createdAt')}
                     </p>
-                    <p className="font-sans text-xs text-evergreen-text">{formatDate(project.createdAt)}</p>
+                    <p className="text-code-sm font-code-sm text-on-surface">{formatDate(project.createdAt)}</p>
                 </div>
 
                 <div className="rounded-lg border border-white/[0.06] bg-zinc-800/40 p-3">
-                    <p className="mb-1.5 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                    <p className="mb-1.5 text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.updatedAt')}
                     </p>
-                    <p className="font-sans text-xs text-evergreen-text">{formatDate(project.updatedAt)}</p>
+                    <p className="text-code-sm font-code-sm text-on-surface">{formatDate(project.updatedAt)}</p>
                 </div>
             </div>
 
             {/* Tags */}
             {project.tags.length > 0 && (
                 <div>
-                    <p className="mb-2 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                    <p className="mb-2 text-label-caps font-label-caps text-on-surface-variant">
                         {t('projects.tags')}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                         {project.tags.map((tag) => (
                             <span
                                 key={tag}
-                                className="rounded-full bg-zinc-800 px-2.5 py-1 font-sans text-[11px] text-evergreen-muted"
+                                className="rounded-full bg-surface-container-high px-2.5 py-1 text-code-sm font-code-sm text-on-surface-variant"
                             >
                                 {tag}
                             </span>
@@ -401,7 +401,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                 )}
                 {showArchiveConfirm ? (
                     <div className="flex flex-wrap items-center gap-3">
-                        <p className="flex-1 font-sans text-xs text-evergreen-muted">
+                        <p className="flex-1 text-code-sm font-code-sm text-on-surface-variant">
                             {t('projects.archiveConfirm')}
                         </p>
                         <Button
@@ -436,7 +436,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
 
             {/* ── Metrics ──────────────────────────────────────────────────── */}
             <div className="space-y-4">
-                <h3 className="font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                <h3 className="text-label-caps font-label-caps text-on-surface-variant">
                     {t('metrics.title')}
                 </h3>
 
@@ -466,7 +466,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
 
                         {/* Daily validation progress chart */}
                         <div>
-                            <p className="mb-2 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                            <p className="mb-2 text-label-caps font-label-caps text-on-surface-variant">
                                 {t('metrics.dailyProgress')}
                             </p>
                             {metrics.dailyProgress.length > 0 ? (
@@ -502,7 +502,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                                     </BarChart>
                                 </ResponsiveContainer>
                             ) : (
-                                <p className="font-sans text-xs text-evergreen-muted">
+                                <p className="text-code-sm font-code-sm text-on-surface-variant">
                                     {t('metrics.noActivity')}
                                 </p>
                             )}
@@ -510,7 +510,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
 
                         {/* Unstable modules */}
                         <div>
-                            <p className="mb-2 font-sans text-[10px] uppercase tracking-wider text-evergreen-muted">
+                            <p className="mb-2 text-label-caps font-label-caps text-on-surface-variant">
                                 {t('metrics.unstableModules')}
                             </p>
                             {metrics.unstableModules.length > 0 ? (
@@ -520,7 +520,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                                             key={index}
                                             className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-2"
                                         >
-                                            <span className="truncate font-sans text-xs text-evergreen-text">
+                                            <span className="truncate text-code-sm font-code-sm text-on-surface">
                                                 {m.phaseName}
                                             </span>
                                             <span className="ml-2 shrink-0 rounded-full bg-red-900 px-2 py-0.5 font-mono text-[10px] text-red-300">
@@ -530,7 +530,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                                     ))}
                                 </ul>
                             ) : (
-                                <p className="font-sans text-xs text-evergreen-muted">
+                                <p className="text-code-sm font-code-sm text-on-surface-variant">
                                     {t('metrics.allStable')}
                                 </p>
                             )}

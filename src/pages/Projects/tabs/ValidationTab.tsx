@@ -57,12 +57,12 @@ interface ValidationTabProps {
  * including a summary header, draggable phase cards, and add/import controls.
  */
 export function ValidationTab({ project }: ValidationTabProps): React.JSX.Element {
-    const [phases, setPhases]     = useState<ValidationPhaseWithProgress[]>([])
-    const [summary, setSummary]   = useState<ValidationSummary>(EMPTY_SUMMARY)
-    const [loading, setLoading]   = useState(true)
+    const [phases, setPhases] = useState<ValidationPhaseWithProgress[]>([])
+    const [summary, setSummary] = useState<ValidationSummary>(EMPTY_SUMMARY)
+    const [loading, setLoading] = useState(true)
     const [addingPhase, setAddingPhase] = useState(false)
     const [newPhaseName, setNewPhaseName] = useState('')
-    const [error, setError]       = useState<string | null>(null)
+    const [error, setError] = useState<string | null>(null)
 
     // Import JSON state
     const fileInputRef = useRef<HTMLInputElement>(null)
@@ -324,18 +324,18 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
     const phaseIds = phases.map((p) => p.id)
 
     return (
-        <div className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-stack-md p-6">
             {/* Error banner */}
             {error && (
-                <div className="flex items-center justify-between rounded-md border border-red-800/50 bg-red-900/20 px-3 py-2 text-sm text-red-400">
-                    <span>{error}</span>
+                <div className="flex items-center justify-between rounded-xl border border-error/30 bg-error/10 px-4 py-3">
+                    <span className="text-body-md text-error flex-1">{error}</span>
                     <button
                         type="button"
                         onClick={() => setError(null)}
                         aria-label="Dismiss error"
-                        className="ml-2 shrink-0 hover:text-red-300 focus:outline-none"
+                        className="material-symbols-outlined text-error hover:text-on-surface transition-colors ml-2 shrink-0 focus:outline-none"
                     >
-                        ✕
+                        close
                     </button>
                 </div>
             )}
@@ -348,13 +348,12 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                 <button
                     type="button"
                     onClick={() => setAddingPhase(true)}
-                    className="flex items-center gap-1.5 rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-700 focus:outline-none"
+                    className="flex items-center gap-1.5 rounded-lg bg-secondary-container px-3 py-1.5 text-label-caps font-label-caps text-on-secondary-container transition-colors hover:bg-secondary-container/80 focus:outline-none"
                 >
                     <Plus size={13} />
                     Add Phase
                 </button>
 
-                {/* Hidden file input for JSON import */}
                 <input
                     ref={fileInputRef}
                     type="file"
@@ -367,7 +366,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center gap-1.5 rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-700 focus:outline-none"
+                    className="flex items-center gap-1.5 rounded-lg border border-outline-variant/20 px-3 py-1.5 text-label-caps font-label-caps text-on-surface-variant transition-colors hover:text-primary hover:border-primary focus:outline-none"
                 >
                     <FileJson size={13} />
                     Import JSON
@@ -376,7 +375,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                 <button
                     type="button"
                     onClick={() => setShowTemplatesModal(true)}
-                    className="flex items-center gap-1.5 rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-700 focus:outline-none"
+                    className="flex items-center gap-1.5 rounded-lg border border-outline-variant/20 px-3 py-1.5 text-label-caps font-label-caps text-on-surface-variant transition-colors hover:text-primary hover:border-primary focus:outline-none"
                 >
                     <LayoutTemplate size={13} />
                     Load Template
@@ -393,7 +392,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                         <button
                             type="button"
                             onClick={() => setAddingPhase(true)}
-                            className="mt-2 flex items-center gap-1.5 rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-700 focus:outline-none"
+                            className="mt-2 flex items-center gap-1.5 rounded-lg bg-secondary-container px-3 py-1.5 text-label-caps font-label-caps text-on-secondary-container hover:bg-secondary-container/80 focus:outline-none"
                         >
                             <Plus size={13} />
                             Add first phase
@@ -430,7 +429,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
 
             {/* Inline add phase input */}
             {addingPhase && (
-                <div className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2">
+                <div className="tonal-surface rounded-xl px-4 py-3">
                     <input
                         autoFocus
                         type="text"
@@ -439,7 +438,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                         onBlur={() => void commitNewPhase()}
                         onKeyDown={handleNewPhaseKeyDown}
                         placeholder="Phase name…"
-                        className="w-full rounded bg-zinc-800 px-2 py-1.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:ring-1 focus:ring-zinc-500"
+                        className="w-full rounded-lg bg-surface-container-high border-none px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant outline-none focus:ring-1 focus:ring-primary"
                     />
                 </div>
             )}

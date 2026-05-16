@@ -8,7 +8,7 @@
 import type { ElectronAPI } from '../../electron/preload'
 import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession } from '../types/session.types'
-import type { GitHubRepo, GitHubIssue, GitHubUser } from '../types/github.types'
+import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
 import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics } from '../types/project.types'
 import type {
@@ -238,6 +238,53 @@ export async function getRepos(): Promise<IpcResponse<GitHubRepo[]>> {
  */
 export async function getIssues(owner: string, repo: string): Promise<IpcResponse<GitHubIssue[]>> {
     return getApi().getIssues(owner, repo) as Promise<IpcResponse<GitHubIssue[]>>
+}
+
+/**
+ * Fetches all GitHub Projects v2 for the authenticated user.
+ */
+export async function getGitHubProjects(): Promise<IpcResponse<GitHubProject[]>> {
+    return getApi().getGitHubProjects() as Promise<IpcResponse<GitHubProject[]>>
+}
+
+/**
+ * Creates a new GitHub Project v2.
+ */
+export async function createGitHubProject(title: string, description?: string): Promise<IpcResponse<GitHubProject>> {
+    return getApi().createGitHubProject(title, description) as Promise<IpcResponse<GitHubProject>>
+}
+
+/**
+ * Closes a GitHub Project v2.
+ */
+export async function closeGitHubProject(projectId: string): Promise<IpcResponse<void>> {
+    return getApi().closeGitHubProject(projectId) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Reopens a closed GitHub Project v2.
+ */
+export async function reopenGitHubProject(projectId: string): Promise<IpcResponse<void>> {
+    return getApi().reopenGitHubProject(projectId) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Fetches all items for a GitHub Project v2 grouped by Status column.
+ */
+export async function getGitHubProjectItems(projectId: string): Promise<IpcResponse<GitHubProjectBoard>> {
+    return getApi().getGitHubProjectItems(projectId) as Promise<IpcResponse<GitHubProjectBoard>>
+}
+
+/**
+ * Moves a project item to a new Status column (null = clear / No Status).
+ */
+export async function updateGitHubProjectItemStatus(
+    projectId: string,
+    itemId: string,
+    fieldId: string,
+    optionId: string | null
+): Promise<IpcResponse<void>> {
+    return getApi().updateGitHubProjectItemStatus(projectId, itemId, fieldId, optionId) as Promise<IpcResponse<void>>
 }
 
 // ─── Metrics ─────────────────────────────────────────────────────────────────
