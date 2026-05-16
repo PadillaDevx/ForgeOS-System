@@ -7,6 +7,7 @@ module.exports = {
     productName: 'ForgeOS',
     asar: true,
     icon: 'icon/icon.png',
+    npmRebuild: false,
     directories: {
         output: 'dist',
     },
