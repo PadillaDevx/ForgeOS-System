@@ -10151,13 +10151,13 @@ function formatRelativeDays(iso) {
   if (mo < 12) return `${mo}mo`;
   return `${Math.floor(d / 365)}y`;
 }
-function getStatus(repo) {
+function getRepoStatus(repo) {
   if (repo.open_issues_count === 0) return { label: "Stable", color: "bg-primary" };
   if (repo.open_issues_count < 5) return { label: "Healthy", color: "bg-primary" };
   return { label: "Active", color: "bg-tertiary" };
 }
 function RepoListItem({ repo, onSelect }) {
-  const status = getStatus(repo);
+  const status = getRepoStatus(repo);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface group relative flex items-center gap-3 rounded-xl px-4 py-3 transition-all duration-200 hover:border-primary/30", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
       "button",
@@ -10199,7 +10199,7 @@ function RepoListItem({ repo, onSelect }) {
   ] });
 }
 function RepoCard({ repo, onSelect }) {
-  const status = getStatus(repo);
+  const status = getRepoStatus(repo);
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "tonal-surface group rounded-xl transition-all duration-300 hover:border-primary/30", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "button",
     {
@@ -40659,6 +40659,397 @@ function Button({
     }
   );
 }
+function ProjectListItem({ project, onClick, onDelete }) {
+  const { t } = useTranslation();
+  const Icon2 = resolveProjectIcon(project.icon);
+  const { total, ok } = project.validationProgress;
+  const progressPct = total > 0 ? Math.round(ok / total * 100) : 0;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface group relative flex items-center gap-3 rounded-xl px-4 py-3 transition-all hover:border-primary/30", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "span",
+      {
+        className: "absolute inset-y-0 left-0 w-1 rounded-l-xl",
+        style: { backgroundColor: project.color },
+        "aria-hidden": "true"
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "button",
+      {
+        type: "button",
+        onClick,
+        className: "flex flex-1 items-center gap-3 min-w-0 pl-2 focus:outline-none",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "span",
+            {
+              className: "flex h-8 w-8 shrink-0 items-center justify-center rounded-md",
+              style: { backgroundColor: `${project.color}22` },
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { size: 15, style: { color: project.color } })
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-body-md font-semibold text-on-surface truncate group-hover:text-primary transition-colors", children: project.name }),
+            project.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm text-on-surface-variant truncate", children: project.description })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "hidden md:flex items-center gap-4 shrink-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 w-28", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 h-1 rounded-full bg-surface-container-highest overflow-hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-full bg-primary rounded-full transition-all", style: { width: `${progressPct}%` } }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-code-sm font-code-sm text-on-surface-variant", children: [
+                progressPct,
+                "%"
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-label-caps font-label-caps text-on-surface-variant px-2 py-0.5 rounded-full bg-surface-container-highest", children: t(`projects.status.${project.status}`) })
+          ] })
+        ]
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "button",
+      {
+        type: "button",
+        "aria-label": t("projects.delete"),
+        onClick: (e) => {
+          e.stopPropagation();
+          onDelete();
+        },
+        className: "opacity-0 group-hover:opacity-100 text-on-surface-variant hover:text-error transition-all focus:opacity-100 focus:outline-none p-1 rounded",
+        children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[16px]", children: "delete" })
+      }
+    )
+  ] });
+}
+function ImportGitHubModal({ existingRepoNames, onImport, onCancel }) {
+  const { t } = useTranslation();
+  const [repos, setRepos] = reactExports.useState([]);
+  const [loading, setLoading] = reactExports.useState(true);
+  const [search, setSearch] = reactExports.useState("");
+  reactExports.useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      try {
+        const result = await getRepos();
+        if (result.success && result.data) {
+          setRepos(result.data.filter((r2) => !existingRepoNames.includes(r2.full_name)));
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+    void load();
+  }, [existingRepoNames]);
+  const filtered = repos.filter(
+    (r2) => r2.full_name.toLowerCase().includes(search.toLowerCase()) || (r2.description ?? "").toLowerCase().includes(search.toLowerCase())
+  );
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "div",
+    {
+      className: "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-labelledby": "import-github-title",
+      onClick: (e) => {
+        if (e.target === e.currentTarget) onCancel();
+      },
+      children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-lg rounded-xl border border-outline-variant/20 bg-surface-container shadow-2xl", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-b border-outline-variant/10 px-5 py-4", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { id: "import-github-title", className: "text-headline-sm font-headline-sm text-on-surface", children: "Importar desde GitHub" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-code-sm font-code-sm text-on-surface-variant", children: "Crea un proyecto desde uno de tus repositorios de GitHub" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 max-h-96 overflow-y-auto", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: search,
+              onChange: (e) => setSearch(e.target.value),
+              placeholder: t("projects.searchRepo"),
+              className: "mb-2 w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            }
+          ),
+          loading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center py-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-5 w-5 animate-spin rounded-full border-2 border-outline-variant border-t-primary" }) }) : filtered.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "py-6 text-center text-body-md text-on-surface-variant", children: repos.length === 0 ? "Todos los repos ya están vinculados a proyectos" : "No se encontraron repositorios" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-0.5", children: filtered.map((repo) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => onImport(repo),
+              className: "w-full rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-secondary-container/40 focus:outline-none focus:ring-1 focus:ring-primary",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm font-medium text-on-surface", children: repo.full_name }),
+                repo.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-code-sm font-code-sm text-on-surface-variant", children: repo.description })
+              ]
+            }
+          ) }, repo.id)) })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-t border-outline-variant/10 px-5 py-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: onCancel,
+            className: "text-label-caps font-label-caps text-on-surface-variant hover:text-primary transition-colors focus:outline-none",
+            children: t("projects.cancel")
+          }
+        ) })
+      ] })
+    }
+  );
+}
+function GitHubProjectRow({ project, actionLoading, formatDate: formatDate2, onNavigate, onClose, onReopen }) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface group flex items-center gap-3 rounded-xl transition-all hover:border-primary/30 overflow-hidden", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "button",
+      {
+        type: "button",
+        onClick: () => onNavigate(project),
+        className: "flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[22px] text-primary/70 shrink-0", children: "table_chart" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-body-md font-semibold text-on-surface truncate", children: [
+              project.title,
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "ml-2 text-code-sm font-code-sm text-on-surface-variant font-normal", children: [
+                "#",
+                project.number
+              ] })
+            ] }),
+            project.shortDescription && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm text-on-surface-variant truncate", children: project.shortDescription })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "hidden md:flex items-center gap-3 shrink-0 text-on-surface-variant", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-code-sm font-code-sm", children: formatDate2(project.updatedAt) }) })
+        ]
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1 pr-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "a",
+        {
+          href: project.url,
+          onClick: (e) => {
+            e.preventDefault();
+            void openExternal(project.url);
+          },
+          className: "p-1 rounded text-on-surface-variant hover:text-tertiary transition-colors",
+          title: "Open in GitHub",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[16px]", children: "open_in_new" })
+        }
+      ),
+      project.closed ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          disabled: actionLoading === project.id,
+          onClick: () => onReopen(project),
+          className: "p-1 rounded text-on-surface-variant hover:text-primary transition-colors disabled:opacity-50",
+          title: "Reopen project",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[16px]", children: "restart_alt" })
+        }
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          disabled: actionLoading === project.id,
+          onClick: () => onClose(project),
+          className: "p-1 rounded text-on-surface-variant hover:text-error transition-colors disabled:opacity-50",
+          title: "Close project",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[16px]", children: "archive" })
+        }
+      )
+    ] })
+  ] });
+}
+function GitHubProjectCreateForm({ newTitle, newDesc, creating, onTitleChange, onDescChange, onSubmit, onCancel }) {
+  const { t } = useTranslation();
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface rounded-xl px-4 py-4 flex flex-col gap-3", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-body-md font-semibold text-on-surface", children: "Nuevo proyecto de GitHub" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "input",
+      {
+        type: "text",
+        value: newTitle,
+        onChange: (e) => onTitleChange(e.target.value),
+        placeholder: "Título del proyecto *",
+        className: "w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary",
+        onKeyDown: (e) => {
+          if (e.key === "Enter") onSubmit();
+        },
+        autoFocus: true
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "input",
+      {
+        type: "text",
+        value: newDesc,
+        onChange: (e) => onDescChange(e.target.value),
+        placeholder: "Descripción breve (opcional)",
+        className: "w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: onCancel,
+          className: "text-label-caps font-label-caps text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5 focus:outline-none",
+          children: t("projects.cancel")
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "primary", size: "sm", onClick: onSubmit, disabled: !newTitle.trim() || creating, children: creating ? "Creando…" : "Crear" })
+    ] })
+  ] });
+}
+function GitHubProjectsSection() {
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+  const [ghProjects, setGhProjects] = reactExports.useState([]);
+  const [loading, setLoading] = reactExports.useState(true);
+  const [error2, setError] = reactExports.useState(null);
+  const [showCreate, setShowCreate] = reactExports.useState(false);
+  const [newTitle, setNewTitle] = reactExports.useState("");
+  const [newDesc, setNewDesc] = reactExports.useState("");
+  const [creating, setCreating] = reactExports.useState(false);
+  const [actionLoading, setActionLoading] = reactExports.useState(null);
+  const [showClosed, setShowClosed] = reactExports.useState(false);
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await getGitHubProjects();
+      if (result.success && result.data) {
+        setGhProjects(result.data);
+      } else {
+        setError(result.error ?? t("common.error"));
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+  reactExports.useEffect(() => {
+    void load();
+  }, []);
+  const handleCreate = async () => {
+    if (!newTitle.trim()) return;
+    setCreating(true);
+    try {
+      const result = await createGitHubProject(newTitle.trim(), newDesc.trim() || void 0);
+      if (result.success && result.data) {
+        setGhProjects((prev) => [result.data, ...prev]);
+        setNewTitle("");
+        setNewDesc("");
+        setShowCreate(false);
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+  const handleClose = async (project) => {
+    setActionLoading(project.id);
+    try {
+      const result = await closeGitHubProject(project.id);
+      if (result.success) {
+        setGhProjects((prev) => prev.map((p) => p.id === project.id ? { ...p, closed: true } : p));
+      }
+    } finally {
+      setActionLoading(null);
+    }
+  };
+  const handleReopen = async (project) => {
+    setActionLoading(project.id);
+    try {
+      const result = await reopenGitHubProject(project.id);
+      if (result.success) {
+        setGhProjects((prev) => prev.map((p) => p.id === project.id ? { ...p, closed: false } : p));
+      }
+    } finally {
+      setActionLoading(null);
+    }
+  };
+  const visible = ghProjects.filter((p) => showClosed ? p.closed : !p.closed);
+  const formatDate2 = (iso) => {
+    try {
+      return new Intl.DateTimeFormat(void 0, { month: "short", day: "numeric", year: "numeric" }).format(new Date(iso));
+    } catch {
+      return iso;
+    }
+  };
+  if (loading) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-1 items-center justify-center py-20", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 animate-spin rounded-full border-2 border-outline-variant border-t-primary" }) });
+  }
+  if (error2) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[40px] text-error/60", children: "error" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-body-md text-on-surface-variant", children: error2 }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => void load(), className: "text-label-caps font-label-caps text-primary hover:underline focus:outline-none", children: t("common.retry") })
+    ] });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4 px-margin-desktop py-5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-3 flex-wrap", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex rounded-lg border border-outline-variant/30 overflow-hidden text-label-caps font-label-caps", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setShowClosed(false),
+            className: `px-3 py-1.5 transition-colors ${!showClosed ? "bg-primary/15 text-primary" : "text-on-surface-variant hover:text-on-surface"}`,
+            children: `Abiertos (${ghProjects.filter((p) => !p.closed).length})`
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setShowClosed(true),
+            className: `px-3 py-1.5 border-l border-outline-variant/30 transition-colors ${showClosed ? "bg-primary/15 text-primary" : "text-on-surface-variant hover:text-on-surface"}`,
+            children: `Cerrados (${ghProjects.filter((p) => p.closed).length})`
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => void load(),
+            className: "text-on-surface-variant hover:text-primary transition-colors p-1 rounded",
+            title: "Refresh",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[20px]", children: "refresh" })
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "primary", size: "sm", onClick: () => setShowCreate(true), className: "gap-1.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { size: 13 }),
+          "Nuevo proyecto de GitHub"
+        ] })
+      ] })
+    ] }),
+    showCreate && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      GitHubProjectCreateForm,
+      {
+        newTitle,
+        newDesc,
+        creating,
+        onTitleChange: setNewTitle,
+        onDescChange: setNewDesc,
+        onSubmit: () => void handleCreate(),
+        onCancel: () => setShowCreate(false)
+      }
+    ),
+    visible.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-3 py-16 text-center", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[48px] text-on-surface-variant/40", children: "table_chart" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-body-md text-on-surface-variant", children: showClosed ? "Sin proyectos cerrados" : "Sin proyectos de GitHub abiertos" })
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-col gap-1.5", children: visible.map((project) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+      GitHubProjectRow,
+      {
+        project,
+        actionLoading,
+        formatDate: formatDate2,
+        onNavigate: (p) => navigate(generatePath(ROUTES.GITHUB_PROJECT, { id: p.id }), { state: { project: p } }),
+        onClose: handleClose,
+        onReopen: handleReopen
+      },
+      project.id
+    )) })
+  ] });
+}
 function ColorPalette({ value, onChange }) {
   const handleKeyDown = (e, index2) => {
     const total = PROJECT_COLORS.length;
@@ -40749,366 +41140,6 @@ function IconPicker({ value, onChange }) {
       })
     }
   );
-}
-function ProjectListItem({ project, onClick, onDelete }) {
-  const { t } = useTranslation();
-  const Icon2 = resolveProjectIcon(project.icon);
-  const { total, ok } = project.validationProgress;
-  const progressPct = total > 0 ? Math.round(ok / total * 100) : 0;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface group relative flex items-center gap-3 rounded-xl px-4 py-3 transition-all hover:border-primary/30", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(
-      "span",
-      {
-        className: "absolute inset-y-0 left-0 w-1 rounded-l-xl",
-        style: { backgroundColor: project.color },
-        "aria-hidden": "true"
-      }
-    ),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(
-      "button",
-      {
-        type: "button",
-        onClick,
-        className: "flex flex-1 items-center gap-3 min-w-0 pl-2 focus:outline-none",
-        children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "span",
-            {
-              className: "flex h-8 w-8 shrink-0 items-center justify-center rounded-md",
-              style: { backgroundColor: `${project.color}22` },
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { size: 15, style: { color: project.color } })
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-body-md font-semibold text-on-surface truncate group-hover:text-primary transition-colors", children: project.name }),
-            project.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm text-on-surface-variant truncate", children: project.description })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "hidden md:flex items-center gap-4 shrink-0", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 w-28", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 h-1 rounded-full bg-surface-container-highest overflow-hidden", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-full bg-primary rounded-full transition-all", style: { width: `${progressPct}%` } }) }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-code-sm font-code-sm text-on-surface-variant", children: [
-                progressPct,
-                "%"
-              ] })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-label-caps font-label-caps text-on-surface-variant px-2 py-0.5 rounded-full bg-surface-container-highest", children: t(`projects.status.${project.status}`) })
-          ] })
-        ]
-      }
-    ),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(
-      "button",
-      {
-        type: "button",
-        "aria-label": t("projects.delete"),
-        onClick: (e) => {
-          e.stopPropagation();
-          onDelete();
-        },
-        className: "opacity-0 group-hover:opacity-100 text-on-surface-variant hover:text-error transition-all focus:opacity-100 focus:outline-none p-1 rounded",
-        children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[16px]", children: "delete" })
-      }
-    )
-  ] });
-}
-function ImportGitHubModal({ existingRepoNames, onImport, onCancel }) {
-  const [repos, setRepos] = reactExports.useState([]);
-  const [loading, setLoading] = reactExports.useState(true);
-  const [search, setSearch] = reactExports.useState("");
-  reactExports.useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      try {
-        const result = await getRepos();
-        if (result.success && result.data) {
-          setRepos(result.data.filter((r2) => !existingRepoNames.includes(r2.full_name)));
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
-  }, [existingRepoNames]);
-  const filtered = repos.filter(
-    (r2) => r2.full_name.toLowerCase().includes(search.toLowerCase()) || (r2.description ?? "").toLowerCase().includes(search.toLowerCase())
-  );
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    "div",
-    {
-      className: "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm",
-      role: "dialog",
-      "aria-modal": "true",
-      "aria-labelledby": "import-github-title",
-      onClick: (e) => {
-        if (e.target === e.currentTarget) onCancel();
-      },
-      children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-lg rounded-xl border border-outline-variant/20 bg-surface-container shadow-2xl", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-b border-outline-variant/10 px-5 py-4", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { id: "import-github-title", className: "text-headline-sm font-headline-sm text-on-surface", children: "Import from GitHub" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-code-sm font-code-sm text-on-surface-variant", children: "Create a project from one of your GitHub repositories" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 max-h-96 overflow-y-auto", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "input",
-            {
-              type: "text",
-              value: search,
-              onChange: (e) => setSearch(e.target.value),
-              placeholder: "Search repository...",
-              className: "mb-2 w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            }
-          ),
-          loading ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center py-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-5 w-5 animate-spin rounded-full border-2 border-outline-variant border-t-primary" }) }) : filtered.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "py-6 text-center text-body-md text-on-surface-variant", children: repos.length === 0 ? "All repos already linked to projects" : "No repositories found" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-0.5", children: filtered.map((repo) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => onImport(repo),
-              className: "w-full rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-secondary-container/40 focus:outline-none focus:ring-1 focus:ring-primary",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm font-medium text-on-surface", children: repo.full_name }),
-                repo.description && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-code-sm font-code-sm text-on-surface-variant", children: repo.description })
-              ]
-            }
-          ) }, repo.id)) })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-t border-outline-variant/10 px-5 py-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "button",
-          {
-            type: "button",
-            onClick: onCancel,
-            className: "text-label-caps font-label-caps text-on-surface-variant hover:text-primary transition-colors focus:outline-none",
-            children: "Cancel"
-          }
-        ) })
-      ] })
-    }
-  );
-}
-function GitHubProjectsSection() {
-  const navigate = useNavigate();
-  const [ghProjects, setGhProjects] = reactExports.useState([]);
-  const [loading, setLoading] = reactExports.useState(true);
-  const [error2, setError] = reactExports.useState(null);
-  const [showCreate, setShowCreate] = reactExports.useState(false);
-  const [newTitle, setNewTitle] = reactExports.useState("");
-  const [newDesc, setNewDesc] = reactExports.useState("");
-  const [creating, setCreating] = reactExports.useState(false);
-  const [actionLoading, setActionLoading] = reactExports.useState(null);
-  const [showClosed, setShowClosed] = reactExports.useState(false);
-  const load = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await getGitHubProjects();
-      if (result.success && result.data) {
-        setGhProjects(result.data);
-      } else {
-        setError(result.error ?? "Could not load GitHub Projects");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-  reactExports.useEffect(() => {
-    void load();
-  }, []);
-  const handleCreate = async () => {
-    if (!newTitle.trim()) return;
-    setCreating(true);
-    try {
-      const result = await createGitHubProject(newTitle.trim(), newDesc.trim() || void 0);
-      if (result.success && result.data) {
-        setGhProjects((prev) => [result.data, ...prev]);
-        setNewTitle("");
-        setNewDesc("");
-        setShowCreate(false);
-      }
-    } finally {
-      setCreating(false);
-    }
-  };
-  const handleClose = async (project) => {
-    setActionLoading(project.id);
-    try {
-      const result = await closeGitHubProject(project.id);
-      if (result.success) {
-        setGhProjects((prev) => prev.map((p) => p.id === project.id ? { ...p, closed: true } : p));
-      }
-    } finally {
-      setActionLoading(null);
-    }
-  };
-  const handleReopen = async (project) => {
-    setActionLoading(project.id);
-    try {
-      const result = await reopenGitHubProject(project.id);
-      if (result.success) {
-        setGhProjects((prev) => prev.map((p) => p.id === project.id ? { ...p, closed: false } : p));
-      }
-    } finally {
-      setActionLoading(null);
-    }
-  };
-  const visible = ghProjects.filter((p) => showClosed ? p.closed : !p.closed);
-  const formatDate2 = (iso) => {
-    try {
-      return new Intl.DateTimeFormat(void 0, { month: "short", day: "numeric", year: "numeric" }).format(new Date(iso));
-    } catch {
-      return iso;
-    }
-  };
-  if (loading) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-1 items-center justify-center py-20", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-6 w-6 animate-spin rounded-full border-2 border-outline-variant border-t-primary" }) });
-  }
-  if (error2) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[40px] text-error/60", children: "error" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-body-md text-on-surface-variant", children: error2 }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => void load(), className: "text-label-caps font-label-caps text-primary hover:underline focus:outline-none", children: "Reintentar" })
-    ] });
-  }
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4 px-margin-desktop py-5", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-3 flex-wrap", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex rounded-lg border border-outline-variant/30 overflow-hidden text-label-caps font-label-caps", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => setShowClosed(false),
-            className: `px-3 py-1.5 transition-colors ${!showClosed ? "bg-primary/15 text-primary" : "text-on-surface-variant hover:text-on-surface"}`,
-            children: [
-              "Open (",
-              ghProjects.filter((p) => !p.closed).length,
-              ")"
-            ]
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => setShowClosed(true),
-            className: `px-3 py-1.5 border-l border-outline-variant/30 transition-colors ${showClosed ? "bg-primary/15 text-primary" : "text-on-surface-variant hover:text-on-surface"}`,
-            children: [
-              "Closed (",
-              ghProjects.filter((p) => p.closed).length,
-              ")"
-            ]
-          }
-        )
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "button",
-          {
-            type: "button",
-            onClick: () => void load(),
-            className: "text-on-surface-variant hover:text-primary transition-colors p-1 rounded",
-            title: "Refresh",
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[20px]", children: "refresh" })
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(Button, { variant: "primary", size: "sm", onClick: () => setShowCreate(true), className: "gap-1.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { size: 13 }),
-          "New GitHub Project"
-        ] })
-      ] })
-    ] }),
-    showCreate && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface rounded-xl px-4 py-4 flex flex-col gap-3", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-body-md font-semibold text-on-surface", children: "New GitHub Project" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "input",
-        {
-          type: "text",
-          value: newTitle,
-          onChange: (e) => setNewTitle(e.target.value),
-          placeholder: "Project title *",
-          className: "w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary",
-          onKeyDown: (e) => {
-            if (e.key === "Enter") void handleCreate();
-          },
-          autoFocus: true
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "input",
-        {
-          type: "text",
-          value: newDesc,
-          onChange: (e) => setNewDesc(e.target.value),
-          placeholder: "Short description (optional)",
-          className: "w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => setShowCreate(false), className: "text-label-caps font-label-caps text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5 focus:outline-none", children: "Cancel" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "primary", size: "sm", onClick: () => void handleCreate(), disabled: !newTitle.trim() || creating, children: creating ? "Creating…" : "Create" })
-      ] })
-    ] }),
-    visible.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-3 py-16 text-center", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[48px] text-on-surface-variant/40", children: "table_chart" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-body-md text-on-surface-variant", children: showClosed ? "No closed projects" : "No open GitHub Projects" })
-    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-col gap-1.5", children: visible.map((project) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface group flex items-center gap-3 rounded-xl transition-all hover:border-primary/30 overflow-hidden", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "button",
-        {
-          type: "button",
-          onClick: () => navigate(generatePath(ROUTES.GITHUB_PROJECT, { id: project.id }), { state: { project } }),
-          className: "flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left focus:outline-none focus:ring-1 focus:ring-inset focus:ring-primary",
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[22px] text-primary/70 shrink-0", children: "table_chart" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 min-w-0", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-body-md font-semibold text-on-surface truncate", children: [
-                project.title,
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "ml-2 text-code-sm font-code-sm text-on-surface-variant font-normal", children: [
-                  "#",
-                  project.number
-                ] })
-              ] }),
-              project.shortDescription && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm text-on-surface-variant truncate", children: project.shortDescription })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "hidden md:flex items-center gap-3 shrink-0 text-on-surface-variant", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-code-sm font-code-sm", children: formatDate2(project.updatedAt) }) })
-          ]
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1 pr-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "a",
-          {
-            href: project.url,
-            onClick: (e) => {
-              e.preventDefault();
-              void openExternal(project.url);
-            },
-            className: "p-1 rounded text-on-surface-variant hover:text-tertiary transition-colors",
-            title: "Open in GitHub",
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[16px]", children: "open_in_new" })
-          }
-        ),
-        project.closed ? /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "button",
-          {
-            type: "button",
-            disabled: actionLoading === project.id,
-            onClick: () => void handleReopen(project),
-            className: "p-1 rounded text-on-surface-variant hover:text-primary transition-colors disabled:opacity-50",
-            title: "Reopen project",
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[16px]", children: "restart_alt" })
-          }
-        ) : /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "button",
-          {
-            type: "button",
-            disabled: actionLoading === project.id,
-            onClick: () => void handleClose(project),
-            className: "p-1 rounded text-on-surface-variant hover:text-error transition-colors disabled:opacity-50",
-            title: "Close project",
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[16px]", children: "archive" })
-          }
-        )
-      ] })
-    ] }, project.id)) })
-  ] });
 }
 function CreateProjectModal({ onConfirm, onCancel, creating }) {
   const { t } = useTranslation();
@@ -41555,6 +41586,69 @@ function ProjectsPage() {
             /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "danger", size: "sm", className: "flex-1", onClick: () => void handleDeleteConfirm(), children: t("projects.deleteConfirm.confirm") })
           ] })
         ] })
+      }
+    )
+  ] });
+}
+function ArchiveConfirmation({ projectId, onSuccess }) {
+  const { t } = useTranslation();
+  const [showConfirm, setShowConfirm] = reactExports.useState(false);
+  const [archiving, setArchiving] = reactExports.useState(false);
+  const [archiveError, setArchiveError] = reactExports.useState(null);
+  const handleArchive = async () => {
+    setArchiving(true);
+    setArchiveError(null);
+    try {
+      const result = await archiveProject(projectId);
+      if (result.success && result.data) {
+        onSuccess(result.data);
+        setShowConfirm(false);
+      } else {
+        setArchiveError(t("projects.errorUpdate"));
+      }
+    } catch {
+      setArchiveError(t("projects.errorUpdate"));
+    } finally {
+      setArchiving(false);
+    }
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-red-500/20 bg-red-500/5 p-4", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-3 font-sans text-xs font-semibold text-red-300", children: t("projects.archiveSection") }),
+    archiveError && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "mb-3 font-sans text-xs text-red-400", children: archiveError }),
+    showConfirm ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "flex-1 text-code-sm font-code-sm text-on-surface-variant", children: t("projects.archiveConfirm") }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        Button,
+        {
+          variant: "secondary",
+          size: "sm",
+          onClick: () => {
+            setShowConfirm(false);
+            setArchiveError(null);
+          },
+          disabled: archiving,
+          children: t("projects.archiveCancel")
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        Button,
+        {
+          variant: "danger",
+          size: "sm",
+          onClick: () => void handleArchive(),
+          disabled: archiving,
+          loading: archiving,
+          children: t("projects.archiveDo")
+        }
+      )
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+      Button,
+      {
+        variant: "secondary",
+        size: "sm",
+        onClick: () => setShowConfirm(true),
+        className: "border-red-500/30 text-red-400 hover:border-red-400/50 hover:text-red-300",
+        children: t("projects.archive")
       }
     )
   ] });
@@ -65392,6 +65486,97 @@ function MetricCard({ label, value, subLabel }) {
     subLabel && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-code-sm font-code-sm text-on-surface-variant", children: subLabel })
   ] });
 }
+function ProjectMetricsChart({ metrics, isLoading: isLoading2 }) {
+  const { t } = useTranslation();
+  if (isLoading2) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "animate-pulse space-y-3", "aria-busy": "true", "aria-label": "Loading metrics", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-20 rounded-lg bg-zinc-800" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-20 rounded-lg bg-zinc-800" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-40 rounded-lg bg-zinc-800" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-28 rounded-lg bg-zinc-800" })
+    ] });
+  }
+  if (!metrics) return /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, {});
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        MetricCard,
+        {
+          label: t("metrics.timeInvested"),
+          value: formatDuration$1(metrics.totalMs)
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        MetricCard,
+        {
+          label: t("metrics.sessions"),
+          value: metrics.sessionCount
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-2 text-label-caps font-label-caps text-on-surface-variant", children: t("metrics.dailyProgress") }),
+      metrics.dailyProgress.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(ResponsiveContainer, { width: "100%", height: 160, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        BarChart,
+        {
+          data: metrics.dailyProgress,
+          margin: { top: 4, right: 4, bottom: 0, left: 0 },
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              XAxis,
+              {
+                dataKey: "day",
+                tickFormatter: (d) => d.slice(5).replace("-", "/"),
+                tick: { fontSize: 10, fill: "#71717a" },
+                axisLine: false,
+                tickLine: false
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(YAxis, { hide: true }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              Tooltip,
+              {
+                contentStyle: {
+                  backgroundColor: "#18181b",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  color: "#e4e4e7"
+                },
+                cursor: { fill: "rgba(99,102,241,0.1)" }
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              Bar,
+              {
+                dataKey: "count",
+                fill: "#6366f1",
+                stroke: "transparent",
+                radius: [3, 3, 0, 0]
+              }
+            )
+          ]
+        }
+      ) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm text-on-surface-variant", children: t("metrics.noActivity") })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-2 text-label-caps font-label-caps text-on-surface-variant", children: t("metrics.unstableModules") }),
+      metrics.unstableModules.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-1.5", children: metrics.unstableModules.map((m, index2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "li",
+        {
+          className: "flex items-center justify-between rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-2",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate text-code-sm font-code-sm text-on-surface", children: m.phaseName }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-2 shrink-0 rounded-full bg-red-900 px-2 py-0.5 font-mono text-[10px] text-red-300", children: m.unstableCount })
+          ]
+        },
+        index2
+      )) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm text-on-surface-variant", children: t("metrics.allStable") })
+    ] })
+  ] });
+}
 const STATUS_OPTIONS = ["active", "paused", "completed", "archived"];
 const STATUS_BADGE_VARIANT = {
   active: "green",
@@ -65419,9 +65604,6 @@ function GeneralTab({ project, onProjectUpdate }) {
   const [repoName, setRepoName] = reactExports.useState(project.repoName ?? "");
   const [saving, setSaving] = reactExports.useState(false);
   const [saveError, setSaveError] = reactExports.useState(null);
-  const [showArchiveConfirm, setShowArchiveConfirm] = reactExports.useState(false);
-  const [archiving, setArchiving] = reactExports.useState(false);
-  const [archiveError, setArchiveError] = reactExports.useState(null);
   const [metrics, setMetrics] = reactExports.useState(null);
   const [metricsLoading, setMetricsLoading] = reactExports.useState(false);
   reactExports.useEffect(() => {
@@ -65478,23 +65660,6 @@ function GeneralTab({ project, onProjectUpdate }) {
       setSaveError(t("projects.errorUpdate"));
     } finally {
       setSaving(false);
-    }
-  };
-  const handleArchive = async () => {
-    setArchiving(true);
-    setArchiveError(null);
-    try {
-      const result = await archiveProject(project.id);
-      if (result.success && result.data) {
-        onProjectUpdate(result.data);
-        setShowArchiveConfirm(false);
-      } else {
-        setArchiveError(t("projects.errorUpdate"));
-      }
-    } catch {
-      setArchiveError(t("projects.errorUpdate"));
-    } finally {
-      setArchiving(false);
     }
   };
   if (isEditing) {
@@ -65646,135 +65811,10 @@ function GeneralTab({ project, onProjectUpdate }) {
         tag
       )) })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-red-500/20 bg-red-500/5 p-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-3 font-sans text-xs font-semibold text-red-300", children: t("projects.archiveSection") }),
-      archiveError && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { role: "alert", className: "mb-3 font-sans text-xs text-red-400", children: archiveError }),
-      showArchiveConfirm ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "flex-1 text-code-sm font-code-sm text-on-surface-variant", children: t("projects.archiveConfirm") }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          Button,
-          {
-            variant: "secondary",
-            size: "sm",
-            onClick: () => {
-              setShowArchiveConfirm(false);
-              setArchiveError(null);
-            },
-            disabled: archiving,
-            children: t("projects.archiveCancel")
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          Button,
-          {
-            variant: "danger",
-            size: "sm",
-            onClick: () => void handleArchive(),
-            disabled: archiving,
-            loading: archiving,
-            children: t("projects.archiveDo")
-          }
-        )
-      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
-        Button,
-        {
-          variant: "secondary",
-          size: "sm",
-          onClick: () => setShowArchiveConfirm(true),
-          className: "border-red-500/30 text-red-400 hover:border-red-400/50 hover:text-red-300",
-          children: t("projects.archive")
-        }
-      )
-    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ArchiveConfirmation, { projectId: project.id, onSuccess: onProjectUpdate }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-label-caps font-label-caps text-on-surface-variant", children: t("metrics.title") }),
-      metricsLoading ? (
-        /* Skeleton placeholders */
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "animate-pulse space-y-3", "aria-busy": "true", "aria-label": "Loading metrics", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-20 rounded-lg bg-zinc-800" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-20 rounded-lg bg-zinc-800" })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-40 rounded-lg bg-zinc-800" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-28 rounded-lg bg-zinc-800" })
-        ] })
-      ) : metrics ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            MetricCard,
-            {
-              label: t("metrics.timeInvested"),
-              value: formatDuration$1(metrics.totalMs)
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            MetricCard,
-            {
-              label: t("metrics.sessions"),
-              value: metrics.sessionCount
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-2 text-label-caps font-label-caps text-on-surface-variant", children: t("metrics.dailyProgress") }),
-          metrics.dailyProgress.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(ResponsiveContainer, { width: "100%", height: 160, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            BarChart,
-            {
-              data: metrics.dailyProgress,
-              margin: { top: 4, right: 4, bottom: 0, left: 0 },
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  XAxis,
-                  {
-                    dataKey: "day",
-                    tickFormatter: (d) => d.slice(5).replace("-", "/"),
-                    tick: { fontSize: 10, fill: "#71717a" },
-                    axisLine: false,
-                    tickLine: false
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(YAxis, { hide: true }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  Tooltip,
-                  {
-                    contentStyle: {
-                      backgroundColor: "#18181b",
-                      border: "1px solid rgba(255,255,255,0.08)",
-                      borderRadius: "6px",
-                      fontSize: "12px",
-                      color: "#e4e4e7"
-                    },
-                    cursor: { fill: "rgba(99,102,241,0.1)" }
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  Bar,
-                  {
-                    dataKey: "count",
-                    fill: "#6366f1",
-                    stroke: "transparent",
-                    radius: [3, 3, 0, 0]
-                  }
-                )
-              ]
-            }
-          ) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm text-on-surface-variant", children: t("metrics.noActivity") })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-2 text-label-caps font-label-caps text-on-surface-variant", children: t("metrics.unstableModules") }),
-          metrics.unstableModules.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-1.5", children: metrics.unstableModules.map((m, index2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "li",
-            {
-              className: "flex items-center justify-between rounded-lg border border-white/[0.06] bg-zinc-800/40 px-3 py-2",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate text-code-sm font-code-sm text-on-surface", children: m.phaseName }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-2 shrink-0 rounded-full bg-red-900 px-2 py-0.5 font-mono text-[10px] text-red-300", children: m.unstableCount })
-              ]
-            },
-            index2
-          )) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-code-sm font-code-sm text-on-surface-variant", children: t("metrics.allStable") })
-        ] })
-      ] }) : null
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ProjectMetricsChart, { metrics, isLoading: metricsLoading })
     ] })
   ] });
 }
@@ -71740,7 +71780,7 @@ const GH_COLORS = {
   PINK: { dot: "bg-[#ec4899]", text: "text-[#ec4899]" },
   GRAY: { dot: "bg-outline-variant", text: "text-on-surface-variant" }
 };
-function resolveColor(color2) {
+function resolveGhColor(color2) {
   return GH_COLORS[color2.toUpperCase()] ?? GH_COLORS.GRAY;
 }
 function ItemStateIcon({ item }) {
@@ -71761,7 +71801,13 @@ function ItemStateIcon({ item }) {
   }
   return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[15px] text-[#22c55e]", children: "radio_button_unchecked" });
 }
-function ItemCard({ item, draggable: isDraggable = false, isDragging = false, onDragStart, onDragEnd }) {
+function ItemCard({
+  item,
+  draggable: isDraggable = false,
+  isDragging = false,
+  onDragStart,
+  onDragEnd
+}) {
   const handleClick = () => {
     if (item.url) void openExternal(item.url);
   };
@@ -71812,7 +71858,7 @@ function KanbanColumn({
   onDrop
 }) {
   const [expanded, setExpanded] = reactExports.useState(false);
-  const c2 = resolveColor(color2);
+  const c2 = resolveGhColor(color2);
   const isOver = dragOverId === (optionId ?? "__no_status__");
   const showAll = draggingItemId !== null || expanded || items.length <= COLLAPSED_LIMIT;
   const visibleItems = showAll ? items : items.slice(0, COLLAPSED_LIMIT);

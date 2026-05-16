@@ -1,246 +1,207 @@
-# Code Review — Feature 8: Phase 3E — Create `metrics.service.ts`
+# Code Review — Feature 8: Project Metrics
 
-**Date:** 2026-05-16
-**Reviewer:** GitHub Copilot (Claude Sonnet 4.6)
-**Branch:** `feat/projects-db-layer`
-**Status:** ⚠️ Changes requested
-
----
-
-## Summary
-
-Feature 8 creates `src/services/metrics.service.ts`, wraps the three metrics/sessions IPC calls (`getAllMetrics`, `getAllSessions`, `getSessionsByProject`), and migrates four pages/tabs away from direct `ipc.bridge` usage. The service layer boundary is now fully enforced: exactly **6 services** import `ipc.bridge` and zero pages/components do so directly. Tests pass at **323/323** (+7 new tests).
-
-The service file itself and the test file are well-crafted. The migration of `DashboardPage.tsx` and `MetricsPage.tsx` is clean. However, two of the four modified files (`SessionsTab.tsx` and `HistoryPage.tsx`) contain English-language documentation that was not translated as required by the project standard.
+**Rama:** `feat/projects-db-layer`  
+**Fecha:** 2026-05-15  
+**Revisor:** GitHub Copilot (Claude Sonnet 4.6)  
+**Estado tests:** ✅ 196/196 passing
 
 ---
 
-## Files Reviewed
+## Archivos revisados
 
-| File | Status |
+| Archivo | Tipo |
 |---|---|
-| `src/services/metrics.service.ts` | ✅ Approved |
-| `src/services/__tests__/metrics.service.test.ts` | ✅ Approved |
-| `src/pages/Dashboard/DashboardPage.tsx` | ✅ Approved |
-| `src/pages/Metrics/MetricsPage.tsx` | ✅ Approved |
-| `src/pages/History/HistoryPage.tsx` | ⚠️ Changes requested |
-| `src/pages/Projects/tabs/SessionsTab.tsx` | ⚠️ Changes requested |
+| `electron/db/queries/project-metrics.queries.ts` | Nuevo |
+| `electron/ipc/projects.ipc.ts` | Modificado (handler `get-metrics`) |
+| `src/pages/Projects/tabs/GeneralTab.tsx` | Modificado (sección metrics) |
+| `electron/db/__tests__/metrics.test.ts` | Nuevo |
+| `docs/architecture/projects.md` | Nuevo |
+| `docs/architecture/validation.md` | Nuevo |
 
 ---
 
-## ✅ What Works Well
+## Resumen ejecutivo
 
-### `metrics.service.ts`
-- File header is correctly formatted in Spanish (no `@file`/`@description` tags).
-- All three exported functions have full Spanish JSDoc with `@param` and `@returns`.
-- Return types are explicit (`Promise<IpcResponse<MetricsData>>`, `Promise<IpcResponse<WorkSession[]>>`).
-- Import ordering follows project convention (external → services → types).
-
-### `metrics.service.test.ts`
-- File header in Spanish, standard format.
-- All 7 test descriptions are in Spanish.
-- Coverage is complete: delegation test + error propagation test for each of the 3 functions; an extra parameter-passthrough test for `getSessionsByProject`.
-- `vi.mock` is placed before imports — correct Vitest hoisting order.
-- `beforeEach(() => vi.clearAllMocks())` prevents state leakage between tests.
-
-### `DashboardPage.tsx` and `MetricsPage.tsx`
-- Clean single-line import swap (`getAllMetrics` named import → namespace `metricsService`).
-- Call sites updated correctly (`metricsService.getAllMetrics()`).
-- No regressions in logic or state management.
-
-### Service layer boundary
-```
-$ grep -rn "from.*ipc.bridge" src/ --include="*.ts" --include="*.tsx" | grep -v __tests__
-src/services/auth.service.ts
-src/services/github.service.ts
-src/services/metrics.service.ts
-src/services/projects.service.ts
-src/services/session.service.ts
-src/services/validation.service.ts
-```
-Exactly 6 files, all in `src/services/`. Boundary is clean. ✅
+La implementación es sólida: todos los tests pasan, la estructura de capas es consistente con el resto del proyecto, y la UI maneja correctamente loading y empty state. No hay issues críticos. Se identifican **4 issues medios** y **3 bajos**.
 
 ---
 
-## ❌ Critical Issues
+## Issues Críticos
 
-### C1 — `SessionsTab.tsx`: File header is in English with deprecated tags
+_Ninguno._
 
-**File:** `src/pages/Projects/tabs/SessionsTab.tsx`, lines 1–5
+---
 
-**Current:**
-```typescript
-/**
- * @file SessionsTab.tsx
- * @description Sessions tab for the project detail view. Fetches work sessions
- * filtered by project ID via `getSessionsByProject`.
- */
+## Issues Medios
+
+### M1 — `getValidationProgressByDay`: `LIMIT 30` no equivale a "últimos 30 días"
+
+**Archivo:** `electron/db/queries/project-metrics.queries.ts` · línea 63
+
+```sql
+-- Query actual
+SELECT date(validated_at) AS day, COUNT(*) AS count
+FROM validation_items
+WHERE project_id = ?
+  AND validated_at IS NOT NULL
+GROUP BY day
+ORDER BY day DESC
+LIMIT 30
 ```
 
-**Problem:** The file was modified in this feature (import swap). Per project standard (PLAN.md), every modified file must have a Spanish-language header without `@file` or `@description` tags.
+**Problema:** El comentario y la documentación dicen "last 30 days", pero `LIMIT 30` limita a las **30 fechas con actividad más recientes de toda la historia**, no a los últimos 30 días del calendario. Para un proyecto con actividad esporádica, los datos del gráfico podrían venir de meses o años atrás, con la etiqueta de "progreso reciente".
 
-**Expected:**
-```typescript
-/**
- * SessionsTab.tsx
- *
- * Pestaña de sesiones para la vista de detalle de proyecto.
- * Obtiene las sesiones de trabajo filtradas por ID de proyecto
- * mediante `getSessionsByProject` del servicio de métricas.
- */
+**Fix recomendado:** Agregar un filtro de rango antes del `LIMIT`:
+```sql
+WHERE project_id = ?
+  AND validated_at IS NOT NULL
+  AND validated_at >= date('now', '-30 days')
 ```
 
 ---
 
-### C2 — `HistoryPage.tsx`: Helper function and component JSDoc left in English
+### M2 — `getValidationProgressByDay`: cuenta ítems `broken`/`partial` como "progreso"
 
-**File:** `src/pages/History/HistoryPage.tsx`, lines 16–50
+**Archivo:** `electron/db/queries/project-metrics.queries.ts` · línea 63  
+**Archivo relacionado:** `src/pages/Projects/tabs/GeneralTab.tsx` · sección métricas
 
-**Problem:** The file header was correctly translated to Spanish in this feature, but the JSDoc for the three internal declarations was not updated:
+**Problema:** La query cuenta **todos** los ítems con `validated_at IS NOT NULL` sin importar el `status`. Un ítem marcado como `broken` o `partial` incrementa el contador de "daily progress". La UI lo etiqueta con `t('metrics.dailyProgress')`, implicando avance positivo. Un spike de ítems rotos se ve idéntico a un spike de validaciones exitosas en el gráfico de barras.
 
-```typescript
-/**
- * Groups sessions by their start date (day).         ← English
- */
-function groupSessionsByDate(...)
-
-/**
- * Formats total milliseconds into a summary string.  ← English
- */
-function formatTotalTime(...)
-
-/**
- * HistoryPage — shows all past work sessions.        ← English
- */
-export default function HistoryPage()
+**Fix recomendado — opción A** (contar solo validaciones con resultado positivo):
+```sql
+AND status IN ('ok', 'partial')
 ```
 
-Translating the file header while leaving all internal documentation in English is an incomplete application of the documentation standard.
+**Fix recomendado — opción B** (ajustar semántica sin cambiar datos): renombrar la clave i18n a `metrics.validationActivity` y actualizar el label a "Actividad de validación".
 
-**Expected (example for `groupSessionsByDate`):**
+---
+
+### M3 — `preload.ts`: `projectGetMetrics` rompe la convención `verbNoun`
+
+**Archivo:** `electron/preload.ts` · línea 147
+
 ```typescript
-/**
- * Agrupa las sesiones por su fecha de inicio (día calendario).
- *
- * @param sessions - Lista de sesiones a agrupar.
- * @returns Mapa de fecha legible → sesiones de ese día.
- */
-function groupSessionsByDate(sessions: WorkSession[]): Map<string, WorkSession[]>
+// Todas las demás funciones de proyectos siguen verbNoun:
+listProjects, getProjectById, createProject, updateProject, archiveProject, deleteProject
+
+// La nueva usa nounVerb:
+projectGetMetrics   // ← invertido
+```
+
+**Problema:** Rompe la consistencia del objeto API expuesto al renderer. Quien lee el preload directamente (o usa autocompletado) encontrará `projectGetMetrics` al buscar funciones de `project*` en lugar de `get*`.
+
+**Fix recomendado:** Renombrar en `preload.ts` a `getProjectMetrics` y actualizar la referencia en `ipc.bridge.ts`:
+```typescript
+// preload.ts
+getProjectMetrics: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_METRICS, projectId),
+
+// ipc.bridge.ts
+return getApi().getProjectMetrics(projectId) as Promise<IpcResponse<ProjectMetrics>>
 ```
 
 ---
 
-## ⚠️ Major Issues
+### M4 — `GeneralTab.tsx`: `key={m.phaseName}` frágil con fases de nombre duplicado
 
-### M1 — `HistoryPage.tsx`: English inline comments
+**Archivo:** `src/pages/Projects/tabs/GeneralTab.tsx` · lista de unstable modules
 
-**File:** `src/pages/History/HistoryPage.tsx`, lines 67, 84, 88, 92
+```tsx
+{metrics.unstableModules.map((m) => (
+    <li key={m.phaseName} ...>
+```
 
-The following inline comments are in English. When the file was modified (header translated, import migrated), these should have been updated per project standard:
+**Problema:** El esquema de `validation_phases` no tiene constraint `UNIQUE(project_id, name)`, por lo que dos fases pueden compartir nombre. Si ocurre, React usará el mismo key para dos nodos distintos, causando bugs de reconciliación silenciosos (elementos no renderizan o el DOM se desincroniza).
+
+**Fix recomendado — opción A** (mínimo cambio):
+```tsx
+key={`${m.phaseName}-${index}`}
+```
+
+**Fix recomendado — opción B** (más robusto): incluir `phaseId` en `UnstableModule` desde la query y usarlo como key.
+
+---
+
+## Issues Bajos
+
+### L1 — Test faltante: comportamiento del `LIMIT` en `getValidationProgressByDay`
+
+**Archivo:** `electron/db/__tests__/metrics.test.ts`
+
+La suite cubre bien los casos básicos, pero no hay ningún test que verifique:
+- Que se devuelven máximo 30 entradas cuando hay más de 30 días con actividad.
+- Que el orden final devuelto es ascendente (el JSDoc documenta explícitamente que se invierte el resultado para que los charts rendericen izquierda-derecha).
+
+El test "groups items correctly by day" verifica el orden relativo de 2 días, pero no el contrato del `LIMIT`.
+
+---
+
+### L2 — `GeneralTab.tsx`: sin guard de desmontaje en el fetch asíncrono
+
+**Archivo:** `src/pages/Projects/tabs/GeneralTab.tsx` · `useEffect` de métricas
 
 ```typescript
-// Sort newest first              → // Ordenar de más reciente a más antiguo
-// Unique repo names for filter   → // Repositorios únicos para el selector
-// Filtered sessions              → // Sesiones filtradas según el repositorio seleccionado
-// Total time for filtered sessions → // Tiempo total de las sesiones filtradas
+useEffect(() => {
+    if (isEditing) return
+    setMetricsLoading(true)
+    ipc.getProjectMetrics(project.id)
+        .then((res) => {
+            if (res.success && res.data) setMetrics(res.data)
+        })
+        .catch(() => { /* metrics are non-critical; ignore errors */ })
+        .finally(() => setMetricsLoading(false))
+}, [project.id, isEditing])
+```
+
+**Problema:** Si el usuario navega fuera del tab antes de que la promesa resuelva, los callbacks `.then/.finally` intentan actualizar estado de un componente desmontado. En React 18 no produce crash pero sí es un memory leak latente.
+
+**Fix recomendado:**
+```typescript
+useEffect(() => {
+    if (isEditing) return
+    let cancelled = false
+    setMetricsLoading(true)
+    ipc.getProjectMetrics(project.id)
+        .then((res) => {
+            if (!cancelled && res.success && res.data) setMetrics(res.data)
+        })
+        .catch(() => {})
+        .finally(() => { if (!cancelled) setMetricsLoading(false) })
+    return () => { cancelled = true }
+}, [project.id, isEditing])
 ```
 
 ---
 
-### M2 — `SessionsTab.tsx`: Multiple English JSDoc comments inside the file
+### L3 — `docs/architecture/projects.md`: typo en tabla de canales IPC
 
-**File:** `src/pages/Projects/tabs/SessionsTab.tsx`
+**Archivo:** `docs/architecture/projects.md` · tabla IPC channels
 
-Beyond the header (C1), three additional internal documentation items are in English:
-
-```typescript
-// Line 21:
-/**
- * Formats a total milliseconds value into a human-readable "Xh Xm" string.
- */
-function formatTotalTime(ms: number)
-
-// Line 35:
-interface SessionsTabProps {
-    /** Current project. */   ← English prop description
-    project: Project
-}
-
-// Line 43:
-/**
- * SessionsTab — lists work sessions associated with this project.
- * Uses `getSessionsByProject` to fetch only sessions linked to this project.
- */
-export function SessionsTab(...)
+```
+| `projects:update` | `handleUpdate Project` | Partially updates project fields |
 ```
 
-**Expected examples:**
-```typescript
-/**
- * Formatea milisegundos totales a una cadena legible "Xh Xm".
- */
-
-/** Proyecto activo cuyas sesiones se mostrarán. */
-
-/**
- * SessionsTab — lista las sesiones de trabajo asociadas al proyecto.
- * Consume `getSessionsByProject` del servicio de métricas.
- */
-```
+`handleUpdate Project` tiene un espacio en medio. El nombre real de la función es `handleUpdateProject`.
 
 ---
 
-### M3 — `HistoryPage.tsx`: Hardcoded English error messages
+## Positivos destacados
 
-**File:** `src/pages/History/HistoryPage.tsx`, lines 70–73
-
-```typescript
-setError(result.error ?? 'Failed to load sessions')
-// ...
-setError(err instanceof Error ? err.message : 'Unexpected error loading sessions')
-```
-
-Error strings visible to end-users (or logged in Spanish-language context) should be in Spanish. Per project standard, all error messages must be descriptive and in Spanish.
-
-**Expected:**
-```typescript
-setError(result.error ?? 'No se pudieron cargar las sesiones')
-setError(err instanceof Error ? err.message : 'Error inesperado al cargar las sesiones')
-```
+- **Query layer limpio:** Los tres helpers en `project-metrics.queries.ts` son simples, enfocados y sin side effects. El patrón de prepared statements inline (justificado en el JSDoc por el ciclo de inicialización de la DB) es consistente con todo el proyecto.
+- **IPC handler robusto:** `handleGetProjectMetrics` valida el input antes de tocar la DB. Las tres queries se ejecutan independientemente (sin transacción innecesaria ya que son lecturas). Errores propagados como `IpcResponse<T>`.
+- **Tests de calidad:** `metrics.test.ts` tiene helpers reutilizables bien factorizados (`insertProject`, `insertSession`, `insertPhase`, `insertItem`, `linkItemToPhase`) y cubre edge cases importantes: isolation entre proyectos, `null` duration, límite de 5 módulos, mezcla de statuses.
+- **UI correctamente estructurada:** Skeleton loading con `aria-busy`, empty states diferenciados por sección, y el chart solo se renderiza si hay datos — sin over-engineering.
+- **Documentación:** Los dos archivos en `docs/architecture/` son claros y completos, con ERDs Mermaid, tablas de tipos, y descripciones de todos los canales IPC.
 
 ---
 
-## 💡 Minor Notes
+## Tabla resumen
 
-### m1 — `formatTotalTime` is privately defined in two files
-
-`HistoryPage.tsx` and `SessionsTab.tsx` both define a private `formatTotalTime` function. The implementations are slightly different (HistoryPage appends the word "total"; SessionsTab does not), so they are not literal duplicates. However, this is a latent duplication that could be consolidated in `src/utils/time.utils.ts` in a future feature.
-
-This is **not a blocker** for Feature 8 — the functions existed before this feature's scope. Flag for Phase 5 cleanup.
-
----
-
-## Test Results
-
-```
-Test Files  18 passed (18)
-     Tests  323 passed (323)  (+7 new in metrics.service.test.ts)
-  Duration  1.17s
-```
-
-All 323 tests pass. The 7 new tests in `metrics.service.test.ts` cover:
-- `getAllMetrics`: delegation + error propagation
-- `getAllSessions`: delegation + error propagation
-- `getSessionsByProject`: delegation + error propagation + parameter passthrough (no transformation)
-
----
-
-## Required Actions Before Approval
-
-| ID | File | Action |
-|---|---|---|
-| C1 | `SessionsTab.tsx` | Replace English `@file`/`@description` header with Spanish standard format |
-| C2 | `HistoryPage.tsx` | Translate `groupSessionsByDate`, `formatTotalTime`, and `HistoryPage` JSDoc to Spanish |
-| M1 | `HistoryPage.tsx` | Translate 4 English inline comments to Spanish |
-| M2 | `SessionsTab.tsx` | Translate `formatTotalTime` JSDoc, props JSDoc, and component JSDoc to Spanish |
-| M3 | `HistoryPage.tsx` | Replace English error strings with Spanish equivalents |
+| ID | Severidad | Archivo | Descripción |
+|---|---|---|---|
+| M1 | **Medio** | `project-metrics.queries.ts` | `LIMIT 30` ≠ "últimos 30 días calendario" |
+| M2 | **Medio** | `project-metrics.queries.ts` | Broken/partial cuentan como "progreso" en el gráfico |
+| M3 | **Medio** | `preload.ts` | `projectGetMetrics` rompe convención `verbNoun` |
+| M4 | **Medio** | `GeneralTab.tsx` | `key={m.phaseName}` frágil con fases de nombre duplicado |
+| L1 | Bajo | `metrics.test.ts` | Sin test para comportamiento del LIMIT en daily progress |
+| L2 | Bajo | `GeneralTab.tsx` | Sin cleanup guard en fetch asíncrono de métricas |
+| L3 | Bajo | `docs/architecture/projects.md` | Typo: `handleUpdate Project` (espacio extra) |

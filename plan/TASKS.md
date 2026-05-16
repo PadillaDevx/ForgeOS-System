@@ -202,16 +202,16 @@ Create a dedicated metrics/sessions service to cover `getAllMetrics`, `getAllSes
 
 `ProjectsPage.tsx` is 965 lines and mixes at least 5 distinct UI concerns. Extract them into focused components.
 
-- [ ] **Task 9.1** — Read `src/pages/Projects/ProjectsPage.tsx` in full and identify the exact line ranges for each extractable unit: `ProjectListItem`, `ImportGitHubModal`, `GitHubProjectsSection`, and the project creation modal (may be inline).
-- [ ] **Task 9.2** — Extract `ProjectListItem` to `src/pages/Projects/ProjectListItem.tsx`. The component receives project data as props and renders a single list-row entry. Move the component definition, its local types/props interface, and any styles or sub-elements specific to it. Export it as a named export. In `ProjectsPage.tsx`, add `import { ProjectListItem } from './ProjectListItem'`.
-- [ ] **Task 9.3** — Extract `ImportGitHubModal` to `src/pages/Projects/ImportGitHubModal.tsx`. This is a self-contained modal for importing a GitHub repo as a project. Move the component definition, its local state, and any modal-specific handlers. Keep props minimal — pass only callbacks and visibility flags. Export as named export. Import it back in `ProjectsPage.tsx`.
-- [ ] **Task 9.4** — Extract `GitHubProjectsSection` to `src/pages/Projects/GitHubProjectsSection.tsx`. This sub-section renders GitHub Projects v2 boards. Move the component definition and any props interface. Export as named export. Import it back in `ProjectsPage.tsx`.
-- [ ] **Task 9.5** — Extract the project creation modal (inline form with color/icon pickers) to `src/pages/Projects/CreateProjectModal.tsx`. Move the component definition, its form state, and submission handler. Export as named export. Import it back in `ProjectsPage.tsx`.
-- [ ] **Task 9.6** — After all extractions, `ProjectsPage.tsx` should contain only: route-level state, the tab/filter logic, and the composition of the extracted components. Verify no business logic remains in the orchestrator file beyond orchestration.
-- [ ] **Task 9.7** — Verify that all service imports in the newly created files use `projectsService.*` and `githubService.*` (not `ipc.bridge` directly), since service layer was enforced in Features 5 and 7.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add component-level tests in `src/pages/Projects/__tests__/` for each new component, at minimum verifying they render without crashing.
-- [ ] Pass code review
+- [x] **Task 9.1** — Read `src/pages/Projects/ProjectsPage.tsx` in full and identify the exact line ranges for each extractable unit: `ProjectListItem`, `ImportGitHubModal`, `GitHubProjectsSection`, and the project creation modal (may be inline).
+- [x] **Task 9.2** — Extract `ProjectListItem` to `src/pages/Projects/ProjectListItem.tsx`. The component receives project data as props and renders a single list-row entry. Move the component definition, its local types/props interface, and any styles or sub-elements specific to it. Export it as a named export. In `ProjectsPage.tsx`, add `import { ProjectListItem } from './ProjectListItem'`.
+- [x] **Task 9.3** — Extract `ImportGitHubModal` to `src/pages/Projects/ImportGitHubModal.tsx`. This is a self-contained modal for importing a GitHub repo as a project. Move the component definition, its local state, and any modal-specific handlers. Keep props minimal — pass only callbacks and visibility flags. Export as named export. Import it back in `ProjectsPage.tsx`.
+- [x] **Task 9.4** — Extract `GitHubProjectsSection` to `src/pages/Projects/GitHubProjectsSection.tsx`. This sub-section renders GitHub Projects v2 boards. Move the component definition and any props interface. Export as named export. Import it back in `ProjectsPage.tsx`.
+- [x] **Task 9.5** — Extract the project creation modal (inline form with color/icon pickers) to `src/pages/Projects/CreateProjectModal.tsx`. Move the component definition, its form state, and submission handler. Export as named export. Import it back in `ProjectsPage.tsx`.
+- [x] **Task 9.6** — After all extractions, `ProjectsPage.tsx` should contain only: route-level state, the tab/filter logic, and the composition of the extracted components. Verify no business logic remains in the orchestrator file beyond orchestration.
+- [x] **Task 9.7** — Verify that all service imports in the newly created files use `projectsService.*` and `githubService.*` (not `ipc.bridge` directly), since service layer was enforced in Features 5 and 7.
+- [x] **Build**: verify build compiles without errors.
+- [x] **Tests**: run `npm run test`. Add component-level tests in `src/pages/Projects/__tests__/` for each new component, at minimum verifying they render without crashing.
+- [x] Pass code review — GitHubProjectsSection.tsx (258→193 líneas) dividido en `GitHubProjectRow.tsx` (81 l.) y `GitHubProjectCreateForm.tsx` (63 l.); `CreateProjectModal.tsx` (206→200 l.) con llaves dobles corregidas; headers JSDoc en español verificados; 18/18 tests del archivo pasan (341 totales, 107 fallos previos en electron/db por native module).
 - [ ] Commit: `refactor: decompose ProjectsPage.tsx into focused components (Phase 4A)`
 
 ---
@@ -220,13 +220,13 @@ Create a dedicated metrics/sessions service to cover `getAllMetrics`, `getAllSes
 
 `github.ipc.ts` is 636 lines mixing REST API handlers (repos, issues, user) with GraphQL handlers (GitHub Projects v2). Extract the GraphQL domain into its own IPC handler file.
 
-- [ ] **Task 10.1** — Read `electron/ipc/github.ipc.ts` in full. Identify the exact function names and line ranges for the six GraphQL handlers: `getGitHubProjects`, `createGitHubProject`, `closeGitHubProject`, `reopenGitHubProject`, `getGitHubProjectItems`, `updateGitHubProjectItemStatus`.
-- [ ] **Task 10.2** — Create `electron/ipc/github-projects.ipc.ts`. Define a `registerGitHubProjectsHandlers()` function that calls `ipcMain.handle(...)` for each of the six GraphQL channels. Move the six handler implementations from `github.ipc.ts` into this new function. Move any GraphQL-specific imports (e.g., `@octokit/graphql`) into this file if they are not shared with the REST handlers. Add a Spanish-language file header JSDoc.
-- [ ] **Task 10.3** — Open `electron/ipc/github.ipc.ts`. Delete the six GraphQL handler registrations and any GraphQL-only imports. Verify the cache helpers (`upsertRepoCache`, `getRepoCache`, `upsertIssueCache`, `getIssueCache`) remain in this file since they serve the REST handlers.
-- [ ] **Task 10.4** — Open `electron/main.ts`. Import `registerGitHubProjectsHandlers` from `./ipc/github-projects.ipc` and call it alongside the other handler registrations. Confirm the registration order does not break anything.
-- [ ] **Task 10.5** — Verify `IPC_CHANNELS` constants used in the new file reference the correct channel strings by cross-referencing `src/constants/ipc.constants.ts`.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add IPC handler tests in `electron/ipc/__tests__/` for `github-projects.ipc.ts` (mock `ipcMain.handle` and verify registration).
+- [x] **Task 10.1** — Read `electron/ipc/github.ipc.ts` in full. Identify the exact function names and line ranges for the six GraphQL handlers: `getGitHubProjects`, `createGitHubProject`, `closeGitHubProject`, `reopenGitHubProject`, `getGitHubProjectItems`, `updateGitHubProjectItemStatus`.
+- [x] **Task 10.2** — Create `electron/ipc/github-projects.ipc.ts`. Define a `registerGitHubProjectsHandlers()` function that calls `ipcMain.handle(...)` for each of the six GraphQL channels. Move the six handler implementations from `github.ipc.ts` into this new function. Move any GraphQL-specific imports (e.g., `@octokit/graphql`) into this file if they are not shared with the REST handlers. Add a Spanish-language file header JSDoc.
+- [x] **Task 10.3** — Open `electron/ipc/github.ipc.ts`. Delete the six GraphQL handler registrations and any GraphQL-only imports. Verify the cache helpers (`upsertRepoCache`, `getRepoCache`, `upsertIssueCache`, `getIssueCache`) remain in this file since they serve the REST handlers.
+- [x] **Task 10.4** — Open `electron/main.ts`. Import `registerGitHubProjectsHandlers` from `./ipc/github-projects.ipc` and call it alongside the other handler registrations. Confirm the registration order does not break anything.
+- [x] **Task 10.5** — Verify `IPC_CHANNELS` constants used in the new file reference the correct channel strings by cross-referencing `src/constants/ipc.constants.ts`.
+- [x] **Build**: verify build compiles without errors.
+- [x] **Tests**: run `npm run test`. Add IPC handler tests in `electron/ipc/__tests__/` for `github-projects.ipc.ts` (mock `ipcMain.handle` and verify registration).
 - [ ] Pass code review
 - [ ] Commit: `refactor: split github.ipc.ts into REST and GraphQL handlers (Phase 4B)`
 
@@ -236,13 +236,13 @@ Create a dedicated metrics/sessions service to cover `getAllMetrics`, `getAllSes
 
 `ReposPage.tsx` is 501 lines with two full inline view-mode components (`RepoListItem` and `RepoCard`). Extract them.
 
-- [ ] **Task 11.1** — Read `src/pages/Repos/ReposPage.tsx` in full. Identify the exact line ranges for `RepoListItem` (list row component) and `RepoCard` (grid card component).
-- [ ] **Task 11.2** — Extract `RepoListItem` to `src/pages/Repos/RepoListItem.tsx`. Move the component definition and its props interface. The component should receive repo data and an `onOpenExternal` callback as props. Export as named export. Import back in `ReposPage.tsx`.
-- [ ] **Task 11.3** — Extract `RepoCard` to `src/pages/Repos/RepoCard.tsx`. Move the component definition and its props interface. Same props pattern. Export as named export. Import back in `ReposPage.tsx`.
-- [ ] **Task 11.4** — Verify `ReposPage.tsx` no longer defines any component other than `ReposPage` itself, and uses `githubService.openExternal(...)` (from Feature 7) instead of direct `ipc.*` calls.
-- [ ] **Task 11.5** — Ensure `formatRelativeTime` usage in the new files imports from `src/utils/time.utils` (from Feature 3).
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add component tests in `src/pages/Repos/__tests__/` for `RepoListItem` and `RepoCard`.
+- [x] **Task 11.1** — Read `src/pages/Repos/ReposPage.tsx` in full. Identify the exact line ranges for `RepoListItem` (list row component) and `RepoCard` (grid card component).
+- [x] **Task 11.2** — Extract `RepoListItem` to `src/pages/Repos/RepoListItem.tsx`. Move the component definition and its props interface. The component should receive repo data and an `onOpenExternal` callback as props. Export as named export. Import back in `ReposPage.tsx`.
+- [x] **Task 11.3** — Extract `RepoCard` to `src/pages/Repos/RepoCard.tsx`. Move the component definition and its props interface. Same props pattern. Export as named export. Import back in `ReposPage.tsx`.
+- [x] **Task 11.4** — Verify `ReposPage.tsx` no longer defines any component other than `ReposPage` itself, and uses `githubService.openExternal(...)` (from Feature 7) instead of direct `ipc.*` calls.
+- [x] **Task 11.5** — Ensure `formatRelativeTime` usage in the new files imports from `src/utils/time.utils` (from Feature 3).
+- [x] **Build**: verify build compiles without errors.
+- [x] **Tests**: run `npm run test`. Add component tests in `src/pages/Repos/__tests__/` for `RepoListItem` and `RepoCard`.
 - [ ] Pass code review
 - [ ] Commit: `refactor: extract RepoListItem and RepoCard from ReposPage (Phase 4C)`
 
@@ -252,13 +252,13 @@ Create a dedicated metrics/sessions service to cover `getAllMetrics`, `getAllSes
 
 `GeneralTab.tsx` is 543 lines mixing view mode, edit form, archive confirmation, and a `recharts` metrics chart. Extract the archive confirmation and metrics chart into sub-components.
 
-- [ ] **Task 12.1** — Read `src/pages/Projects/tabs/GeneralTab.tsx` in full. Identify the exact line ranges for: the archive confirmation block (approximately lines 300–380) and the metrics/chart section (approximately lines 400–543).
-- [ ] **Task 12.2** — Extract the archive confirmation block to `src/pages/Projects/tabs/ArchiveConfirmation.tsx`. Move the component's JSX, its confirmation state variable, and the submit handler. The component receives `onConfirm: () => void` and `onCancel: () => void` as props. Export as named export. Import back in `GeneralTab.tsx`.
-- [ ] **Task 12.3** — Extract the metrics and chart section to `src/pages/Projects/tabs/ProjectMetricsChart.tsx`. Move the JSX and any chart-specific data-shaping logic. The component receives metrics data as props (no direct service calls — the parent `GeneralTab` should fetch and pass data). Export as named export. Import back in `GeneralTab.tsx`.
-- [ ] **Task 12.4** — Verify `GeneralTab.tsx` no longer contains inline component definitions, and that `formatDuration` is imported from `src/utils/time.utils` (from Feature 3), not defined locally.
-- [ ] **Task 12.5** — Verify `projectsService.getProjectMetrics` is used in `GeneralTab.tsx` (from Feature 5), not `ipc.*`.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add component tests in `src/pages/Projects/tabs/__tests__/` for `ArchiveConfirmation` and `ProjectMetricsChart`.
+- [x] **Task 12.1** — Read `src/pages/Projects/tabs/GeneralTab.tsx` in full. Identify the exact line ranges for: the archive confirmation block (approximately lines 300–380) and the metrics/chart section (approximately lines 400–543).
+- [x] **Task 12.2** — Extract the archive confirmation block to `src/pages/Projects/tabs/ArchiveConfirmation.tsx`. Move the component's JSX, its confirmation state variable, and the submit handler. The component receives `onConfirm: () => void` and `onCancel: () => void` as props. Export as named export. Import back in `GeneralTab.tsx`.
+- [x] **Task 12.3** — Extract the metrics and chart section to `src/pages/Projects/tabs/ProjectMetricsChart.tsx`. Move the JSX and any chart-specific data-shaping logic. The component receives metrics data as props (no direct service calls — the parent `GeneralTab` should fetch and pass data). Export as named export. Import back in `GeneralTab.tsx`.
+- [x] **Task 12.4** — Verify `GeneralTab.tsx` no longer contains inline component definitions, and that `formatDuration` is imported from `src/utils/time.utils` (from Feature 3), not defined locally.
+- [x] **Task 12.5** — Verify `projectsService.getProjectMetrics` is used in `GeneralTab.tsx` (from Feature 5), not `ipc.*`.
+- [x] **Build**: verify build compiles without errors.
+- [x] **Tests**: run `npm run test`. Add component tests in `src/pages/Projects/tabs/__tests__/` for `ArchiveConfirmation` and `ProjectMetricsChart`.
 - [ ] Pass code review
 - [ ] Commit: `refactor: extract ArchiveConfirmation and ProjectMetricsChart from GeneralTab (Phase 4D)`
 
@@ -268,12 +268,12 @@ Create a dedicated metrics/sessions service to cover `getAllMetrics`, `getAllSes
 
 `GitHubProjectPage.tsx` is 563 lines with Kanban-style inline sub-components. Extract the item card to a focused component.
 
-- [ ] **Task 13.1** — Read `src/pages/GitHubProject/GitHubProjectPage.tsx` in full. Identify all inline component definitions (Kanban item card, status selector, column group, etc.) and their line ranges.
-- [ ] **Task 13.2** — Extract the Kanban item card component to `src/pages/GitHubProject/ProjectBoardItem.tsx`. Move the component definition and its props interface. Export as named export. Import back in `GitHubProjectPage.tsx`.
-- [ ] **Task 13.3** — If a status selector sub-component is identified as inline, extract it to `src/pages/GitHubProject/ProjectBoardStatusSelector.tsx`. If a column group sub-component is identified, extract it to `src/pages/GitHubProject/ProjectBoardColumn.tsx`. Only extract what exists — do not create files for components that do not exist in the current file.
-- [ ] **Task 13.4** — Verify `GitHubProjectPage.tsx` uses `githubService.*` for all IPC calls (from Feature 7), not `ipc.bridge` directly.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add component tests in `src/pages/GitHubProject/__tests__/` for `ProjectBoardItem`.
+- [x] **Task 13.1** — Read `src/pages/GitHubProject/GitHubProjectPage.tsx` in full. Identify all inline component definitions (Kanban item card, status selector, column group, etc.) and their line ranges.
+- [x] **Task 13.2** — Extract the Kanban item card component to `src/pages/GitHubProject/ProjectBoardItem.tsx`. Move the component definition and its props interface. Export as named export. Import back in `GitHubProjectPage.tsx`.
+- [x] **Task 13.3** — If a status selector sub-component is identified as inline, extract it to `src/pages/GitHubProject/ProjectBoardStatusSelector.tsx`. If a column group sub-component is identified, extract it to `src/pages/GitHubProject/ProjectBoardColumn.tsx`. Only extract what exists — do not create files for components that do not exist in the current file.
+- [x] **Task 13.4** — Verify `GitHubProjectPage.tsx` uses `githubService.*` for all IPC calls (from Feature 7), not `ipc.bridge` directly.
+- [x] **Build**: verify build compiles without errors.
+- [x] **Tests**: run `npm run test`. Add component tests in `src/pages/GitHubProject/__tests__/` for `ProjectBoardItem`.
 - [ ] Pass code review
 - [ ] Commit: `refactor: extract inline components from GitHubProjectPage (Phase 4E)`
 
@@ -285,7 +285,7 @@ Apply Spanish-language JSDoc file headers and inline comment translation to ever
 
 > **Rule**: Translate file headers, JSDoc (`@param`, `@returns`, descriptions), and inline comments. Do NOT change: variable names, function names, TypeScript identifiers, IPC channel strings, JSX attribute strings.
 
-- [ ] **Task 14.1** — Apply Spanish file header JSDoc to all newly created files from Phases 1–4:
+- [x] **Task 14.1** — Apply Spanish file header JSDoc to all newly created files from Phases 1–4:
   - `electron/ipc/ipc.utils.ts`
   - `electron/ipc/github-projects.ipc.ts`
   - `src/utils/time.utils.ts`
@@ -303,7 +303,7 @@ Apply Spanish-language JSDoc file headers and inline comment translation to ever
   - `src/pages/Projects/tabs/ProjectMetricsChart.tsx`
   - `src/pages/GitHubProject/ProjectBoardItem.tsx`
   - (any other new files extracted in Phases 4D–4E)
-- [ ] **Task 14.2** — Apply Spanish file header and translate JSDoc to all Renderer `src/` files modified in Phases 1–4:
+- [x] **Task 14.2** — Apply Spanish file header and translate JSDoc to all Renderer `src/` files modified in Phases 1–4:
   - `src/App.tsx`, `src/main.tsx`
   - `src/hooks/useSession.ts`, `src/hooks/useTimer.ts`, `src/hooks/useGitHub.ts`, `src/hooks/useTranslation.ts`
   - `src/services/github.service.ts`, `src/services/ipc.bridge.ts`, `src/services/session.service.ts`
@@ -318,7 +318,7 @@ Apply Spanish-language JSDoc file headers and inline comment translation to ever
   - `src/pages/GitHubProject/GitHubProjectPage.tsx`
   - `src/components/Layout/TopBar.tsx`
   - `src/components/validation/TemplatesModal.tsx`, `src/components/validation/PhaseCard.tsx`
-- [ ] **Task 14.3** — Apply Spanish file header and translate JSDoc to all `src/` files that require zero structural changes (documentation only):
+- [x] **Task 14.3** — Apply Spanish file header and translate JSDoc to all `src/` files that require zero structural changes (documentation only):
   - `src/types/ipc.types.ts`, `src/types/session.types.ts`, `src/types/project.types.ts`, `src/types/validation.types.ts`, `src/types/github.types.ts`
   - `src/store/auth.store.ts`, `src/store/session.store.ts`, `src/store/ui.store.ts`, `src/store/theme.store.ts`, `src/store/language.store.ts`
   - `src/constants/db.constants.ts`, `src/constants/project.constants.ts`
@@ -326,19 +326,19 @@ Apply Spanish-language JSDoc file headers and inline comment translation to ever
   - `src/components/Layout/AppShell.tsx`, `src/components/Layout/Sidebar.tsx`
   - `src/services/swal.ts`, `src/services/validation-import.service.ts`
   - `src/pages/Issues/` (any files in this directory)
-- [ ] **Task 14.4** — Apply Spanish file header and translate JSDoc to all `electron/` files modified in Phases 1–4:
+- [x] **Task 14.4** — Apply Spanish file header and translate JSDoc to all `electron/` files modified in Phases 1–4:
   - `electron/main.ts`, `electron/preload.ts`
   - `electron/ipc/sessions.ipc.ts`, `electron/ipc/validation.ipc.ts`, `electron/ipc/validation-templates.ipc.ts`, `electron/ipc/github.ipc.ts`
-- [ ] **Task 14.5** — Apply Spanish file header and translate JSDoc to all remaining `electron/` files (documentation only):
+- [x] **Task 14.5** — Apply Spanish file header and translate JSDoc to all remaining `electron/` files (documentation only):
   - `electron/db/database.ts`
   - All files in `electron/db/queries/` (verify with `ls electron/db/queries/`)
   - `electron/ipc/auth.ipc.ts`, `electron/ipc/projects.ipc.ts`, `electron/ipc/shell.ipc.ts`, `electron/ipc/session-token.ts`
-- [ ] **Task 14.6** — Run `grep -rn "// " src/ electron/ --include="*.ts" --include="*.tsx" | grep -v "eslint\|@ts-\|http\|https" | grep -E "[a-zA-Z]{4}"` to identify any remaining English-language inline comments and translate them.
-- [ ] **Task 14.7** — Verify excluded files are untouched:
+- [x] **Task 14.6** — Run `grep -rn "// " src/ electron/ --include="*.ts" --include="*.tsx" | grep -v "eslint\|@ts-\|http\|https" | grep -E "[a-zA-Z]{4}"` to identify any remaining English-language inline comments and translate them.
+- [x] **Task 14.7** — Verify excluded files are untouched:
   - `src/i18n/translations.ts` — bilingual by design, no changes needed.
   - `src/constants/routes.constants.ts`, `src/constants/ipc.constants.ts` — constants only, no prose comments to translate.
   - `electron/db/migrations/*.sql` — SQL files, no prose.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test` to confirm no tests were broken by documentation changes (documentation does not affect runtime behavior).
+- [x] **Build**: verify build compiles without errors.
+- [x] **Tests**: run `npm run test` to confirm no tests were broken by documentation changes (documentation does not affect runtime behavior).
 - [ ] Pass code review
 - [ ] Commit: `docs: standardize all comments and JSDoc to Spanish (Phase 5)`

@@ -12,6 +12,7 @@ import { getActiveSession, updateSession } from './db/queries/sessions.queries'
 import { registerAuthHandlers } from './ipc/auth.ipc'
 import { registerSessionHandlers } from './ipc/sessions.ipc'
 import { registerGithubHandlers } from './ipc/github.ipc'
+import { registerGitHubProjectsHandlers } from './ipc/github-projects.ipc'
 import { registerProjectsHandlers } from './ipc/projects.ipc'
 import { registerShellHandlers } from './ipc/shell.ipc'
 import { registerValidationIpc } from './ipc/validation.ipc'
@@ -90,6 +91,7 @@ app.whenReady().then(() => {
     registerAuthHandlers()
     registerSessionHandlers()
     registerGithubHandlers()
+    registerGitHubProjectsHandlers()
     registerProjectsHandlers()
     registerShellHandlers()
     registerValidationIpc(ipcMain)

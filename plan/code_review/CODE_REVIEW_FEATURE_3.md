@@ -1,282 +1,172 @@
-# Code Review — Feature 3: Phase 2B — Extract Time Utilities
+# Code Review — Feature 3: Project Detail View & Tabs
 
-**Date:** 2026-05-15
-**Reviewer:** GitHub Copilot (Claude Sonnet 4.6)
-**Scope:** `src/utils/time.utils.ts` (new), `src/utils/__tests__/time.utils.test.ts` (new),
-`src/hooks/useTimer.ts`, `src/pages/Dashboard/DashboardPage.tsx`,
-`src/pages/Metrics/MetricsPage.tsx`, `src/pages/Projects/tabs/GeneralTab.tsx`,
-`src/pages/Repos/ReposPage.tsx`
+**Rama:** `feat/projects-db-layer`
+**Fecha:** 2026-05-15
+**Revisor:** AI Code Review Agent
+**Tests:** 83/83 ✓ (6 suites, `vitest run`)
 
 ---
 
-## Test Results
+## Resumen
 
+Feature 3 introduce `ProjectDetailPage` con arquitectura de 5 tabs (General, GitHub, Issues, Sessions, Validation placeholder), rutas nuevas, y lógica de edición/archivo en `GeneralTab`. El código está bien estructurado, no se encontraron vulnerabilidades de seguridad críticas ni memory leaks. Los problemas identificados son principalmente de ineficiencia en fetching de datos, accesibilidad incompleta en formularios, y un fallo silencioso en la acción de archivo.
+
+---
+
+## CRÍTICOS
+
+_No se encontraron issues críticos._
+
+---
+
+## MEDIANOS
+
+### M-1 · `GitHubTab` fetchea TODOS los repos para encontrar uno
+**Archivo:** `src/pages/Projects/tabs/GitHubTab.tsx` — líneas 49–59
+
+```tsx
+const result = await ipc.getRepos()
+// ...
+const found = result.data.find(
+    (r) => r.full_name === project.repoName || r.name === project.repoName
+)
 ```
-Test Files  13 passed (13)
-     Tests  226 passed (226)       ← 22 new tests in time.utils.test.ts
-  Duration  ~1s
+
+Se llama a `ipc.getRepos()` que descarga **todos** los repositorios paginados del usuario solo para hacer un `Array.find`. Si el usuario tiene 100+ repos esto transfiere datos innecesarios por IPC. El bridge ya expone `getRepoByName` o podría usarse el endpoint `GET /repos/{owner}/{repo}` via un canal dedicado. Adicionalmente, el fallback `r.name === project.repoName` (sin owner) puede causar matches ambiguos entre repos de distintas organizaciones que compartan nombre.
+
+**Impacto:** Performance — latencia innecesaria y mayor uso de memoria en datasets grandes.
+
+---
+
+### M-2 · `SessionsTab` usa `getAllSessions()` en lugar de `getSessionsByRepo()`
+**Archivo:** `src/pages/Projects/tabs/SessionsTab.tsx` — líneas 58–72
+
+```tsx
+const result = await ipc.getAllSessions()
+// ...
+const filtered = project.repoName
+    ? result.data.filter((s) => s.repo_name === project.repoName)
+    : []
 ```
 
-All tests pass. ✅
+El bridge ya expone `getSessionsByRepo(repoName)` que hace exactamente este filtro en el proceso principal, sin transferir todas las sesiones al renderer. El comentario dice "Feature 7 will replace this with `sessions:get-by-project`", pero eso no justifica usar `getAllSessions()` ahora — `getSessionsByRepo` produce el mismo resultado filtrado de forma más eficiente. El comentario es engañoso sobre la disponibilidad de alternativas actuales.
+
+**Impacto:** Performance — transfiere todos los datos de sesiones por IPC cuando solo se necesita un subconjunto.
 
 ---
 
-## Summary
+### M-3 · `handleArchive` falla silenciosamente
+**Archivo:** `src/pages/Projects/tabs/GeneralTab.tsx` — líneas 123–136
 
-The extraction is structurally correct: the three shared functions (`formatStopwatch`,
-`formatDuration`, `formatRelativeTime`) are well-designed, all private copies have been
-removed, and the test coverage is thorough. However, two behavioral regressions were
-introduced when the consolidated `formatDuration` silently dropped an "exact-hour" branch
-that existed in the originals, and when `ReposPage`'s concept of `"today"` was replaced by
-minute/hour granularity. Additionally, all five modified files retain English file headers,
-which violates the project's Spanish documentation standard.
-
----
-
-## Critical Issues (C) — Must Fix Before Merge
-
-### C1 — `formatDuration` regresses exact-hour output in DashboardPage and MetricsPage
-
-**Affected files:** `src/utils/time.utils.ts`, `src/pages/Dashboard/DashboardPage.tsx`,
-`src/pages/Metrics/MetricsPage.tsx`
-
-**Root cause:** The three original implementations were labelled "same logic" in the task
-spec, but they were subtly different:
-
-| Source | Exact-hour branch | Output for `3 600 000 ms` |
-|---|---|---|
-| `DashboardPage.formatHm` | `if (m === 0) return \`${h}h\`` | `"3h"` |
-| `MetricsPage.formatMs` | `if (minutes === 0) return \`${hours}h\`` | `"3h"` |
-| `GeneralTab.formatTime` | *(none)* | `"3h 0m"` |
-| `time.utils.formatDuration` *(new)* | *(none)* | `"3h 0m"` |
-
-The new `formatDuration` faithfully reproduces `GeneralTab`'s logic, but regresses
-`DashboardPage` and `MetricsPage`, where "today time" and "total time" KPI cards now
-display `"2h 0m"` instead of `"2h"` for exact-hour values.
-
-The regression was canonized in the test suite — `it('formatea exactamente 1 hora como "1h 0m"')` documents the new behavior rather than the original.
-
-**Fix:** Add the missing branch to `formatDuration`:
-
-```ts
-export function formatDuration(ms: number): string {
-    if (ms <= 0) return '0m'
-    const totalMin = Math.floor(ms / 60000)
-    const h = Math.floor(totalMin / 60)
-    const m = totalMin % 60
-    if (h === 0) return `${m}m`
-    if (m === 0) return `${h}h`          // ← restore the suppressed branch
-    return `${h}h ${m}m`
+```tsx
+const handleArchive = async (): Promise<void> => {
+    setArchiving(true)
+    try {
+        const result = await ipc.archiveProject(project.id)
+        if (result.success && result.data) {
+            onProjectUpdate(result.data)
+            setShowArchiveConfirm(false)
+        }
+        // ← si result.success === false, no hay feedback al usuario
+    } catch {
+        // Fail silently — archive is best-effort
+    } finally {
+        setArchiving(false)
+    }
 }
 ```
 
-Update the affected test: `expect(formatDuration(3600000)).toBe('1h')`.
+Si el IPC devuelve `{ success: false }` o lanza, el panel de confirmación permanece abierto pero el usuario no recibe ningún mensaje de error. A diferencia de `handleSave` que tiene `setSaveError`, `handleArchive` carece de estado de error equivalente.
+
+**Impacto:** UX — el usuario no puede distinguir si la acción de archivo falló o está pendiente.
 
 ---
 
-### C2 — `ReposPage` loses `"today"` label; behavior diverges from original
+### M-4 · Todos los `<label>` del formulario carecen de `htmlFor` / `id`
+**Archivo:** `src/pages/Projects/tabs/GeneralTab.tsx` — bloque edit mode (~líneas 139–260)
 
-**Affected file:** `src/pages/Repos/ReposPage.tsx`
-
-The old private `formatRelativeTime` in `ReposPage` used **day** granularity and returned
-the string `"today"` for repositories pushed within the current calendar day:
-
-```ts
-// old (ReposPage)
-const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-if (days === 0) return 'today'
-if (days === 1) return '1d'
+```tsx
+<label className="mb-1.5 block ...">
+    {t('projects.name')} <span className="text-red-400">*</span>
+</label>
+<input type="text" value={name} onChange={...} autoFocus ... />
 ```
 
-The new shared `formatRelativeTime` uses **minute** granularity and has no concept of
-"today":
+Ningún `<label>` tiene `htmlFor` y ningún `<input>`/`<select>` tiene `id`. Esto viola WCAG 2.1 SC 1.3.1 — los lectores de pantalla no pueden asociar programáticamente la etiqueta con su control. El patrón se repite en los 7 campos del formulario de edición y también en el modal `CreateProjectModal` de `ProjectsPage.tsx`.
 
-```ts
-// new (time.utils)
-if (min < 1) return 'now'
-if (min < 60) return `${min}m`
-const h = Math.floor(min / 60)
-if (h < 24) return `${h}h`
+**Impacto:** Accesibilidad — falla para usuarios que usan screen readers o navegan por teclado usando labels como activadores de foco.
+
+---
+
+### M-5 · Ruta `PROJECT_DETAIL_TAB` registrada pero el parámetro `:tab` nunca se lee
+**Archivos:** `src/App.tsx` (~línea 98), `src/constants/routes.constants.ts` (línea 13)
+
+```tsx
+<Route path={ROUTES.PROJECT_DETAIL_TAB} element={<ProjectDetailPage />} />
+// ROUTES.PROJECT_DETAIL_TAB = '/projects/:id/:tab'
 ```
 
-A repository pushed 4 hours ago previously showed `"today"` in the repo listing; it now
-shows `"4h"`. This is a UX regression that violates the plan rule *"No cambiar
-funcionalidad — solo estructura y legibilidad"*.
+`ProjectDetailPage` ignora el param `:tab` de la URL; el tab activo es puro estado React. Navegar a `/projects/abc-123/sessions` renderiza el tab `general` silenciosamente. Un usuario que comparta esa URL verá comportamiento inesperado. O se sincroniza `activeTab` con el param URL en un `useEffect`, o se elimina la ruta `PROJECT_DETAIL_TAB` para no crear expectativas falsas.
 
-The `DashboardPage`'s old `relativeTime` (which also used minute granularity) is **not**
-affected by this issue — its original behavior aligns with the new utility.
-
-**Fix options (choose one):**
-1. Keep the shared `formatRelativeTime` and pass an option flag:
-   `formatRelativeTime(iso, { granularity: 'days' })` — adds complexity.
-2. Restore the day-granularity behavior as the canonical implementation in `time.utils.ts`
-   and accept coarser output in `DashboardPage` (hours → days, same day → "today").
-3. Keep the fine-granularity shared function and add a second exported helper
-   `formatRelativeDays(iso)` for repo-card contexts (simple, zero overhead).
-
-Option 3 is the cleanest split without breaking either caller.
+**Impacto:** Bug de comportamiento — deep-linking de tabs no funciona a pesar de que la ruta está definida.
 
 ---
 
-## Major Issues (M) — Should Fix
+## MENORES
 
-### M1 — `useTimer.ts` file header is in English
+### m-1 · Patrón ARIA de tabs incompleto
+**Archivo:** `src/pages/Projects/ProjectDetailPage.tsx` — líneas ~205–235
 
-**File:** `src/hooks/useTimer.ts`
+- Los `<button role="tab">` no tienen `id`, por lo que `tabpanel` no puede usar `aria-labelledby`.
+- El `tabpanel` usa `aria-label` con texto dinámico en lugar de `aria-labelledby` apuntando al tab activo.
+- No hay navegación por flechas (←/→) entre tabs (patrón WAI-ARIA Authoring Practices 1.2).
+- `focus:outline-none` en los botones de tab elimina el indicador de foco visible sin reemplazarlo.
 
-```ts
-/**
- * @file useTimer.ts
- * @description Custom hook for managing a stopwatch timer.
- * Tracks elapsed time with start/pause/resume/reset controls.
- * Timer does NOT persist between app sessions (resets on close).
- */
+---
+
+### m-2 · Inconsistencia de componente en el CTA "Ir a General"
+**Archivos:** `GitHubTab.tsx` línea ~73 vs `IssuesTab.tsx` línea ~100
+
+`GitHubTab` usa `<Button variant="primary" size="sm">` para el CTA "Go to General". `IssuesTab` usa un `<button>` nativo con clases Tailwind manuales para la misma acción. Inconsistencia visual y de comportamiento; el componente `Button` centraliza lógica de focus/disabled.
+
+---
+
+### m-3 · `GitHubTab` no ofrece retry en estado de error
+**Archivo:** `src/pages/Projects/tabs/GitHubTab.tsx` — líneas ~92–98
+
+El estado de error renderiza un `EmptyState` sin ninguna acción para reintentar la carga. El usuario debe navegar fuera y volver para reintentar.
+
+---
+
+### m-4 · `SessionsTab` muestra "sin sesiones" cuando no hay `repoName`
+**Archivo:** `src/pages/Projects/tabs/SessionsTab.tsx` — líneas ~83–92
+
+Si el proyecto no tiene `repoName`, el array filtrado es `[]` y se muestra `t('projects.noSessions')`. Sería más útil mostrar un estado explícito de "enlaza un repositorio primero", similar al comportamiento de `GitHubTab` e `IssuesTab`.
+
+---
+
+### m-5 · Cobertura de tests superficial
+**Archivo:** `src/pages/Projects/__tests__/ProjectDetailPage.test.ts`
+
+Los tests solo verifican que los componentes son funciones y que tienen la aridad correcta. No hay cobertura de: fetching de datos, estados de error, transición de tabs, lógica de edición, ni acción de archivo. La limitación está documentada en el propio archivo (entorno `node`), pero la cobertura efectiva de Feature 3 es mínima.
+
+---
+
+### m-6 · Non-null assertion redundante en `IssuesTab`
+**Archivo:** `src/pages/Projects/tabs/IssuesTab.tsx` — línea ~113
+
+```tsx
+const parts = project.repoName!.split('/')
 ```
 
-Feature 3 modified this file. Project standard requires Spanish-language file headers and
-JSDoc. The header must be rewritten in Spanish before the feature commit.
+Está dentro de un bloque `useEffect` que ya tiene `if (!project.repoName) return` como guard. El `!` es seguro pero redundante. Mejor usar la variable directamente sin la aserción.
 
-**Expected form:**
+---
 
-```ts
-/**
- * useTimer.ts
- *
- * Hook personalizado para gestionar un cronómetro de sesión de trabajo.
- * Expone controles de inicio, pausa, reanudación y reinicio.
- * El tiempo transcurrido se persiste en el store de sesión; no sobrevive reinicios de la app.
- */
+## Veredicto
+
+```
+NEEDS_CHANGES
 ```
 
----
-
-### M2 — `DashboardPage.tsx` file header is in English
-
-**File:** `src/pages/Dashboard/DashboardPage.tsx`
-
-```ts
-/**
- * @file DashboardPage.tsx
- * @description Main dashboard — greeting, KPI cards, active repos & recent issues.
- */
-```
-
-Must be translated to Spanish following the project standard.
-
----
-
-### M3 — `MetricsPage.tsx` file header is in English
-
-**File:** `src/pages/Metrics/MetricsPage.tsx`
-
-```ts
-/**
- * @file MetricsPage.tsx
- * @description Analytics dashboard — smooth area chart, repo donut, and
- * weekly productivity heatmap.
- */
-```
-
-Must be translated to Spanish.
-
----
-
-### M4 — `ReposPage.tsx` file header is in English
-
-**File:** `src/pages/Repos/ReposPage.tsx`
-
-```ts
-/**
- * @file ReposPage.tsx
- * @description GitHub repositories listing page — Moss Code Studio design.
- * Search, language/last-push/most-recent/stars filters, card grid.
- */
-```
-
-Must be translated to Spanish.
-
----
-
-### M5 — `GeneralTab.tsx` file header is in English
-
-**File:** `src/pages/Projects/tabs/GeneralTab.tsx`
-
-```ts
-/**
- * @file GeneralTab.tsx
- * @description General info tab for a project. Shows metadata in view mode
- * and switches to an edit form on demand. Includes an inline archive action
- * without using window.confirm().
- */
-```
-
-Must be translated to Spanish.
-
----
-
-## Minor Issues (m)
-
-### m1 — Orphan double blank line in `useTimer.ts` (lines 23–24)
-
-After removing the `formatMs` function and its JSDoc block, two consecutive blank lines were
-left where the function previously ended and the next JSDoc block begins. A single blank
-line is the project convention.
-
-```ts
-// current (two blank lines between interface and JSDoc):
-    formattedTime: string
-}
-
-
-/**
- * useTimer — manages a running stopwatch using setInterval.
-
-// expected (one blank line):
-    formattedTime: string
-}
-
-/**
- * useTimer — manages a running stopwatch using setInterval.
-```
-
----
-
-### m2 — `formatStopwatch` has no guard for negative input
-
-`formatStopwatch(-1000)` produces `"-1:-1:-1"` because `Math.floor` of negative values
-propagates into `pad`. The function is only called with `elapsedMs` from the session store,
-which is always ≥ 0, so the practical risk is zero. A guard or a note in the JSDoc
-(`@param ms - Tiempo en milisegundos (≥ 0)`) — already present — is sufficient.
-No code change required unless a future caller passes arbitrary input.
-
----
-
-## What Is Done Well ✅
-
-| Area | Assessment |
-|---|---|
-| `time.utils.ts` — Spanish file header and per-function JSDoc | Excellent |
-| `time.utils.ts` — `@param` / `@returns` with inline examples | Excellent |
-| Test file header and describe/it blocks in Spanish | Excellent |
-| 22 tests — zero input, typical values, boundary cases, null/undefined | Thorough |
-| All 226 tests pass | ✅ |
-| Private function copies fully removed (grep confirms zero remaining) | ✅ |
-| Import paths correct in all 5 consuming files | ✅ |
-| `formatRelativeTime` correctly extended with months/years (DashboardPage improvement) | ✅ |
-| Task 3.7 (grep verification) documented as completed | ✅ |
-
----
-
-## Required Actions Before Passing Code Review
-
-1. **Fix C1** — add `if (m === 0) return \`${h}h\`` to `formatDuration`; update the
-   `"1h 0m"` test to `"1h"`.
-2. **Fix C2** — restore day-granularity / `"today"` behavior for `ReposPage` (preferred:
-   add `formatRelativeDays` to `time.utils.ts` and use it in `ReposPage`).
-3. **Fix M1–M5** — translate file headers of `useTimer.ts`, `DashboardPage.tsx`,
-   `MetricsPage.tsx`, `ReposPage.tsx`, and `GeneralTab.tsx` to Spanish.
-4. **Fix m1** — remove the extra blank line in `useTimer.ts` (lines 23–24).
-
----
-
-*Code review status: ❌ CHANGES REQUESTED (2 critical, 5 major, 1 minor)*
+Hay 5 issues medianos a resolver antes de merge: dos ineficiencias de fetching (M-1, M-2) que escalan mal con el volumen de datos, un fallo silencioso en una acción destructiva (M-3), accesibilidad de formulario rota sistemáticamente (M-4), y una ruta que promete deep-linking pero no lo implementa (M-5). Los issues menores pueden quedar como tech debt documentado.

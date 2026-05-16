@@ -231,6 +231,24 @@ function getSessionsByProject(projectId) {
   );
   return stmt.all(projectId);
 }
+function deleteSession(id) {
+  const db2 = getDb();
+  const result = db2.prepare(
+    "DELETE FROM work_sessions WHERE id = ? AND status != 'activa'"
+  ).run(id);
+  return result.changes > 0;
+}
+function clearAllSessions(githubLogin) {
+  const db2 = getDb();
+  if (githubLogin) {
+    const result2 = db2.prepare(
+      "DELETE FROM work_sessions WHERE github_login = ? AND status != 'activa'"
+    ).run(githubLogin);
+    return result2.changes;
+  }
+  const result = db2.prepare("DELETE FROM work_sessions WHERE status != 'activa'").run();
+  return result.changes;
+}
 const IPC_CHANNELS = {
   // Authentication
   AUTH_START_DEVICE_FLOW: "auth:start-device-flow",
@@ -245,6 +263,8 @@ const IPC_CHANNELS = {
   SESSIONS_GET_BY_REPO: "sessions:get-by-repo",
   SESSIONS_GET_ACTIVE: "sessions:get-active",
   SESSIONS_GET_BY_PROJECT: "sessions:get-by-project",
+  SESSIONS_DELETE: "sessions:delete",
+  SESSIONS_CLEAR_ALL: "sessions:clear-all",
   // Checklist Items
   CHECKLIST_GET: "checklist:get",
   CHECKLIST_ADD: "checklist:add",
@@ -750,6 +770,16 @@ function registerSessionHandlers() {
     }
     return safeHandle(() => getSessionsByProject(projectId));
   });
+  electron.ipcMain.handle(IPC_CHANNELS.SESSIONS_DELETE, (_, id) => {
+    if (!id || typeof id !== "string") {
+      return { success: false, error: "Invalid input: id must be a non-empty string" };
+    }
+    return safeHandle(() => deleteSession(id));
+  });
+  electron.ipcMain.handle(
+    IPC_CHANNELS.SESSIONS_CLEAR_ALL,
+    () => safeHandle(() => clearAllSessions(getCurrentLogin() ?? void 0))
+  );
   electron.ipcMain.handle(
     IPC_CHANNELS.CHECKLIST_GET,
     (_, sessionId) => safeHandle(() => getChecklistBySession(sessionId))
@@ -4554,27 +4584,6 @@ function registerGithubHandlers() {
     (_, owner, repo) => handleGetIssues(owner, repo)
   );
   electron.ipcMain.handle(IPC_CHANNELS.GITHUB_GET_USER, () => handleGetUser());
-  electron.ipcMain.handle(IPC_CHANNELS.GITHUB_GET_PROJECTS, () => handleGetProjects());
-  electron.ipcMain.handle(
-    IPC_CHANNELS.GITHUB_CREATE_PROJECT,
-    (_, title, description) => handleCreateProject$1(title, description)
-  );
-  electron.ipcMain.handle(
-    IPC_CHANNELS.GITHUB_CLOSE_PROJECT,
-    (_, projectId) => handleSetProjectClosed(projectId, true)
-  );
-  electron.ipcMain.handle(
-    IPC_CHANNELS.GITHUB_REOPEN_PROJECT,
-    (_, projectId) => handleSetProjectClosed(projectId, false)
-  );
-  electron.ipcMain.handle(
-    IPC_CHANNELS.GITHUB_GET_PROJECT_ITEMS,
-    (_, projectId) => handleGetProjectItems(projectId)
-  );
-  electron.ipcMain.handle(
-    IPC_CHANNELS.GITHUB_UPDATE_PROJECT_ITEM_STATUS,
-    (_, projectId, itemId, fieldId, optionId) => handleUpdateProjectItemStatus(projectId, itemId, fieldId, optionId)
-  );
 }
 async function handleGetProjects() {
   try {
@@ -4823,6 +4832,29 @@ async function handleSetProjectClosed(projectId, closed) {
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
   }
+}
+function registerGitHubProjectsHandlers() {
+  electron.ipcMain.handle(IPC_CHANNELS.GITHUB_GET_PROJECTS, () => handleGetProjects());
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_CREATE_PROJECT,
+    (_, title, description) => handleCreateProject$1(title, description)
+  );
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_CLOSE_PROJECT,
+    (_, projectId) => handleSetProjectClosed(projectId, true)
+  );
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_REOPEN_PROJECT,
+    (_, projectId) => handleSetProjectClosed(projectId, false)
+  );
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_GET_PROJECT_ITEMS,
+    (_, projectId) => handleGetProjectItems(projectId)
+  );
+  electron.ipcMain.handle(
+    IPC_CHANNELS.GITHUB_UPDATE_PROJECT_ITEM_STATUS,
+    (_, projectId, itemId, fieldId, optionId) => handleUpdateProjectItemStatus(projectId, itemId, fieldId, optionId)
+  );
 }
 function deserializeProject(row) {
   return {
@@ -5585,6 +5617,7 @@ electron.app.whenReady().then(() => {
   registerAuthHandlers();
   registerSessionHandlers();
   registerGithubHandlers();
+  registerGitHubProjectsHandlers();
   registerProjectsHandlers();
   registerShellHandlers();
   registerValidationIpc(electron.ipcMain);

@@ -14,6 +14,8 @@ const IPC_CHANNELS = {
   SESSIONS_GET_BY_REPO: "sessions:get-by-repo",
   SESSIONS_GET_ACTIVE: "sessions:get-active",
   SESSIONS_GET_BY_PROJECT: "sessions:get-by-project",
+  SESSIONS_DELETE: "sessions:delete",
+  SESSIONS_CLEAR_ALL: "sessions:clear-all",
   // Checklist Items
   CHECKLIST_GET: "checklist:get",
   CHECKLIST_ADD: "checklist:add",
@@ -94,6 +96,8 @@ const api = {
   getSessionsByRepo: (repoName) => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_BY_REPO, repoName),
   getActiveSession: () => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_ACTIVE),
   getSessionsByProject: (projectId) => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_GET_BY_PROJECT, projectId),
+  deleteSession: (id) => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_DELETE, id),
+  clearAllSessions: () => electron.ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_CLEAR_ALL),
   // Checklist Items
   getChecklist: (sessionId) => electron.ipcRenderer.invoke(IPC_CHANNELS.CHECKLIST_GET, sessionId),
   addChecklistItem: (sessionId, text) => electron.ipcRenderer.invoke(IPC_CHANNELS.CHECKLIST_ADD, sessionId, text),
