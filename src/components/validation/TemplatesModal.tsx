@@ -1,13 +1,16 @@
 /**
- * @file TemplatesModal.tsx
- * @description Modal for managing validation templates: list, apply, delete,
- * and save the current project as a template.
+ * TemplatesModal.tsx
+ *
+ * Modal para gestionar plantillas de validación: listar, aplicar, eliminar
+ * y guardar el proyecto actual como nueva plantilla.
+ *
+ * Delega todas las operaciones de plantillas a validationService.
  */
 
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { X, LayoutTemplate, Trash2, ChevronRight } from 'lucide-react'
 import type { ValidationTemplate } from '../../types/validation.types'
-import * as ipc from '../../services/ipc.bridge'
+import * as validationService from '../../services/validation.service'
 import { Spinner } from '../ui/Spinner'
 import { useTranslation } from '../../hooks/useTranslation'
 
@@ -22,7 +25,7 @@ interface TemplatesModalProps {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 /**
- * TemplatesModal — lists saved templates and provides apply / delete / save actions.
+ * TemplatesModal — lista las plantillas guardadas y provee acciones de aplicar, eliminar y guardar.
  */
 export function TemplatesModal({
   onApply,
@@ -39,7 +42,7 @@ export function TemplatesModal({
   const [applyModes, setApplyModes]         = useState<Record<string, 'append' | 'replace'>>({})
   const [showApplyModeFor, setShowApplyModeFor] = useState<string | null>(null)
 
-  // Save-as-template form
+  // Formulario de guardar como plantilla
   const [showSaveForm, setShowSaveForm]     = useState(false)
   const [saveName, setSaveName]             = useState('')
   const [saveDesc, setSaveDesc]             = useState('')
@@ -48,7 +51,7 @@ export function TemplatesModal({
 
   const successTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // ── Cleanup on unmount ───────────────────────────────────────────────────
+  // ── Limpieza al desmontar ────────────────────────────────────────────────────
 
   useEffect(() => {
     return () => {
@@ -56,11 +59,11 @@ export function TemplatesModal({
     }
   }, [])
 
-  // ── Fetch templates ──────────────────────────────────────────────────────
+  // ── Obtener plantillas ───────────────────────────────────────────────────
 
   const fetchTemplates = useCallback(async () => {
     setLoading(true)
-    const res = await ipc.validationTemplatesList()
+    const res = await validationService.templatesList()
     if (res.success && res.data) {
       setTemplates(res.data)
     } else {
@@ -73,11 +76,11 @@ export function TemplatesModal({
     void fetchTemplates()
   }, [fetchTemplates])
 
-  // ── Delete ───────────────────────────────────────────────────────────────
+  // ── Eliminar ──────────────────────────────────────────────────────────────
 
   const handleDelete = useCallback(async (templateId: string) => {
     setDeletingId(templateId)
-    const res = await ipc.validationTemplatesDelete(templateId)
+    const res = await validationService.templatesDelete(templateId)
     setDeletingId(null)
     setConfirmDeleteId(null)
     if (res.success) {
@@ -87,7 +90,7 @@ export function TemplatesModal({
     }
   }, [])
 
-  // ── Apply ────────────────────────────────────────────────────────────────
+  // ── Aplicar ───────────────────────────────────────────────────────────────
 
   const handleApply = useCallback(async (templateId: string) => {
     const mode = applyModes[templateId] ?? 'append'
@@ -102,7 +105,7 @@ export function TemplatesModal({
     }
   }, [onApply, applyModes])
 
-  // ── Save as template ─────────────────────────────────────────────────────
+  // ── Guardar como plantilla ───────────────────────────────────────────────
 
   const handleSave = useCallback(async () => {
     if (!saveName.trim()) return
@@ -124,7 +127,7 @@ export function TemplatesModal({
     }
   }, [saveName, saveDesc, onSave, fetchTemplates])
 
-  // ── Render ───────────────────────────────────────────────────────────────
+  // ── Renderizado ─────────────────────────────────────────────────────────────
 
   return (
     <div
@@ -134,7 +137,7 @@ export function TemplatesModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div className="flex w-full max-w-lg flex-col rounded-lg border border-zinc-700 bg-zinc-900 shadow-2xl">
-        {/* Header */}
+        {/* Encabezado */}
         <div className="flex items-center justify-between border-b border-zinc-700 px-4 py-3">
           <div className="flex items-center gap-2">
             <LayoutTemplate size={16} className="text-zinc-400" />
@@ -152,9 +155,9 @@ export function TemplatesModal({
           </button>
         </div>
 
-        {/* Body */}
+        {/* Cuerpo */}
         <div className="flex-1 overflow-y-auto px-4 py-4" style={{ maxHeight: '60vh' }}>
-          {/* Error banner */}
+          {/* Banner de error */}
           {error && (
             <div className="mb-3 flex items-center justify-between rounded-md border border-red-800/50 bg-red-900/20 px-3 py-2 text-xs text-red-400">
               <span>{error}</span>
@@ -169,7 +172,7 @@ export function TemplatesModal({
             </div>
           )}
 
-          {/* Loading */}
+          {/* Cargando */}
           {loading ? (
             <div className="flex h-20 items-center justify-center">
               <Spinner size="sm" />
@@ -184,7 +187,7 @@ export function TemplatesModal({
               </p>
             </div>
           ) : (
-            /* Template list */
+            /* Lista de plantillas */
             <ul className="flex flex-col gap-2">
               {templates.map((template) => {
                 const templateApplyMode = applyModes[template.id] ?? 'append'
@@ -203,7 +206,7 @@ export function TemplatesModal({
                         )}
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        {/* Delete with inline confirm */}
+                        {/* Eliminar con confirmación inline */}
                         {confirmDeleteId === template.id ? (
                           <div className="flex items-center gap-1">
                             <button
@@ -233,7 +236,7 @@ export function TemplatesModal({
                           </button>
                         )}
 
-                        {/* Apply */}
+                        {/* Aplicar */}
                         <button
                           type="button"
                           onClick={() =>
@@ -256,7 +259,7 @@ export function TemplatesModal({
                       </div>
                     </div>
 
-                    {/* Inline apply mode selector */}
+                    {/* Selector de modo de aplicación inline */}
                     {showApplyModeFor === template.id && (
                       <div className="mt-2 rounded-md border border-zinc-600 bg-zinc-900 p-2">
                         <p className="mb-1.5 text-xs text-zinc-500">Import mode</p>
@@ -304,7 +307,7 @@ export function TemplatesModal({
           )}
         </div>
 
-        {/* Save current as template */}
+        {/* Guardar actual como plantilla */}
         <div className="border-t border-zinc-700 px-4 py-3">
           {showSaveForm ? (
             <div className="flex flex-col gap-2">

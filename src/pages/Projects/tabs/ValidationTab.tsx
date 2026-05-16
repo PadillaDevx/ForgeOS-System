@@ -1,7 +1,11 @@
 /**
- * @file ValidationTab.tsx
- * @description Validation tab for the project detail view. Renders a summary header,
- * a sortable list of phase cards, and controls to add phases or import JSON.
+ * ValidationTab.tsx
+ *
+ * Pestaña de validación en la vista de detalle del proyecto.
+ * Renderiza el encabezado de resumen, la lista ordenable de tarjetas de fase
+ * y los controles para añadir fases o importar desde JSON.
+ *
+ * Delega todas las llamadas IPC a validationService.
  */
 
 import React, { useEffect, useState, useCallback, useRef } from 'react'
@@ -30,7 +34,7 @@ import { TemplatesModal } from '../../../components/validation/TemplatesModal'
 import { EmptyState } from '../../../components/EmptyState'
 import { Spinner } from '../../../components/ui/Spinner'
 import { parseValidationJson, ValidationImportError } from '../../../services/validation-import.service'
-import * as ipc from '../../../services/ipc.bridge'
+import * as validationService from '../../../services/validation.service'
 
 // ─── Default summary ──────────────────────────────────────────────────────────
 
@@ -46,15 +50,15 @@ const EMPTY_SUMMARY: ValidationSummary = {
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface ValidationTabProps {
-    /** Current project. */
+    /** Proyecto actual. */
     project: Project
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 /**
- * ValidationTab — renders the full validation workflow UI for a project,
- * including a summary header, draggable phase cards, and add/import controls.
+ * ValidationTab — renderiza la interfaz completa del flujo de validación del proyecto,
+ * incluyendo encabezado de resumen, tarjetas de fase arrastrables y controles de añadir/importar.
  */
 export function ValidationTab({ project }: ValidationTabProps): React.JSX.Element {
     const [phases, setPhases] = useState<ValidationPhaseWithProgress[]>([])
@@ -78,14 +82,14 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
     )
 
-    // ── Data fetching ─────────────────────────────────────────────────────────
+    // ── Carga de datos ──────────────────────────────────────────────────────────
 
     const fetchAll = useCallback(async (): Promise<void> => {
         setLoading(true)
         try {
             const [phasesRes, summaryRes] = await Promise.all([
-                ipc.validationGetPhases(project.id),
-                ipc.validationGetSummary(project.id),
+                validationService.getPhases(project.id),
+                validationService.getSummary(project.id),
             ])
             if (phasesRes.success && phasesRes.data) setPhases(phasesRes.data)
             if (summaryRes.success && summaryRes.data) setSummary(summaryRes.data)
@@ -98,14 +102,14 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         void fetchAll()
     }, [fetchAll])
 
-    // ── Refresh summary after item changes ────────────────────────────────────
+    // ── Refrescar resumen tras cambios de ítems ──────────────────────────────────
 
     const refreshSummary = useCallback(async (): Promise<void> => {
-        const res = await ipc.validationGetSummary(project.id)
+        const res = await validationService.getSummary(project.id)
         if (res.success && res.data) setSummary(res.data)
     }, [project.id])
 
-    // ── Drag & drop ───────────────────────────────────────────────────────────
+    // ── Arrastrar y soltar ────────────────────────────────────────────────────────
 
     const handleDragEnd = useCallback(
         async (event: DragEndEvent): Promise<void> => {
@@ -119,19 +123,19 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
             const reordered = arrayMove(phases, oldIndex, newIndex)
             setPhases(reordered) // optimistic update
 
-            const res = await ipc.validationReorderPhases(
+            const res = await validationService.reorderPhases(
                 project.id,
                 reordered.map((p) => p.id)
             )
             if (!res.success) {
-                // Revert on failure
+                // Revertir al fallar
                 setPhases(phases)
             }
         },
         [phases, project.id]
     )
 
-    // ── Move up / down (keyboard-friendly alternative) ────────────────────────
+    // ── Mover arriba / abajo (alternativa con teclado) ─────────────────────────────
 
     const handleMoveUp = useCallback(
         async (phaseId: string): Promise<void> => {
@@ -140,7 +144,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
             const previous = phases
             const reordered = arrayMove(phases, idx, idx - 1)
             setPhases(reordered)
-            const res = await ipc.validationReorderPhases(project.id, reordered.map((p) => p.id))
+            const res = await validationService.reorderPhases(project.id, reordered.map((p) => p.id))
             if (!res.success) {
                 setPhases(previous)
                 setError('Failed to reorder phases. Please try again.')
@@ -156,7 +160,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
             const previous = phases
             const reordered = arrayMove(phases, idx, idx + 1)
             setPhases(reordered)
-            const res = await ipc.validationReorderPhases(project.id, reordered.map((p) => p.id))
+            const res = await validationService.reorderPhases(project.id, reordered.map((p) => p.id))
             if (!res.success) {
                 setPhases(previous)
                 setError('Failed to reorder phases. Please try again.')
@@ -165,11 +169,11 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         [phases, project.id]
     )
 
-    // ── Phase CRUD ────────────────────────────────────────────────────────────
+    // ── CRUD de fases ─────────────────────────────────────────────────────────────
 
     const handleDeletePhase = useCallback(
         async (phaseId: string): Promise<void> => {
-            const res = await ipc.validationDeletePhase(phaseId)
+            const res = await validationService.deletePhase(phaseId)
             if (res.success) {
                 setPhases((prev) => prev.filter((p) => p.id !== phaseId))
                 void refreshSummary()
@@ -182,7 +186,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
 
     const handleRenamePhase = useCallback(
         async (phaseId: string, name: string): Promise<void> => {
-            const res = await ipc.validationUpdatePhase(phaseId, { name })
+            const res = await validationService.updatePhase(phaseId, { name })
             if (res.success && res.data) {
                 setPhases((prev) =>
                     prev.map((p) => (p.id === phaseId ? { ...p, name: res.data!.name } : p))
@@ -194,9 +198,9 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
 
     const handleItemsChange = useCallback(
         async (_phaseId: string): Promise<void> => {
-            // Refresh phases to get updated ok/total counts + refresh summary
+            // Refrescar fases para obtener conteos ok/total actualizados + refrescar resumen
             const [phasesRes] = await Promise.all([
-                ipc.validationGetPhases(project.id),
+                validationService.getPhases(project.id),
                 refreshSummary(),
             ])
             if (phasesRes.success && phasesRes.data) setPhases(phasesRes.data)
@@ -204,7 +208,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         [project.id, refreshSummary]
     )
 
-    // ── Import JSON ───────────────────────────────────────────────────────────
+    // ── Importar JSON ────────────────────────────────────────────────────────────
 
     const handleFileChange = useCallback(
         (e: React.ChangeEvent<HTMLInputElement>): void => {
@@ -221,7 +225,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                     const msg = err instanceof ValidationImportError ? err.message : 'Invalid JSON file'
                     setError(msg)
                 } finally {
-                    // Reset input so the same file can be re-selected
+                    // Reiniciar input para que el mismo archivo pueda seleccionarse de nuevo
                     if (fileInputRef.current) fileInputRef.current.value = ''
                 }
             }
@@ -234,7 +238,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         async (mode: 'append' | 'replace'): Promise<void> => {
             if (!parsedImport) return
             setImportLoading(true)
-            const res = await ipc.validationImportJson({
+            const res = await validationService.importJson({
                 projectId: project.id,
                 phases: parsedImport.phases,
                 mode,
@@ -250,11 +254,11 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         [parsedImport, project.id, fetchAll]
     )
 
-    // ── Templates ─────────────────────────────────────────────────────────────
+    // ── Plantillas ─────────────────────────────────────────────────────────────────
 
     const handleTemplateApply = useCallback(
         async (templateId: string, mode: 'append' | 'replace'): Promise<void> => {
-            const res = await ipc.validationTemplatesApply(project.id, templateId, mode)
+            const res = await validationService.templatesApply(project.id, templateId, mode)
             if (res.success) {
                 setShowTemplatesModal(false)
                 void fetchAll()
@@ -267,7 +271,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
 
     const handleTemplateSave = useCallback(
         async (name: string, description?: string): Promise<void> => {
-            const res = await ipc.validationTemplatesSaveFromProject(project.id, name, description)
+            const res = await validationService.templatesSaveFromProject(project.id, name, description)
             if (!res.success) {
                 setError(res.error ?? 'Failed to save template.')
             }
@@ -275,7 +279,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         [project.id]
     )
 
-    // ── Add phase ─────────────────────────────────────────────────────────────
+    // ── Añadir fase ─────────────────────────────────────────────────────────────
 
     const commitNewPhase = useCallback(async (): Promise<void> => {
         if (isSubmittingPhaseRef.current) return
@@ -287,7 +291,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         }
         isSubmittingPhaseRef.current = true
         try {
-            const res = await ipc.validationCreatePhase(project.id, trimmed)
+            const res = await validationService.createPhase(project.id, trimmed)
             if (res.success && res.data) {
                 setPhases((prev) => [
                     ...prev,
@@ -309,7 +313,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         }
     }
 
-    // ── Loading ───────────────────────────────────────────────────────────────
+    // ── Cargando ──────────────────────────────────────────────────────────────────
 
     if (loading) {
         return (
@@ -319,13 +323,13 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
         )
     }
 
-    // ── Render ────────────────────────────────────────────────────────────────
+    // ── Renderizado ──────────────────────────────────────────────────────────────
 
     const phaseIds = phases.map((p) => p.id)
 
     return (
         <div className="flex flex-col gap-stack-md p-6">
-            {/* Error banner */}
+            {/* Banner de error */}
             {error && (
                 <div className="flex items-center justify-between rounded-xl border border-error/30 bg-error/10 px-4 py-3">
                     <span className="text-body-md text-error flex-1">{error}</span>
@@ -340,10 +344,10 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                 </div>
             )}
 
-            {/* Summary header */}
+            {/* Encabezado de resumen */}
             <ValidationSummaryHeader summary={summary} />
 
-            {/* Toolbar */}
+            {/* Barra de herramientas */}
             <div className="flex items-center gap-2">
                 <button
                     type="button"
@@ -382,7 +386,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                 </button>
             </div>
 
-            {/* Empty state */}
+            {/* Estado vacío */}
             {phases.length === 0 && !addingPhase && (
                 <EmptyState
                     icon={<ShieldCheck size={20} />}
@@ -401,7 +405,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                 />
             )}
 
-            {/* Phase list with DnD */}
+            {/* Lista de fases con DnD */}
             {phases.length > 0 && (
                 <DndContext
                     sensors={sensors}
@@ -427,7 +431,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                 </DndContext>
             )}
 
-            {/* Inline add phase input */}
+            {/* Input inline para añadir fase */}
             {addingPhase && (
                 <div className="tonal-surface rounded-xl px-4 py-3">
                     <input
@@ -443,7 +447,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                 </div>
             )}
 
-            {/* Import preview modal */}
+            {/* Modal de vista previa de importación */}
             {parsedImport && (
                 <ImportPreviewModal
                     parsedImport={parsedImport}
@@ -454,7 +458,7 @@ export function ValidationTab({ project }: ValidationTabProps): React.JSX.Elemen
                 />
             )}
 
-            {/* Templates modal */}
+            {/* Modal de plantillas */}
             {showTemplatesModal && (
                 <TemplatesModal
                     onApply={(templateId, mode) => handleTemplateApply(templateId, mode)}
