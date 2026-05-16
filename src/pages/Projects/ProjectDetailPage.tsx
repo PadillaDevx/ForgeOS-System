@@ -1,8 +1,11 @@
 /**
- * @file ProjectDetailPage.tsx
- * @description Project detail page with a 5-tab architecture.
- * Fetches the project by ID from `useParams()` and renders:
- * General | GitHub | Issues | Sessions | Validation (Coming Soon).
+ * ProjectDetailPage.tsx
+ *
+ * Página de detalle de un proyecto con arquitectura de cinco pestañas.
+ * Obtiene el proyecto por ID desde `useParams()` y renderiza:
+ * General | GitHub | Issues | Sesiones | Validación.
+ *
+ * Se comunica con el proceso principal exclusivamente a través de projectsService.
  */
 
 import React, { useEffect, useState } from 'react'
@@ -15,14 +18,14 @@ import { Spinner } from '../../components/ui/Spinner'
 import { EmptyState } from '../../components/EmptyState'
 import { useTranslation } from '../../hooks/useTranslation'
 import { ROUTES } from '../../constants/routes.constants'
-import * as ipc from '../../services/ipc.bridge'
+import * as projectsService from '../../services/projects.service'
 import { GeneralTab } from './tabs/GeneralTab'
 import { GitHubTab } from './tabs/GitHubTab'
 import { IssuesTab } from './tabs/IssuesTab'
 import { SessionsTab } from './tabs/SessionsTab'
 import { ValidationTab } from './tabs/ValidationTab'
 
-// ─── Tab IDs ──────────────────────────────────────────────────────────────────
+// ─── IDs de pestañas ────────────────────────────────────────────────────────
 
 type TabId = 'general' | 'github' | 'issues' | 'sessions' | 'validation'
 
@@ -32,7 +35,7 @@ function resolveTab(t: string | undefined): TabId {
     return (VALID_TABS as string[]).includes(t ?? '') ? (t as TabId) : 'general'
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+// ─── Componente ──────────────────────────────────────────────────────────────
 
 /**
  * ProjectDetailPage — full-page project view with tabbed navigation.
@@ -52,7 +55,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
         setActiveTab(resolveTab(tab))
     }, [tab])
 
-    // ── Data fetching ─────────────────────────────────────────────────────────
+    // ── Carga de datos ──────────────────────────────────────────────────────────
 
     useEffect(() => {
         if (!id) {
@@ -64,7 +67,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
         const fetchProject = async (): Promise<void> => {
             setLoading(true)
             try {
-                const result = await ipc.getProjectById(id)
+                const result = await projectsService.getProjectById(id)
                 if (result.success && result.data) {
                     setProject(result.data)
                 } else {
@@ -80,18 +83,18 @@ export default function ProjectDetailPage(): React.JSX.Element {
         void fetchProject()
     }, [id])
 
-    // ── Handlers ──────────────────────────────────────────────────────────────
+    // ── Manejadores de eventos ──────────────────────────────────────────────────
 
     const handleBack = (): void => {
         navigate(ROUTES.PROJECTS)
     }
 
-    /** Updates local project state after a successful edit or archive. */
+    /** Actualiza el estado local del proyecto tras una edición o archivado exitoso. */
     const handleProjectUpdate = (updated: Project): void => {
         setProject(updated)
     }
 
-    // ── Loading state ─────────────────────────────────────────────────────────
+    // ── Estado de carga ───────────────────────────────────────────────────────
 
     if (loading) {
         return (
@@ -105,7 +108,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
         )
     }
 
-    // ── 404 state ─────────────────────────────────────────────────────────────
+    // ── Estado 404 ────────────────────────────────────────────────────────────
 
     if (notFound || !project) {
         return (
@@ -152,7 +155,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
 
     const Icon = resolveProjectIcon(project.icon)
 
-    // ── Full detail view ──────────────────────────────────────────────────────
+    // ── Vista de detalle completa ─────────────────────────────────────────────────
 
     return (
         <div className="flex h-full flex-col overflow-hidden bg-background">

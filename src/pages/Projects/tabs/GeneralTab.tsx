@@ -22,11 +22,11 @@ import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { MetricCard } from '../../../components/ui/MetricCard'
 import { useTranslation } from '../../../hooks/useTranslation'
-import * as ipc from '../../../services/ipc.bridge'
+import * as projectsService from '../../../services/projects.service'
 import { resolveProjectIcon } from '../../../constants/project.constants'
 import { formatDuration } from '../../../utils/time.utils'
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+// ─── Constantes ────────────────────────────────────────────────────────────────────
 
 const STATUS_OPTIONS: ProjectStatus[] = ['active', 'paused', 'completed', 'archived']
 
@@ -40,13 +40,13 @@ const STATUS_BADGE_VARIANT: Record<ProjectStatus, 'green' | 'yellow' | 'gray' | 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface GeneralTabProps {
-    /** Current project data. */
+    /** Datos actuales del proyecto. */
     project: Project
-    /** Called when the project is updated or archived so the parent can refresh. */
+    /** Se invoca cuando el proyecto es actualizado o archivado para que el padre recargue. */
     onProjectUpdate: (updated: Project) => void
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── Utilidades ────────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString(undefined, {
@@ -56,16 +56,16 @@ function formatDate(iso: string): string {
     })
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+// ─── Componente ────────────────────────────────────────────────────────────────────
 
 /**
- * GeneralTab — view/edit project metadata with inline archive confirmation.
+ * GeneralTab — muestra y edita los metadatos del proyecto con confirmación de archivado inline.
  */
 export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React.JSX.Element {
     const { t } = useTranslation()
     const Icon = resolveProjectIcon(project.icon)
 
-    // ── Edit form state ───────────────────────────────────────────────────────
+    // ── Estado del formulario de edición ───────────────────────────────────────────────────────
     const [isEditing, setIsEditing] = useState(false)
     const [name, setName] = useState(project.name)
     const [description, setDescription] = useState(project.description)
@@ -78,11 +78,11 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
     const [saving, setSaving] = useState(false)
     const [saveError, setSaveError] = useState<string | null>(null)
 
-    // ── Archive confirmation state ────────────────────────────────────────────
+    // ── Estado de confirmación de archivado ────────────────────────────────────────────
     const [showArchiveConfirm, setShowArchiveConfirm] = useState(false)
     const [archiving, setArchiving] = useState(false)
     const [archiveError, setArchiveError] = useState<string | null>(null)
-    // ── Metrics state ────────────────────────────────────────────────────────────
+    // ── Estado de métricas ────────────────────────────────────────────────────────────
     const [metrics, setMetrics] = useState<ProjectMetrics | null>(null)
     const [metricsLoading, setMetricsLoading] = useState(false)
 
@@ -90,17 +90,17 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
         if (isEditing) return
         let cancelled = false
         setMetricsLoading(true)
-        ipc.getProjectMetrics(project.id)
+        projectsService.getProjectMetrics(project.id)
             .then((res) => {
                 if (!cancelled && res.success && res.data) setMetrics(res.data)
             })
-            .catch(() => { /* metrics are non-critical; ignore errors */ })
+            .catch(() => { /* las métricas no son críticas; se ignoran los errores */ })
             .finally(() => { if (!cancelled) setMetricsLoading(false) })
         return () => { cancelled = true }
     }, [project.id, isEditing])
-    // ── Handlers ─────────────────────────────────────────────────────────────
+    // ── Manejadores de eventos ─────────────────────────────────────────────────────────────
 
-    /** Opens edit mode and resets form to current project values. */
+    /** Activa el modo edición y reinicia el formulario con los valores actuales del proyecto. */
     const handleEdit = (): void => {
         setName(project.name)
         setDescription(project.description)
@@ -127,7 +127,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
             .map((tag) => tag.trim())
             .filter(Boolean)
         try {
-            const result = await ipc.updateProject(project.id, {
+            const result = await projectsService.updateProject(project.id, {
                 name: name.trim(),
                 description: description.trim(),
                 color,
@@ -153,7 +153,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
         setArchiving(true)
         setArchiveError(null)
         try {
-            const result = await ipc.archiveProject(project.id)
+            const result = await projectsService.archiveProject(project.id)
             if (result.success && result.data) {
                 onProjectUpdate(result.data)
                 setShowArchiveConfirm(false)
@@ -167,7 +167,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
         }
     }
 
-    // ── Edit mode ─────────────────────────────────────────────────────────────
+    // ── Modo edición ────────────────────────────────────────────────────────────────
 
     if (isEditing) {
         return (
@@ -294,7 +294,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
         )
     }
 
-    // ── View mode ─────────────────────────────────────────────────────────────
+    // ── Modo lectura ──────────────────────────────────────────────────────────────
 
     return (
         <div className="space-y-6 p-6">

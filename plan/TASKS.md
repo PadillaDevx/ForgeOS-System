@@ -110,24 +110,24 @@ Create a dedicated auth service so that auth-related IPC calls are no longer mad
 
 Create a dedicated projects service to encapsulate all project-related IPC calls.
 
-- [ ] **Task 5.1** — Create `src/services/projects.service.ts`. Wrap the following IPC calls with Spanish JSDoc:
+- [x] **Task 5.1** — Create `src/services/projects.service.ts`. Wrap the following IPC calls with Spanish JSDoc:
   - `listProjects()` → `ipc.listProjects()`
-  - `getProjectById(id: number)` → `ipc.getProjectById(id)`
-  - `createProject(data: CreateProjectDto)` → `ipc.createProject(data)` (confirm the DTO type from `ipc.bridge.ts`)
-  - `updateProject(id: number, data: UpdateProjectDto)` → `ipc.updateProject(id, data)`
-  - `archiveProject(id: number)` → `ipc.archiveProject(id)`
-  - `deleteProject(id: number)` → `ipc.deleteProject(id)`
-  - `getProjectMetrics(id: number)` → `ipc.getProjectMetrics(id)`
-  - Add a Spanish-language file header JSDoc.
-- [ ] **Task 5.2** — Open `src/pages/Projects/ProjectsPage.tsx`. Replace all `ipc.listProjects`, `ipc.createProject`, `ipc.deleteProject` calls with `projectsService.*`. Update imports (keep the `ipc.getRepos` and `ipc.getGitHubProjects` calls for now — they will move in Feature 7).
-- [ ] **Task 5.3** — Open `src/pages/Projects/ProjectDetailPage.tsx`. Replace `ipc.getProjectById(...)` with `projectsService.getProjectById(...)`. Update imports.
-- [ ] **Task 5.4** — Open `src/pages/Projects/tabs/GeneralTab.tsx`. Replace `ipc.updateProject`, `ipc.archiveProject`, and `ipc.getProjectMetrics` with `projectsService.*`. Update imports.
-- [ ] **Task 5.5** — Open `src/pages/Projects/tabs/SessionsTab.tsx`. If it calls `ipc.getSessionsByProject`, move that call to `metrics.service` (created in Feature 8) or `session.service`. For now, note it as a dependency and defer until Feature 8.
-- [ ] **Task 5.6** — Run `grep -rn "ipc\.listProjects\|ipc\.getProjectById\|ipc\.createProject\|ipc\.updateProject\|ipc\.archiveProject\|ipc\.deleteProject\|ipc\.getProjectMetrics" src/` to confirm zero remaining direct usage outside `projects.service.ts`.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add unit tests in `src/services/__tests__/projects.service.test.ts` mocking `ipc.bridge` and verifying delegation.
-- [ ] Pass code review
-- [ ] Commit: `refactor: create projects.service.ts and migrate project IPC calls (Phase 3B)`
+  - `getProjectById(id: string)` → `ipc.getProjectById(id)` (IDs son string, no number)
+  - `createProject(input: CreateProjectInput)` → `ipc.createProject(input)`
+  - `updateProject(id: string, patch: Partial<Omit<Project, 'id' | 'createdAt'>>)` → `ipc.updateProject(id, patch)`
+  - `archiveProject(id: string)` → `ipc.archiveProject(id)`
+  - `deleteProject(id: string)` → `ipc.deleteProject(id)`
+  - `getProjectMetrics(projectId: string)` → `ipc.getProjectMetrics(projectId)`
+  - Header JSDoc en español.
+- [x] **Task 5.2** — Open `src/pages/Projects/ProjectsPage.tsx`. Replace `ipc.listProjects`, `ipc.createProject`, `ipc.deleteProject` con `projectsService.*`. Se mantienen `ipc.getRepos`, `ipc.getGitHubProjects`, etc. para Feature 7. Bonus: también se reemplazó `ipc.listProjects` en `src/pages/Session/NewSessionModal.tsx`.
+- [x] **Task 5.3** — Open `src/pages/Projects/ProjectDetailPage.tsx`. Replace `ipc.getProjectById(...)` con `projectsService.getProjectById(...)`. Import `ipc` eliminado (ya no hay más llamadas IPC directas).
+- [x] **Task 5.4** — Open `src/pages/Projects/tabs/GeneralTab.tsx`. Replace `ipc.updateProject`, `ipc.archiveProject`, `ipc.getProjectMetrics` con `projectsService.*`. Import `ipc` eliminado.
+- [x] **Task 5.5** — `src/pages/Projects/tabs/SessionsTab.tsx` llama a `ipc.getSessionsByProject(project.id)`. Diferido a Feature 8 (metrics.service).
+- [x] **Task 5.6** — Grep confirma cero usos directos fuera de `projects.service.ts`.
+- [x] **Build**: build compila sin errores.
+- [x] **Tests**: 266/266 tests pasan. 16 nuevos tests en `src/services/__tests__/projects.service.test.ts` mockean `ipc.bridge` y verifican que cada función delega al IPC correcto, incluyendo paths de error.
+- [x] Pass code review — C1: header de ProjectDetailPage.tsx traducido al español (sin @file/@description); C2: header de ProjectsPage.tsx traducido; C3: header de NewSessionModal.tsx traducido; M1: separadores de sección, JSDoc de props/componente/handleEdit y comentario catch de GeneralTab.tsx traducidos al español; M2: separadores de sección y JSDoc de handleProjectUpdate de ProjectDetailPage.tsx traducidos; M3: separadores de sección de ProjectsPage.tsx traducidos; M4: comentarios inline de NewSessionModal.tsx traducidos. 266/266 tests pasan.
+- [x] Commit: `refactor: create projects.service.ts and migrate project IPC calls`
 
 ---
 

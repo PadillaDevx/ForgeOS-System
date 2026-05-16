@@ -8591,31 +8591,31 @@ function getApi() {
   }
   return window.electronAPI;
 }
-async function startDeviceFlow() {
+async function startDeviceFlow$1() {
   return getApi().startDeviceFlow();
 }
-async function pollDeviceFlow(deviceCode) {
+async function pollDeviceFlow$1(deviceCode) {
   return getApi().pollDeviceFlow(deviceCode);
 }
-async function saveToken(token, login) {
+async function saveToken$1(token, login) {
   return getApi().saveToken(token, login);
 }
-async function loadToken() {
+async function loadToken$1() {
   return getApi().loadToken();
 }
-async function logout() {
+async function logout$1() {
   return getApi().logout();
 }
-async function listProfiles() {
+async function listProfiles$1() {
   return getApi().listProfiles();
 }
-async function switchProfile(login) {
+async function switchProfile$1(login) {
   return getApi().switchProfile(login);
 }
-async function deleteProfile(login) {
+async function deleteProfile$1(login) {
   return getApi().deleteProfile(login);
 }
-async function getGitHubUser() {
+async function getGitHubUser$1() {
   return getApi().getGitHubUser();
 }
 async function createSession(data) {
@@ -8678,25 +8678,25 @@ async function updateGitHubProjectItemStatus(projectId, itemId, fieldId, optionI
 async function getAllMetrics() {
   return getApi().getAllMetrics();
 }
-function listProjects() {
+function listProjects$1() {
   return getApi().listProjects();
 }
-function getProjectById(id) {
+function getProjectById$1(id) {
   return getApi().getProjectById(id);
 }
-function createProject(input) {
+function createProject$1(input) {
   return getApi().createProject(input);
 }
-function updateProject(id, patch) {
+function updateProject$1(id, patch) {
   return getApi().updateProject(id, patch);
 }
-function archiveProject(id) {
+function archiveProject$1(id) {
   return getApi().archiveProject(id);
 }
-function deleteProject(id) {
+function deleteProject$1(id) {
   return getApi().deleteProject(id);
 }
-function getProjectMetrics(projectId) {
+function getProjectMetrics$1(projectId) {
   return getApi().getProjectMetrics(projectId);
 }
 async function openExternal(url) {
@@ -8752,6 +8752,33 @@ function validationTemplatesSaveFromProject(projectId, name, description) {
 }
 function validationTemplatesApply(projectId, templateId, mode) {
   return getApi().validationTemplatesApply(projectId, templateId, mode);
+}
+async function startDeviceFlow() {
+  return startDeviceFlow$1();
+}
+async function pollDeviceFlow(deviceCode) {
+  return pollDeviceFlow$1(deviceCode);
+}
+async function saveToken(token, login) {
+  return saveToken$1(token, login);
+}
+async function loadToken() {
+  return loadToken$1();
+}
+async function logout() {
+  return logout$1();
+}
+async function listProfiles() {
+  return listProfiles$1();
+}
+async function switchProfile(login) {
+  return switchProfile$1(login);
+}
+async function deleteProfile(login) {
+  return deleteProfile$1(login);
+}
+async function getGitHubUser() {
+  return getGitHubUser$1();
 }
 function createJSONStorage(getStorage, options) {
   let storage;
@@ -14275,6 +14302,27 @@ const ForgeAlert = Swal.mixin({
     icon: "fos-icon"
   }
 });
+function listProjects() {
+  return listProjects$1();
+}
+function getProjectById(id) {
+  return getProjectById$1(id);
+}
+function createProject(input) {
+  return createProject$1(input);
+}
+function updateProject(id, patch) {
+  return updateProject$1(id, patch);
+}
+function archiveProject(id) {
+  return archiveProject$1(id);
+}
+function deleteProject(id) {
+  return deleteProject$1(id);
+}
+function getProjectMetrics(projectId) {
+  return getProjectMetrics$1(projectId);
+}
 function NewSessionModal({ onConfirm, onCancel, preselectedProjectId }) {
   const { t } = useTranslation();
   const [step, setStep] = reactExports.useState("repo");

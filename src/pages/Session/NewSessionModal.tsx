@@ -1,13 +1,17 @@
 /**
- * @file NewSessionModal.tsx
- * @description Two-step modal for starting a new work session.
- * Step 1: Select a GitHub repository.
- * Step 2: Select an existing issue or provide a custom title.
- * Optional: Associate the session with a project.
+ * NewSessionModal.tsx
+ *
+ * Modal de dos pasos para iniciar una nueva sesión de trabajo.
+ * Paso 1: seleccionar un repositorio de GitHub.
+ * Paso 2: seleccionar un issue existente o ingresar un título personalizado.
+ * Opcional: asociar la sesión a un proyecto local.
+ *
+ * Las llamadas a GitHub (getRepos, getIssues) se migrarán a githubService en Feature 7.
  */
 
 import React, { useEffect, useState } from 'react'
 import * as ipc from '../../services/ipc.bridge'
+import * as projectsService from '../../services/projects.service'
 import type { GitHubRepo, GitHubIssue } from '../../types/github.types'
 import type { Project } from '../../types/project.types'
 import { useTranslation } from '../../hooks/useTranslation'
@@ -37,10 +41,10 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
     const [projects, setProjects] = useState<Project[]>([])
     const [selectedProjectId, setSelectedProjectId] = useState<string>(preselectedProjectId ?? '')
 
-    // Custom title for sessions without a linked issue (step 1)
+    // Título personalizado para sesiones sin issue vinculado (paso 1)
     const [directTitle, setDirectTitle] = useState('')
 
-    // Load repos on mount
+    // Carga los repositorios al montar el componente
     useEffect(() => {
         const loadRepos = async (): Promise<void> => {
             setReposLoading(true)
@@ -56,22 +60,22 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
         void loadRepos()
     }, [])
 
-    // Load projects on mount for the optional project selector
+    // Carga los proyectos al montar, para el selector opcional de proyecto
     useEffect(() => {
         const loadProjects = async (): Promise<void> => {
             try {
-                const result = await ipc.listProjects()
+                const result = await projectsService.listProjects()
                 if (result.success && result.data) {
                     setProjects(result.data)
                 }
             } catch {
-                // Non-critical — project association is optional
+                // No es crítico — la asociación a un proyecto es opcional
             }
         }
         void loadProjects()
     }, [])
 
-    // Clicking a repo immediately advances to the issue step
+    // Al seleccionar un repo se avanza directamente al paso de issues
     const handleSelectRepo = async (repo: GitHubRepo): Promise<void> => {
         setSelectedRepo(repo)
         setIssuesLoading(true)

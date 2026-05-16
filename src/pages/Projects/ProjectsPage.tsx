@@ -1,6 +1,8 @@
 /**
- * @file ProjectsPage.tsx
- * @description Projects list page — rich redesign with status filters, cards, and creation modal.
+ * ProjectsPage.tsx
+ *
+ * Página de lista de proyectos con filtros de estado, vista en tarjeta/lista y modal de creación.
+ * Delega las llamadas de proyectos a projectsService; las llamadas de GitHub se migrarán en Feature 7.
  */
 
 import React, { useEffect, useState } from 'react'
@@ -8,6 +10,7 @@ import { useNavigate, generatePath } from 'react-router-dom'
 import { PlusIcon, FolderIcon } from 'lucide-react'
 import { useTranslation } from '../../hooks/useTranslation'
 import * as ipc from '../../services/ipc.bridge'
+import * as projectsService from '../../services/projects.service'
 import type { ProjectWithProgress, CreateProjectInput, ProjectStatus } from '../../types/project.types'
 import type { GitHubRepo, GitHubProject } from '../../types/github.types'
 import { EmptyState } from '../../components/EmptyState'
@@ -24,7 +27,7 @@ import { ROUTES } from '../../constants/routes.constants'
 type FilterTab = 'all' | ProjectStatus
 type ViewMode = 'grid' | 'list'
 
-// ─── Project List Item (compact row for list view) ────────────────────────────
+// ─── Ítem de lista de proyectos (fila compacta) ──────────────────────────────────────
 
 interface ProjectListItemProps {
     project: ProjectWithProgress
@@ -88,7 +91,7 @@ function ProjectListItem({ project, onClick, onDelete }: ProjectListItemProps): 
     )
 }
 
-// ─── Import from GitHub Modal ─────────────────────────────────────────────────
+// ─── Modal de importación desde GitHub ─────────────────────────────────────────
 
 interface ImportGitHubModalProps {
     existingRepoNames: string[]
@@ -193,7 +196,7 @@ function ImportGitHubModal({ existingRepoNames, onImport, onCancel }: ImportGitH
 
 type PageTab = 'local' | 'github'
 
-// ─── GitHub Projects Section ──────────────────────────────────────────────────
+// ─── Sección de GitHub Projects ─────────────────────────────────────────────────
 
 function GitHubProjectsSection(): React.JSX.Element {
     const navigate = useNavigate()
@@ -431,7 +434,7 @@ function GitHubProjectsSection(): React.JSX.Element {
     )
 }
 
-// ─── Create Modal ─────────────────────────────────────────────────────────────
+// ─── Modal de creación ─────────────────────────────────────────────────────────────
 
 interface CreateProjectModalProps {
     onConfirm: (input: CreateProjectInput) => void
@@ -648,7 +651,7 @@ export default function ProjectsPage(): React.JSX.Element {
         setLoading(true)
         setError(null)
         try {
-            const result = await ipc.listProjects()
+            const result = await projectsService.listProjects()
             if (result.success && result.data) {
                 setProjects(result.data)
             } else {
@@ -669,7 +672,7 @@ export default function ProjectsPage(): React.JSX.Element {
         setCreating(true)
         setError(null)
         try {
-            const result = await ipc.createProject(input)
+            const result = await projectsService.createProject(input)
             if (result.success) {
                 setShowCreateModal(false)
                 void loadProjects()
@@ -691,7 +694,7 @@ export default function ProjectsPage(): React.JSX.Element {
         if (!confirmDeleteId) return
         setError(null)
         try {
-            const result = await ipc.deleteProject(confirmDeleteId)
+            const result = await projectsService.deleteProject(confirmDeleteId)
             if (result.success) {
                 setProjects((prev) => prev.filter((p) => p.id !== confirmDeleteId))
             } else {
@@ -704,7 +707,7 @@ export default function ProjectsPage(): React.JSX.Element {
         }
     }
 
-    // ─── Filtered list ──────────────────────────────────────────────────────
+    // ─── Lista filtrada ────────────────────────────────────────────────────────
     const filteredProjects =
         activeFilter === 'all' ? projects : projects.filter((p) => p.status === activeFilter)
 
