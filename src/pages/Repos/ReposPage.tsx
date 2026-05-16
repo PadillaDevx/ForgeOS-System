@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGitHub } from '../../hooks/useGitHub'
 import { useTranslation } from '../../hooks/useTranslation'
-import * as ipc from '../../services/ipc.bridge'
+import * as githubService from '../../services/github.service'
 import { formatRelativeDays } from '../../utils/time.utils'
 import type { GitHubRepo } from '../../types/github.types'
 
@@ -73,7 +73,7 @@ function RepoListItem({ repo, onSelect }: RepoCardProps): React.JSX.Element {
             {/* Open in GitHub */}
             <button
                 type="button"
-                onClick={() => void ipc.openExternal(repo.html_url)}
+                onClick={() => void githubService.openExternal(repo.html_url)}
                 title="Open in GitHub"
                 className="shrink-0 rounded p-1 text-on-surface-variant opacity-0 transition-all group-hover:opacity-100 hover:text-tertiary focus:outline-none"
             >
@@ -150,7 +150,7 @@ function RepoCard({ repo, onSelect }: RepoCardProps): React.JSX.Element {
                     <span className="ml-auto">
                         <button
                             type="button"
-                            onClick={(e) => { e.stopPropagation(); void ipc.openExternal(repo.html_url) }}
+                            onClick={(e) => { e.stopPropagation(); void githubService.openExternal(repo.html_url) }}
                             title="Abrir en GitHub"
                             className="flex items-center gap-1 rounded p-1 text-on-surface-variant opacity-0 transition-all group-hover:opacity-100 hover:text-tertiary focus:outline-none"
                         >

@@ -153,26 +153,25 @@ Create a dedicated validation service to encapsulate all validation and validati
 
 The current `github.service.ts` has only two zero-value pass-through wrappers (`fetchUserRepos` and `fetchRepoIssues`). Expand it to cover all GitHub-related IPC calls currently made directly in pages.
 
-- [ ] **Task 7.1** — Open `src/services/github.service.ts`. Review the two existing functions (`fetchUserRepos`, `fetchRepoIssues`). Decide whether to rename them for clarity (`getRepos`, `getIssues`) or keep the existing names for backwards compatibility. If renamed, update all existing callers in `src/hooks/useGitHub.ts`.
-- [ ] **Task 7.2** — Add the following new exported functions to `github.service.ts`, each wrapping the corresponding `ipc.bridge` call with Spanish JSDoc:
+- [x] **Task 7.1** — Open `src/services/github.service.ts`. Renamed `fetchUserRepos` → `getRepos` and `fetchRepoIssues` → `getIssues` for clarity and consistency with the IPC naming. Updated `src/hooks/useGitHub.ts` and `src/pages/Dashboard/DashboardPage.tsx` accordingly.
+- [x] **Task 7.2** — Added the following new exported functions to `github.service.ts`, each wrapping the corresponding `ipc.bridge` call with Spanish JSDoc:
   - `openExternal(url: string)` → `ipc.openExternal(url)`
-  - `getGitHubProjects(owner: string, repo: string)` → `ipc.getGitHubProjects(owner, repo)`
-  - `createGitHubProject(owner: string, title: string)` → `ipc.createGitHubProject(owner, title)`
+  - `getGitHubProjects()` → `ipc.getGitHubProjects()` (sin parámetros — firma real del bridge)
+  - `createGitHubProject(title, description?)` → `ipc.createGitHubProject(title, description)` (firma real: title + optional description)
   - `closeGitHubProject(projectId: string)` → `ipc.closeGitHubProject(projectId)`
   - `reopenGitHubProject(projectId: string)` → `ipc.reopenGitHubProject(projectId)`
   - `getGitHubProjectItems(projectId: string)` → `ipc.getGitHubProjectItems(projectId)`
-  - `updateGitHubProjectItemStatus(itemId: string, status: string, projectId: string)` → `ipc.updateGitHubProjectItemStatus(itemId, status, projectId)` (verify exact parameter signature from `ipc.bridge.ts`)
-  - `getIssues(owner: string, repo: string)` → `ipc.getIssues(owner, repo)` (if not already covered)
-- [ ] **Task 7.3** — Open `src/pages/Repos/ReposPage.tsx`. Replace `ipc.openExternal(url)` with `githubService.openExternal(url)`. Update imports.
-- [ ] **Task 7.4** — Open `src/pages/Projects/ProjectsPage.tsx`. Replace `ipc.getRepos`, `ipc.getGitHubProjects`, `ipc.createGitHubProject` calls with `githubService.*`. Update imports.
-- [ ] **Task 7.5** — Open `src/pages/Projects/tabs/GitHubTab.tsx`. Replace `ipc.getGitHubProjectItems` and `ipc.updateGitHubProjectItemStatus` with `githubService.*`. Update imports.
-- [ ] **Task 7.6** — Open `src/pages/Projects/tabs/IssuesTab.tsx`. Replace `ipc.getIssues(...)` with `githubService.getIssues(...)`. Update imports.
-- [ ] **Task 7.7** — Open `src/pages/GitHubProject/GitHubProjectPage.tsx`. Replace all `ipc.*` GitHub calls with the corresponding `githubService.*` functions. Update imports.
-- [ ] **Task 7.8** — Open `src/pages/Session/NewSessionModal.tsx`. Replace `ipc.getRepos` and `ipc.getIssues` with `githubService.*`. Update imports.
-- [ ] **Task 7.9** — Run `grep -rn "ipc\.getRepos\|ipc\.getIssues\|ipc\.openExternal\|ipc\.getGitHubProjects\|ipc\.createGitHubProject\|ipc\.closeGitHubProject\|ipc\.reopenGitHubProject\|ipc\.getGitHubProjectItems\|ipc\.updateGitHubProjectItemStatus" src/` to confirm zero remaining direct calls outside service files.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add or expand tests in `src/services/__tests__/github.service.test.ts` covering all new functions.
-- [ ] Pass code review
+  - `updateGitHubProjectItemStatus(projectId, itemId, fieldId, optionId)` → firma real verificada en ipc.bridge: 4 parámetros
+- [x] **Task 7.3** — Open `src/pages/Repos/ReposPage.tsx`. Replace `ipc.openExternal(url)` with `githubService.openExternal(url)`. Import `ipc` eliminado.
+- [x] **Task 7.4** — Open `src/pages/Projects/ProjectsPage.tsx`. Replace `ipc.getRepos`, `ipc.getGitHubProjects`, `ipc.createGitHubProject`, `ipc.closeGitHubProject`, `ipc.reopenGitHubProject`, `ipc.openExternal` with `githubService.*`. Import `ipc` eliminado.
+- [x] **Task 7.5** — Open `src/pages/Projects/tabs/GitHubTab.tsx`. Replace `ipc.getRepos` and `ipc.openExternal` with `githubService.*`. Import `ipc` eliminado.
+- [x] **Task 7.6** — Open `src/pages/Projects/tabs/IssuesTab.tsx`. Replace `ipc.getIssues(...)` with `githubService.getIssues(...)`. Import `ipc` eliminado.
+- [x] **Task 7.7** — Open `src/pages/GitHubProject/GitHubProjectPage.tsx`. Replace all `ipc.*` GitHub calls (`openExternal`, `getGitHubProjects`, `getGitHubProjectItems`, `updateGitHubProjectItemStatus`, `reopenGitHubProject`, `closeGitHubProject`) with `githubService.*`. Import `ipc` eliminado.
+- [x] **Task 7.8** — Open `src/pages/Session/NewSessionModal.tsx`. Replace `ipc.getRepos` and `ipc.getIssues` with `githubService.*`. Import `ipc` eliminado.
+- [x] **Task 7.9** — Grep confirma cero llamadas directas a IPC de GitHub fuera de `github.service.ts`.
+- [x] **Build**: build compila sin errores.
+- [x] **Tests**: 315/315 tests pasan. 18 nuevos tests en `src/services/__tests__/github.service.test.ts` mockean `ipc.bridge` y verifican que cada función delega al IPC correcto, incluyendo paths de error y parámetros opcionales.
+- [x] Pass code review — C1-C4: headers de useGitHub.ts, GitHubProjectPage.tsx, GitHubTab.tsx e IssuesTab.tsx traducidos al español (sin @file/@description); M1: test de error-path añadido para openExternal; M2: comentario stale de ProjectsPage.tsx actualizado; M3: línea stale eliminada de NewSessionModal.tsx; m1: separador "Shell" renombrado a "Apertura externa" en github.service.ts; 316/316 tests pasan.
 - [ ] Commit: `refactor: expand github.service.ts and migrate GitHub IPC calls (Phase 3D)`
 
 ---

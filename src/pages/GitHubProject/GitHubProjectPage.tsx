@@ -1,9 +1,9 @@
 /**
- * @file GitHubProjectPage.tsx
- * @description In-app Kanban board for a GitHub Project v2.
- * Fetches items grouped by the project's "Status" single-select field
- * and renders them as a horizontally scrollable board, mirroring the
- * GitHub Projects board view but styled with the app's design tokens.
+ * GitHubProjectPage.tsx
+ *
+ * Tablero Kanban integrado para un GitHub Project v2.
+ * Obtiene los ítems agrupados por el campo "Status" y los renderiza como
+ * columnas desplazables, con soporte drag-and-drop y cambio de estado.
  */
 
 import React, { useEffect, useState, useCallback } from 'react'
@@ -17,7 +17,7 @@ import type {
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
 import { ROUTES } from '../../constants/routes.constants'
-import * as ipc from '../../services/ipc.bridge'
+import * as githubService from '../../services/github.service'
 
 // ─── Color palette mapping from GitHub's color enum ──────────────────────────
 
@@ -74,7 +74,7 @@ interface ItemCardProps {
 
 function ItemCard({ item, draggable: isDraggable = false, isDragging = false, onDragStart, onDragEnd }: ItemCardProps): React.JSX.Element {
     const handleClick = (): void => {
-        if (item.url) void ipc.openExternal(item.url)
+        if (item.url) void githubService.openExternal(item.url)
     }
 
     return (
@@ -252,7 +252,7 @@ export default function GitHubProjectPage(): React.JSX.Element {
             return
         }
         const fetchMeta = async (): Promise<void> => {
-            const result = await ipc.getGitHubProjects()
+            const result = await githubService.getGitHubProjects()
             if (result.success && result.data) {
                 const found = result.data.find((p) => p.id === id)
                 if (found) setProject(found)
@@ -271,7 +271,7 @@ export default function GitHubProjectPage(): React.JSX.Element {
         setLoadingBoard(true)
         setBoardError(null)
         try {
-            const result = await ipc.getGitHubProjectItems(id)
+            const result = await githubService.getGitHubProjectItems(id)
             if (result.success && result.data) {
                 setBoard(result.data)
             } else {
@@ -342,7 +342,7 @@ export default function GitHubProjectPage(): React.JSX.Element {
 
         // Call API
         try {
-            const result = await ipc.updateGitHubProjectItemStatus(id, itemId, board.fieldId, targetOptionId)
+            const result = await githubService.updateGitHubProjectItemStatus(id, itemId, board.fieldId, targetOptionId)
             if (!result.success) {
                 setBoard(prevBoard)
                 setBoardError(result.error ?? 'Failed to move item')
@@ -358,8 +358,8 @@ export default function GitHubProjectPage(): React.JSX.Element {
         setActionLoading(true)
         try {
             const result = project.closed
-                ? await ipc.reopenGitHubProject(project.id)
-                : await ipc.closeGitHubProject(project.id)
+                ? await githubService.reopenGitHubProject(project.id)
+                : await githubService.closeGitHubProject(project.id)
             if (result.success) {
                 setProject((p) => p ? { ...p, closed: !p.closed } : p)
             }
@@ -455,7 +455,7 @@ export default function GitHubProjectPage(): React.JSX.Element {
                     <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => void ipc.openExternal(project.url)}
+                        onClick={() => void githubService.openExternal(project.url)}
                         className="gap-1.5"
                     >
                         <ExternalLinkIcon size={14} />
@@ -506,7 +506,7 @@ export default function GitHubProjectPage(): React.JSX.Element {
                                 <p className="text-body-md text-on-surface-variant">No items in this project yet</p>
                                 <button
                                     type="button"
-                                    onClick={() => void ipc.openExternal(project.url)}
+                                    onClick={() => void githubService.openExternal(project.url)}
                                     className="text-sm text-primary hover:underline focus:outline-none"
                                 >
                                     Add items on GitHub →

@@ -1,12 +1,13 @@
 /**
- * @file useGitHub.ts
- * @description Custom hook for managing GitHub data (repos and issues).
- * Handles fetching, loading, and error states with local caching awareness.
+ * useGitHub.ts
+ *
+ * Hook personalizado para gestionar repositorios e issues de GitHub.
+ * Consume github.service para obtener los datos y expone estados de carga y error.
  */
 
 import { useState, useCallback } from 'react'
 import type { GitHubRepo, GitHubIssue } from '../types/github.types'
-import { fetchUserRepos, fetchRepoIssues } from '../services/github.service'
+import { getRepos, getIssues } from '../services/github.service'
 
 interface UseGitHubReturn {
     repos: GitHubRepo[]
@@ -40,7 +41,7 @@ export function useGitHub(): UseGitHubReturn {
         setReposError(null)
 
         try {
-            const result = await fetchUserRepos()
+            const result = await getRepos()
             setIsLoadingRepos(false)
             if (result.success && result.data) {
                 setRepos(result.data)
@@ -62,7 +63,7 @@ export function useGitHub(): UseGitHubReturn {
         setIssues([])
 
         try {
-            const result = await fetchRepoIssues(owner, repo)
+            const result = await getIssues(owner, repo)
             setIsLoadingIssues(false)
             if (result.success && result.data) {
                 setIssues(result.data)

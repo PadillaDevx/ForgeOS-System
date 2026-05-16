@@ -1,8 +1,8 @@
 /**
- * @file IssuesTab.tsx
- * @description Issues tab for the project detail view. Fetches open GitHub issues
- * for the linked repository. Shows an empty state when no repo is linked.
- * Reuses the label badge pattern from IssuesPage.
+ * IssuesTab.tsx
+ *
+ * Pestaña de issues en la vista de detalle de proyecto.
+ * Obtiene los issues abiertos del repositorio vinculado vía githubService.
  */
 
 import React, { useEffect, useState } from 'react'
@@ -12,7 +12,7 @@ import type { GitHubIssue, GitHubLabel } from '../../../types/github.types'
 import { EmptyState } from '../../../components/EmptyState'
 import { Spinner } from '../../../components/ui/Spinner'
 import { useTranslation } from '../../../hooks/useTranslation'
-import * as ipc from '../../../services/ipc.bridge'
+import * as githubService from '../../../services/github.service'
 
 // ─── Label badge ──────────────────────────────────────────────────────────────
 
@@ -103,7 +103,7 @@ export function IssuesTab({ project, onGoToGeneral }: IssuesTabProps): React.JSX
                     return
                 }
                 const [owner, repo] = parts
-                const result = await ipc.getIssues(owner, repo)
+                const result = await githubService.getIssues(owner, repo)
                 if (result.success && result.data) {
                     setIssues(result.data)
                 } else {

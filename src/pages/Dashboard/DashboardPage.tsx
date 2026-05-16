@@ -14,7 +14,7 @@ import { ROUTES } from '../../constants/routes.constants'
 import { formatDuration, formatRelativeTime } from '../../utils/time.utils'
 import type { MetricsData } from '../../types/session.types'
 import type { GitHubRepo, GitHubIssue } from '../../types/github.types'
-import { fetchRepoIssues } from '../../services/github.service'
+import { getIssues } from '../../services/github.service'
 
 /**
  * Greeting localized to the current hour.
@@ -177,7 +177,7 @@ export default function DashboardPage(): React.JSX.Element {
             const top = repos.slice(0, 2)
             const all: GitHubIssue[] = []
             for (const r of top) {
-                const res = await fetchRepoIssues(r.owner.login, r.name)
+                const res = await getIssues(r.owner.login, r.name)
                 if (res.success && res.data) all.push(...res.data)
             }
             if (cancelled) return

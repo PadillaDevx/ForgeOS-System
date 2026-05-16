@@ -1,7 +1,8 @@
 /**
- * @file GitHubTab.tsx
- * @description GitHub tab for the project detail view. Shows linked repository
- * information fetched in real-time. Displays an empty state when no repo is linked.
+ * GitHubTab.tsx
+ *
+ * Pestaña de GitHub en la vista de detalle de proyecto.
+ * Muestra información del repositorio vinculado, obtenida en tiempo real vía githubService.
  */
 
 import React, { useEffect, useState } from 'react'
@@ -12,7 +13,7 @@ import { EmptyState } from '../../../components/EmptyState'
 import { Button } from '../../../components/ui/Button'
 import { Spinner } from '../../../components/ui/Spinner'
 import { useTranslation } from '../../../hooks/useTranslation'
-import * as ipc from '../../../services/ipc.bridge'
+import * as githubService from '../../../services/github.service'
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ export function GitHubTab({ project, onGoToGeneral }: GitHubTabProps): React.JSX
             setLoading(true)
             setError(null)
             try {
-                const result = await ipc.getRepos()
+                const result = await githubService.getRepos()
                 if (result.success && result.data) {
                     const found = result.data.find((r) => r.full_name === project.repoName)
                     setRepo(found ?? null)
@@ -109,7 +110,7 @@ export function GitHubTab({ project, onGoToGeneral }: GitHubTabProps): React.JSX
     // ── Repo found ────────────────────────────────────────────────────────────
 
     const handleOpenInGitHub = (): void => {
-        void ipc.openExternal(repo.html_url)
+        void githubService.openExternal(repo.html_url)
     }
 
     const lastUpdated = new Date(repo.updated_at).toLocaleDateString(undefined, {

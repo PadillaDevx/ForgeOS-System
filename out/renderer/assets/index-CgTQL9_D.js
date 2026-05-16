@@ -8651,28 +8651,28 @@ async function getNote(sessionId) {
 async function upsertNote(sessionId, content) {
   return getApi().upsertNote(sessionId, content);
 }
-async function getRepos() {
+async function getRepos$1() {
   return getApi().getRepos();
 }
-async function getIssues(owner, repo) {
+async function getIssues$1(owner, repo) {
   return getApi().getIssues(owner, repo);
 }
-async function getGitHubProjects() {
+async function getGitHubProjects$1() {
   return getApi().getGitHubProjects();
 }
-async function createGitHubProject(title, description) {
+async function createGitHubProject$1(title, description) {
   return getApi().createGitHubProject(title, description);
 }
-async function closeGitHubProject(projectId) {
+async function closeGitHubProject$1(projectId) {
   return getApi().closeGitHubProject(projectId);
 }
-async function reopenGitHubProject(projectId) {
+async function reopenGitHubProject$1(projectId) {
   return getApi().reopenGitHubProject(projectId);
 }
-async function getGitHubProjectItems(projectId) {
+async function getGitHubProjectItems$1(projectId) {
   return getApi().getGitHubProjectItems(projectId);
 }
-async function updateGitHubProjectItemStatus(projectId, itemId, fieldId, optionId) {
+async function updateGitHubProjectItemStatus$1(projectId, itemId, fieldId, optionId) {
   return getApi().updateGitHubProjectItemStatus(projectId, itemId, fieldId, optionId);
 }
 async function getAllMetrics() {
@@ -8699,7 +8699,7 @@ function deleteProject$1(id) {
 function getProjectMetrics$1(projectId) {
   return getApi().getProjectMetrics(projectId);
 }
-async function openExternal(url) {
+async function openExternal$1(url) {
   await getApi().openExternal(url);
 }
 function validationGetPhases(projectId) {
@@ -10019,11 +10019,32 @@ function AppShell() {
     ] })
   ] });
 }
-async function fetchUserRepos() {
-  return getRepos();
+async function getRepos() {
+  return getRepos$1();
 }
-async function fetchRepoIssues(owner, repo) {
-  return getIssues(owner, repo);
+async function getIssues(owner, repo) {
+  return getIssues$1(owner, repo);
+}
+async function openExternal(url) {
+  return openExternal$1(url);
+}
+async function getGitHubProjects() {
+  return getGitHubProjects$1();
+}
+async function createGitHubProject(title, description) {
+  return createGitHubProject$1(title, description);
+}
+async function closeGitHubProject(projectId) {
+  return closeGitHubProject$1(projectId);
+}
+async function reopenGitHubProject(projectId) {
+  return reopenGitHubProject$1(projectId);
+}
+async function getGitHubProjectItems(projectId) {
+  return getGitHubProjectItems$1(projectId);
+}
+async function updateGitHubProjectItemStatus(projectId, itemId, fieldId, optionId) {
+  return updateGitHubProjectItemStatus$1(projectId, itemId, fieldId, optionId);
 }
 function useGitHub() {
   const [repos, setRepos] = reactExports.useState([]);
@@ -10038,7 +10059,7 @@ function useGitHub() {
     setIsLoadingRepos(true);
     setReposError(null);
     try {
-      const result = await fetchUserRepos();
+      const result = await getRepos();
       setIsLoadingRepos(false);
       if (result.success && result.data) {
         setRepos(result.data);
@@ -10058,7 +10079,7 @@ function useGitHub() {
     setIssuesError(null);
     setIssues([]);
     try {
-      const result = await fetchRepoIssues(owner, repo);
+      const result = await getIssues(owner, repo);
       setIsLoadingIssues(false);
       if (result.success && result.data) {
         setIssues(result.data);
@@ -10734,7 +10755,7 @@ async function addItem(sessionId, text) {
 async function toggleItem(id, checked) {
   return toggleChecklistItem(id, checked);
 }
-async function deleteItem(id) {
+async function deleteItem$1(id) {
   return deleteChecklistItem(id);
 }
 async function loadNote(sessionId) {
@@ -10873,7 +10894,7 @@ function useSession() {
   );
   const deleteChecklistItem2 = reactExports.useCallback(
     async (id) => {
-      const result = await deleteItem(id);
+      const result = await deleteItem$1(id);
       if (result.success) {
         store.setChecklistItems(store.checklistItems.filter((item) => item.id !== id));
       }
@@ -70313,6 +70334,57 @@ function ValidationItemRow({
     }
   );
 }
+function getPhases(projectId) {
+  return validationGetPhases(projectId);
+}
+function createPhase(projectId, name, description) {
+  return validationCreatePhase(projectId, name, description);
+}
+function updatePhase(id, patch) {
+  return validationUpdatePhase(id, patch);
+}
+function deletePhase(id) {
+  return validationDeletePhase(id);
+}
+function reorderPhases(projectId, orderedIds) {
+  return validationReorderPhases(projectId, orderedIds);
+}
+function getPhaseItems(phaseId) {
+  return validationGetPhaseItems(phaseId);
+}
+function createItem(projectId, text, criticality, phaseId) {
+  return validationCreateItem(projectId, text, criticality, phaseId);
+}
+function updateItemStatus(id, status, notes) {
+  return validationUpdateItemStatus(id, status, notes);
+}
+function updateItem(id, patch) {
+  return validationUpdateItem(id, patch);
+}
+function removeItemFromPhase(itemId, phaseId) {
+  return validationRemoveItemFromPhase(itemId, phaseId);
+}
+function deleteItem(id) {
+  return validationDeleteItem(id);
+}
+function getSummary(projectId) {
+  return validationGetSummary(projectId);
+}
+function importJson(payload) {
+  return validationImportJson(payload);
+}
+function templatesList() {
+  return validationTemplatesList();
+}
+function templatesDelete(templateId) {
+  return validationTemplatesDelete(templateId);
+}
+function templatesSaveFromProject(projectId, name, description) {
+  return validationTemplatesSaveFromProject(projectId, name, description);
+}
+function templatesApply(projectId, templateId, mode) {
+  return validationTemplatesApply(projectId, templateId, mode);
+}
 function PhaseCard({
   phase,
   projectId,
@@ -70363,7 +70435,7 @@ function PhaseCard({
     const load = async () => {
       setLoadingItems(true);
       try {
-        const res = await validationGetPhaseItems(phase.id);
+        const res = await getPhaseItems(phase.id);
         if (!cancelled2 && res.success && res.data) setItems(res.data);
       } finally {
         if (!cancelled2) setLoadingItems(false);
@@ -70391,7 +70463,7 @@ function PhaseCard({
     }
   };
   const handleStatusChange = reactExports.useCallback(async (itemId, status) => {
-    const res = await validationUpdateItemStatus(itemId, status);
+    const res = await updateItemStatus(itemId, status);
     if (res.success && res.data) {
       setItems((prev) => prev.map((it) => it.id === itemId ? res.data : it));
       onItemsChange(phase.id);
@@ -70402,7 +70474,7 @@ function PhaseCard({
   const handleUpdateNotes = reactExports.useCallback(async (itemId, notes) => {
     const current2 = items.find((it) => it.id === itemId);
     if (!current2) return;
-    const res = await validationUpdateItemStatus(itemId, current2.status, notes);
+    const res = await updateItemStatus(itemId, current2.status, notes);
     if (res.success && res.data) {
       setItems((prev) => prev.map((it) => it.id === itemId ? res.data : it));
     } else if (!res.success) {
@@ -70410,7 +70482,7 @@ function PhaseCard({
     }
   }, [items]);
   const handleUpdateText = reactExports.useCallback(async (itemId, text) => {
-    const res = await validationUpdateItem(itemId, { text });
+    const res = await updateItem(itemId, { text });
     if (res.success && res.data) {
       setItems((prev) => prev.map((it) => it.id === itemId ? res.data : it));
     } else if (!res.success) {
@@ -70418,7 +70490,7 @@ function PhaseCard({
     }
   }, []);
   const handleUpdateCriticality = reactExports.useCallback(async (itemId, criticality) => {
-    const res = await validationUpdateItem(itemId, { criticality });
+    const res = await updateItem(itemId, { criticality });
     if (res.success && res.data) {
       setItems((prev) => prev.map((it) => it.id === itemId ? res.data : it));
     } else if (!res.success) {
@@ -70426,7 +70498,7 @@ function PhaseCard({
     }
   }, []);
   const handleRemoveFromPhase = reactExports.useCallback(async (itemId, pid) => {
-    const res = await validationRemoveItemFromPhase(itemId, pid);
+    const res = await removeItemFromPhase(itemId, pid);
     if (res.success) {
       setItems((prev) => prev.filter((it) => it.id !== itemId));
       onItemsChange(phase.id);
@@ -70435,7 +70507,7 @@ function PhaseCard({
     }
   }, [phase.id, onItemsChange]);
   const handleDeleteItem = reactExports.useCallback(async (itemId) => {
-    const res = await validationDeleteItem(itemId);
+    const res = await deleteItem(itemId);
     if (res.success) {
       setItems((prev) => prev.filter((it) => it.id !== itemId));
       onItemsChange(phase.id);
@@ -70450,7 +70522,7 @@ function PhaseCard({
       setNewItemText("");
       return;
     }
-    const res = await validationCreateItem(projectId, trimmed, "normal", phase.id);
+    const res = await createItem(projectId, trimmed, "normal", phase.id);
     if (res.success && res.data) {
       setItems((prev) => [...prev, res.data]);
       onItemsChange(phase.id);
@@ -70764,7 +70836,7 @@ function TemplatesModal({
   }, []);
   const fetchTemplates = reactExports.useCallback(async () => {
     setLoading(true);
-    const res = await validationTemplatesList();
+    const res = await templatesList();
     if (res.success && res.data) {
       setTemplates(res.data);
     } else {
@@ -70777,7 +70849,7 @@ function TemplatesModal({
   }, [fetchTemplates]);
   const handleDelete = reactExports.useCallback(async (templateId) => {
     setDeletingId(templateId);
-    const res = await validationTemplatesDelete(templateId);
+    const res = await templatesDelete(templateId);
     setDeletingId(null);
     setConfirmDeleteId(null);
     if (res.success) {
@@ -70863,7 +70935,7 @@ function TemplatesModal({
               /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-zinc-600", children: t("validation.noTemplatesHint") })
             ] })
           ) : (
-            /* Template list */
+            /* Lista de plantillas */
             /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "flex flex-col gap-2", children: templates.map((template) => {
               const templateApplyMode = applyModes[template.id] ?? "append";
               return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -71126,8 +71198,8 @@ function ValidationTab({ project }) {
     setLoading(true);
     try {
       const [phasesRes, summaryRes] = await Promise.all([
-        validationGetPhases(project.id),
-        validationGetSummary(project.id)
+        getPhases(project.id),
+        getSummary(project.id)
       ]);
       if (phasesRes.success && phasesRes.data) setPhases(phasesRes.data);
       if (summaryRes.success && summaryRes.data) setSummary(summaryRes.data);
@@ -71139,7 +71211,7 @@ function ValidationTab({ project }) {
     void fetchAll();
   }, [fetchAll]);
   const refreshSummary = reactExports.useCallback(async () => {
-    const res = await validationGetSummary(project.id);
+    const res = await getSummary(project.id);
     if (res.success && res.data) setSummary(res.data);
   }, [project.id]);
   const handleDragEnd = reactExports.useCallback(
@@ -71151,7 +71223,7 @@ function ValidationTab({ project }) {
       if (oldIndex === -1 || newIndex === -1) return;
       const reordered = arrayMove(phases, oldIndex, newIndex);
       setPhases(reordered);
-      const res = await validationReorderPhases(
+      const res = await reorderPhases(
         project.id,
         reordered.map((p) => p.id)
       );
@@ -71168,7 +71240,7 @@ function ValidationTab({ project }) {
       const previous = phases;
       const reordered = arrayMove(phases, idx, idx - 1);
       setPhases(reordered);
-      const res = await validationReorderPhases(project.id, reordered.map((p) => p.id));
+      const res = await reorderPhases(project.id, reordered.map((p) => p.id));
       if (!res.success) {
         setPhases(previous);
         setError("Failed to reorder phases. Please try again.");
@@ -71183,7 +71255,7 @@ function ValidationTab({ project }) {
       const previous = phases;
       const reordered = arrayMove(phases, idx, idx + 1);
       setPhases(reordered);
-      const res = await validationReorderPhases(project.id, reordered.map((p) => p.id));
+      const res = await reorderPhases(project.id, reordered.map((p) => p.id));
       if (!res.success) {
         setPhases(previous);
         setError("Failed to reorder phases. Please try again.");
@@ -71193,7 +71265,7 @@ function ValidationTab({ project }) {
   );
   const handleDeletePhase = reactExports.useCallback(
     async (phaseId) => {
-      const res = await validationDeletePhase(phaseId);
+      const res = await deletePhase(phaseId);
       if (res.success) {
         setPhases((prev) => prev.filter((p) => p.id !== phaseId));
         void refreshSummary();
@@ -71205,7 +71277,7 @@ function ValidationTab({ project }) {
   );
   const handleRenamePhase = reactExports.useCallback(
     async (phaseId, name) => {
-      const res = await validationUpdatePhase(phaseId, { name });
+      const res = await updatePhase(phaseId, { name });
       if (res.success && res.data) {
         setPhases(
           (prev) => prev.map((p) => p.id === phaseId ? { ...p, name: res.data.name } : p)
@@ -71217,7 +71289,7 @@ function ValidationTab({ project }) {
   const handleItemsChange = reactExports.useCallback(
     async (_phaseId) => {
       const [phasesRes] = await Promise.all([
-        validationGetPhases(project.id),
+        getPhases(project.id),
         refreshSummary()
       ]);
       if (phasesRes.success && phasesRes.data) setPhases(phasesRes.data);
@@ -71250,7 +71322,7 @@ function ValidationTab({ project }) {
     async (mode) => {
       if (!parsedImport) return;
       setImportLoading(true);
-      const res = await validationImportJson({
+      const res = await importJson({
         projectId: project.id,
         phases: parsedImport.phases,
         mode
@@ -71267,7 +71339,7 @@ function ValidationTab({ project }) {
   );
   const handleTemplateApply = reactExports.useCallback(
     async (templateId, mode) => {
-      const res = await validationTemplatesApply(project.id, templateId, mode);
+      const res = await templatesApply(project.id, templateId, mode);
       if (res.success) {
         setShowTemplatesModal(false);
         void fetchAll();
@@ -71279,7 +71351,7 @@ function ValidationTab({ project }) {
   );
   const handleTemplateSave = reactExports.useCallback(
     async (name, description) => {
-      const res = await validationTemplatesSaveFromProject(project.id, name, description);
+      const res = await templatesSaveFromProject(project.id, name, description);
       if (!res.success) {
         setError(res.error ?? "Failed to save template.");
       }
@@ -71296,7 +71368,7 @@ function ValidationTab({ project }) {
     }
     isSubmittingPhaseRef.current = true;
     try {
-      const res = await validationCreatePhase(project.id, trimmed);
+      const res = await createPhase(project.id, trimmed);
       if (res.success && res.data) {
         setPhases((prev) => [
           ...prev,
@@ -72182,7 +72254,7 @@ function DashboardPage() {
       const top = repos.slice(0, 2);
       const all = [];
       for (const r2 of top) {
-        const res = await fetchRepoIssues(r2.owner.login, r2.name);
+        const res = await getIssues(r2.owner.login, r2.name);
         if (res.success && res.data) all.push(...res.data);
       }
       if (cancelled2) return;

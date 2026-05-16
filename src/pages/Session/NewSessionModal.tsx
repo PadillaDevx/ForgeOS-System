@@ -5,12 +5,10 @@
  * Paso 1: seleccionar un repositorio de GitHub.
  * Paso 2: seleccionar un issue existente o ingresar un título personalizado.
  * Opcional: asociar la sesión a un proyecto local.
- *
- * Las llamadas a GitHub (getRepos, getIssues) se migrarán a githubService en Feature 7.
  */
 
 import React, { useEffect, useState } from 'react'
-import * as ipc from '../../services/ipc.bridge'
+import * as githubService from '../../services/github.service'
 import * as projectsService from '../../services/projects.service'
 import type { GitHubRepo, GitHubIssue } from '../../types/github.types'
 import type { Project } from '../../types/project.types'
@@ -49,7 +47,7 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
         const loadRepos = async (): Promise<void> => {
             setReposLoading(true)
             try {
-                const result = await ipc.getRepos()
+                const result = await githubService.getRepos()
                 if (result.success && result.data) {
                     setRepos(result.data)
                 }
@@ -82,7 +80,7 @@ export default function NewSessionModal({ onConfirm, onCancel, preselectedProjec
         setPendingIssue(null)
         setStep('issue')
         try {
-            const result = await ipc.getIssues(repo.owner.login, repo.name)
+            const result = await githubService.getIssues(repo.owner.login, repo.name)
             if (result.success && result.data) {
                 setIssues(result.data)
             } else {

@@ -2,15 +2,15 @@
  * ProjectsPage.tsx
  *
  * Página de lista de proyectos con filtros de estado, vista en tarjeta/lista y modal de creación.
- * Delega las llamadas de proyectos a projectsService; las llamadas de GitHub se migrarán en Feature 7.
+ * Delega las llamadas de proyectos a projectsService y las llamadas de GitHub a githubService.
  */
 
 import React, { useEffect, useState } from 'react'
 import { useNavigate, generatePath } from 'react-router-dom'
 import { PlusIcon, FolderIcon } from 'lucide-react'
 import { useTranslation } from '../../hooks/useTranslation'
-import * as ipc from '../../services/ipc.bridge'
 import * as projectsService from '../../services/projects.service'
+import * as githubService from '../../services/github.service'
 import type { ProjectWithProgress, CreateProjectInput, ProjectStatus } from '../../types/project.types'
 import type { GitHubRepo, GitHubProject } from '../../types/github.types'
 import { EmptyState } from '../../components/EmptyState'
@@ -108,7 +108,7 @@ function ImportGitHubModal({ existingRepoNames, onImport, onCancel }: ImportGitH
         const load = async (): Promise<void> => {
             setLoading(true)
             try {
-                const result = await ipc.getRepos()
+                const result = await githubService.getRepos()
                 if (result.success && result.data) {
                     // filter out repos already linked to a project
                     setRepos(result.data.filter((r) => !existingRepoNames.includes(r.full_name)))
@@ -214,7 +214,7 @@ function GitHubProjectsSection(): React.JSX.Element {
         setLoading(true)
         setError(null)
         try {
-            const result = await ipc.getGitHubProjects()
+            const result = await githubService.getGitHubProjects()
             if (result.success && result.data) {
                 setGhProjects(result.data)
             } else {
@@ -231,7 +231,7 @@ function GitHubProjectsSection(): React.JSX.Element {
         if (!newTitle.trim()) return
         setCreating(true)
         try {
-            const result = await ipc.createGitHubProject(newTitle.trim(), newDesc.trim() || undefined)
+            const result = await githubService.createGitHubProject(newTitle.trim(), newDesc.trim() || undefined)
             if (result.success && result.data) {
                 setGhProjects((prev) => [result.data!, ...prev])
                 setNewTitle('')
@@ -246,7 +246,7 @@ function GitHubProjectsSection(): React.JSX.Element {
     const handleClose = async (project: GitHubProject): Promise<void> => {
         setActionLoading(project.id)
         try {
-            const result = await ipc.closeGitHubProject(project.id)
+            const result = await githubService.closeGitHubProject(project.id)
             if (result.success) {
                 setGhProjects((prev) => prev.map((p) => p.id === project.id ? { ...p, closed: true } : p))
             }
@@ -258,7 +258,7 @@ function GitHubProjectsSection(): React.JSX.Element {
     const handleReopen = async (project: GitHubProject): Promise<void> => {
         setActionLoading(project.id)
         try {
-            const result = await ipc.reopenGitHubProject(project.id)
+            const result = await githubService.reopenGitHubProject(project.id)
             if (result.success) {
                 setGhProjects((prev) => prev.map((p) => p.id === project.id ? { ...p, closed: false } : p))
             }
@@ -398,7 +398,7 @@ function GitHubProjectsSection(): React.JSX.Element {
                             <div className="flex items-center gap-1 pr-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                                 <a
                                     href={project.url}
-                                    onClick={(e) => { e.preventDefault(); void ipc.openExternal(project.url) }}
+                                    onClick={(e) => { e.preventDefault(); void githubService.openExternal(project.url) }}
                                     className="p-1 rounded text-on-surface-variant hover:text-tertiary transition-colors"
                                     title="Open in GitHub"
                                 >
