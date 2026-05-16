@@ -31,7 +31,7 @@ module.exports = {
         icon: 'icon/icon.png',
     },
     linux: {
-        target: [{ target: 'AppImage', arch: ['x64'] }],
+        target: ['AppImage'],
         icon: 'icon/icon.png',
         category: 'Development',
     },
