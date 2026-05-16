@@ -1,7 +1,16 @@
 node_modules/
 dist/
+out/
 .env
 *.local
 .DS_Store
 coverage/
 *.db
+*.sqlite
+
+# Archivos de sesión de IA / herramientas externas
+tools_list.json
+tools_response.json
+
+# Archivos de datos sueltos no pertenecientes al código fuente
+hematodx_checklist.json
