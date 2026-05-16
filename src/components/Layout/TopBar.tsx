@@ -47,9 +47,12 @@ export default function TopBar({
     }
 
     return (
-        <header className="sticky top-0 z-40 flex items-center gap-4 h-16 px-margin-desktop bg-surface/80 backdrop-blur-md border-b border-outline-variant/10">
-            {/* Search */}
-            <div className="relative flex-1 max-w-xl">
+        <header className="sticky top-0 z-40 flex items-center h-16 px-margin-desktop bg-surface/80 backdrop-blur-md border-b border-outline-variant/10">
+            {/* Spacer izquierdo — mantiene la barra centrada */}
+            <div className="flex-1" />
+
+            {/* Search — centrada */}
+            <div className="relative w-full max-w-lg">
                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px] pointer-events-none">
                     search
                 </span>
@@ -63,11 +66,8 @@ export default function TopBar({
                 />
             </div>
 
-            {/* Spacer */}
-            <div className="flex-1" />
-
             {/* Right side actions */}
-            <div className="flex items-center gap-1">
+            <div className="flex-1 flex items-center justify-end gap-1">
                 {/* Language toggle */}
                 <button
                     type="button"

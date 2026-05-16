@@ -7,6 +7,7 @@ import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useTranslation } from '../../hooks/useTranslation'
 import { ROUTES } from '../../constants/routes.constants'
+import { useUiStore } from '../../store/ui.store'
 
 // ─── Nav items ───────────────────────────────────────────────────────────────
 
@@ -30,26 +31,67 @@ const NAV_ITEMS: NavItem[] = [
 export default function Sidebar(): React.JSX.Element {
     const { t } = useTranslation()
     const navigate = useNavigate()
+    const { isSidebarCollapsed, toggleSidebar } = useUiStore()
 
     return (
-        <aside className="hidden md:flex flex-col h-screen w-64 fixed left-0 top-0 bg-surface-container border-r border-outline-variant/10 p-gutter gap-stack-lg z-40 shrink-0">
-            {/* ── Logo ─────────────────────────────────────────── */}
-            <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-stack-sm">
-                    <div className="w-8 h-8 rounded bg-primary-container flex items-center justify-center">
-                        <span className="material-symbols-outlined text-primary text-[20px]">forest</span>
+        <aside
+            className={[
+                'hidden md:flex flex-col fixed left-0 top-16 h-[calc(100vh-4rem)]',
+                'bg-surface-container border-r border-outline-variant/10 z-30 overflow-hidden shrink-0',
+                'transition-[width] duration-300 ease-in-out',
+                isSidebarCollapsed ? 'w-10' : 'w-64',
+            ].join(' ')}
+        >
+            {/* ── Logo + toggle ────────────────────────────────── */}
+            <div className={['flex flex-col gap-2 shrink-0', isSidebarCollapsed ? 'p-1 pt-2' : 'p-gutter pb-0'].join(' ')}>
+                {/* Fila logo / chevron */}
+                <div className="flex items-center justify-between">
+                    {/* Logo — se desvanece al colapsar */}
+                    <div
+                        className={[
+                            'flex items-center gap-stack-sm overflow-hidden transition-opacity duration-200',
+                            isSidebarCollapsed ? 'opacity-0 w-0' : 'opacity-100',
+                        ].join(' ')}
+                    >
+                        <div className="w-8 h-8 rounded bg-primary-container flex items-center justify-center shrink-0">
+                            <span className="material-symbols-outlined text-primary text-[20px]">forest</span>
+                        </div>
+                        <h1 className="text-headline-sm font-headline-sm font-bold text-primary whitespace-nowrap">
+                            ForgeOS
+                        </h1>
                     </div>
-                    <h1 className="text-headline-sm font-headline-sm font-bold text-primary">
-                        ForgeOS
-                    </h1>
+
+                    {/* Botón colapsar / expandir — siempre visible */}
+                    <button
+                        type="button"
+                        onClick={toggleSidebar}
+                        aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                        className="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-colors shrink-0"
+                    >
+                        <span className="material-symbols-outlined text-[18px]">
+                            {isSidebarCollapsed ? 'chevron_right' : 'chevron_left'}
+                        </span>
+                    </button>
                 </div>
-                <p className="text-label-caps font-label-caps text-on-surface-variant opacity-70">
+
+                {/* Subtítulo — colapsa sin ocupar espacio */}
+                <p
+                    className={[
+                        'text-label-caps font-label-caps text-on-surface-variant opacity-70 overflow-hidden transition-all duration-200',
+                        isSidebarCollapsed ? 'max-h-0 opacity-0' : 'max-h-8 opacity-70',
+                    ].join(' ')}
+                >
                     Digital Craftsmanship
                 </p>
             </div>
 
             {/* ── Navigation ───────────────────────────────────── */}
-            <nav className="flex flex-col gap-1 flex-1">
+            <nav
+                className={[
+                    'flex flex-col gap-1 flex-1 px-gutter pt-stack-lg overflow-hidden transition-opacity duration-200',
+                    isSidebarCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100',
+                ].join(' ')}
+            >
                 {NAV_ITEMS.map(({ labelKey, path, icon }) => (
                     <NavLink
                         key={path}
@@ -65,13 +107,20 @@ export default function Sidebar(): React.JSX.Element {
                         }
                     >
                         <span className="material-symbols-outlined text-[20px]">{icon}</span>
-                        <span className="text-label-caps font-label-caps">{t(labelKey as Parameters<typeof t>[0])}</span>
+                        <span className="text-label-caps font-label-caps">
+                            {t(labelKey as Parameters<typeof t>[0])}
+                        </span>
                     </NavLink>
                 ))}
             </nav>
 
             {/* ── Footer ───────────────────────────────────────── */}
-            <div className="flex flex-col gap-1 border-t border-outline-variant/10 pt-4">
+            <div
+                className={[
+                    'flex flex-col gap-1 border-t border-outline-variant/10 px-gutter pt-4 pb-gutter overflow-hidden transition-opacity duration-200',
+                    isSidebarCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100',
+                ].join(' ')}
+            >
                 <button
                     type="button"
                     onClick={() => navigate(ROUTES.SESSION)}
