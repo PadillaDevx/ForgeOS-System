@@ -10062,15 +10062,46 @@ function useGitHub() {
     selectRepo
   };
 }
-function formatRelativeTime(isoDate) {
-  if (!isoDate) return "";
-  const diff = Date.now() - new Date(isoDate).getTime();
-  const days = Math.floor(diff / (1e3 * 60 * 60 * 24));
-  if (days === 0) return "today";
-  if (days === 1) return "1d";
-  if (days < 30) return `${days}d`;
-  if (days < 365) return `${Math.floor(days / 30)}mo`;
-  return `${Math.floor(days / 365)}y`;
+function formatStopwatch(ms) {
+  const totalSeconds = Math.floor(ms / 1e3);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor(totalSeconds % 3600 / 60);
+  const seconds = totalSeconds % 60;
+  const pad2 = (n) => String(n).padStart(2, "0");
+  return `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+}
+function formatDuration$1(ms) {
+  if (ms <= 0) return "0m";
+  const totalMin = Math.floor(ms / 6e4);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+function formatRelativeTime(iso) {
+  if (!iso) return "";
+  const diff = Date.now() - new Date(iso).getTime();
+  const min2 = Math.floor(diff / 6e4);
+  if (min2 < 1) return "now";
+  if (min2 < 60) return `${min2}m`;
+  const h = Math.floor(min2 / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24);
+  if (d < 30) return `${d}d`;
+  const mo = Math.floor(d / 30);
+  if (mo < 12) return `${mo}mo`;
+  return `${Math.floor(d / 365)}y`;
+}
+function formatRelativeDays(iso) {
+  if (!iso) return "";
+  const diff = Date.now() - new Date(iso).getTime();
+  const d = Math.floor(diff / (1e3 * 60 * 60 * 24));
+  if (d === 0) return "today";
+  if (d < 30) return `${d}d`;
+  const mo = Math.floor(d / 30);
+  if (mo < 12) return `${mo}mo`;
+  return `${Math.floor(d / 365)}y`;
 }
 function getStatus(repo) {
   if (repo.open_issues_count === 0) return { label: "Stable", color: "bg-primary" };
@@ -10102,7 +10133,7 @@ function RepoListItem({ repo, onSelect }) {
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `w-1.5 h-1.5 rounded-full ${status.color}` }),
               status.label
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-code-sm font-code-sm w-12 text-right", children: formatRelativeTime(repo.pushed_at ?? repo.updated_at) })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-code-sm font-code-sm w-12 text-right", children: formatRelativeDays(repo.pushed_at ?? repo.updated_at) })
           ] })
         ]
       }
@@ -10133,7 +10164,7 @@ function RepoCard({ repo, onSelect }) {
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-9 h-9 rounded-lg bg-primary-container/60 flex items-center justify-center text-on-primary-container shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[20px]", children: "folder_open" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-body-lg font-medium text-on-surface truncate group-hover:text-primary transition-colors", children: repo.name })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-code-sm font-code-sm text-on-surface-variant shrink-0", children: formatRelativeTime(repo.pushed_at ?? repo.updated_at) })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-code-sm font-code-sm text-on-surface-variant shrink-0", children: formatRelativeDays(repo.pushed_at ?? repo.updated_at) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 mb-stack-sm", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5 text-code-sm font-code-sm text-on-surface-variant", children: [
@@ -10574,14 +10605,6 @@ const useSessionStore = create((set2) => ({
   reset: () => set2(initialState$e)
 }));
 const TICK_INTERVAL_MS = 1e3;
-function formatMs$1(ms) {
-  const totalSeconds = Math.floor(ms / 1e3);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor(totalSeconds % 3600 / 60);
-  const seconds = totalSeconds % 60;
-  const pad2 = (n) => String(n).padStart(2, "0");
-  return `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
-}
 function useTimer() {
   const { elapsedMs, isRunning, setElapsedMs, setIsRunning } = useSessionStore();
   const intervalRef = reactExports.useRef(null);
@@ -10646,7 +10669,7 @@ function useTimer() {
     pause,
     resume,
     reset,
-    formattedTime: formatMs$1(elapsedMs)
+    formattedTime: formatStopwatch(elapsedMs)
   };
 }
 async function startSession(data) {
@@ -15304,15 +15327,6 @@ const DONUT_PALETTE = [
   "#c1c9c0",
   "#405034"
 ];
-function formatMs(ms) {
-  const totalMinutes = Math.floor(ms / 6e4);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (ms === 0) return "0m";
-  if (hours === 0) return `${minutes}m`;
-  if (minutes === 0) return `${hours}h`;
-  return `${hours}h ${minutes}m`;
-}
 function buildHeatmap(weeklyByDay) {
   const totals = new Array(7).fill(0);
   weeklyByDay.forEach((d) => {
@@ -15407,11 +15421,11 @@ function MetricsPage() {
     /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "grid grid-cols-2 gap-stack-md sm:grid-cols-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface p-stack-md rounded-xl flex flex-col gap-1", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-label-caps font-label-caps text-on-surface-variant", children: t("metrics.totalTime").toUpperCase() }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-headline-md font-headline-md text-on-surface", children: formatMs(metrics.totalTime) })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-headline-md font-headline-md text-on-surface", children: formatDuration$1(metrics.totalTime) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface p-stack-md rounded-xl flex flex-col gap-1", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-label-caps font-label-caps text-on-surface-variant", children: t("metrics.today").toUpperCase() }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-headline-md font-headline-md text-on-surface", children: formatMs(metrics.todayTime) })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-headline-md font-headline-md text-on-surface", children: formatDuration$1(metrics.todayTime) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface p-stack-md rounded-xl flex flex-col gap-1", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-label-caps font-label-caps text-on-surface-variant", children: t("metrics.activeRepos").toUpperCase() }),
@@ -15478,7 +15492,7 @@ function MetricsPage() {
                   ),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: s2.label })
                 ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-on-surface shrink-0", children: formatMs(s2.value) })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-on-surface shrink-0", children: formatDuration$1(s2.value) })
               ]
             },
             s2.label
@@ -65314,14 +65328,6 @@ function formatDate(iso) {
     day: "numeric"
   });
 }
-function formatTime(ms) {
-  if (ms <= 0) return "0m";
-  const totalMinutes = Math.floor(ms / 6e4);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes}m`;
-  return `${hours}h ${minutes}m`;
-}
 function GeneralTab({ project, onProjectUpdate }) {
   const { t } = useTranslation();
   const Icon2 = resolveProjectIcon(project.icon);
@@ -65620,7 +65626,7 @@ function GeneralTab({ project, onProjectUpdate }) {
             MetricCard,
             {
               label: t("metrics.timeInvested"),
-              value: formatTime(metrics.totalMs)
+              value: formatDuration$1(metrics.totalMs)
             }
           ),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -72019,25 +72025,6 @@ function GitHubProjectPage() {
     )
   ] });
 }
-function formatHm(ms) {
-  const totalMin = Math.floor(ms / 6e4);
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  if (h === 0) return `${m}m`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${m}m`;
-}
-function relativeTime(iso) {
-  if (!iso) return "";
-  const diff = Date.now() - new Date(iso).getTime();
-  const min2 = Math.floor(diff / 6e4);
-  if (min2 < 1) return "now";
-  if (min2 < 60) return `${min2}m`;
-  const h = Math.floor(min2 / 60);
-  if (h < 24) return `${h}h`;
-  const d = Math.floor(h / 24);
-  return `${d}d`;
-}
 function useGreeting() {
   const { t } = useTranslation();
   const hour = (/* @__PURE__ */ new Date()).getHours();
@@ -72064,7 +72051,7 @@ function ActiveRepoCard({ repo, onClick }) {
       children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between mb-stack-md", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-9 h-9 rounded-lg bg-primary-container/60 flex items-center justify-center text-on-primary-container", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "material-symbols-outlined text-[20px]", children: "account_tree" }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-code-sm font-code-sm text-on-surface-variant", children: relativeTime(repo.pushed_at ?? repo.updated_at) })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-code-sm font-code-sm text-on-surface-variant", children: formatRelativeTime(repo.pushed_at ?? repo.updated_at) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-body-md font-medium text-on-surface truncate group-hover:text-primary transition-colors", children: repo.name }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-code-sm font-code-sm text-on-surface-variant truncate", children: repo.language ?? "main" }),
@@ -72179,7 +72166,7 @@ function DashboardPage() {
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "tonal-surface rounded-xl px-stack-md py-3 flex items-center gap-stack-md shrink-0", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-label-caps font-label-caps text-on-surface-variant", children: t("dashboard.timeToday").toUpperCase() }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-headline-md font-headline-md text-primary leading-tight", children: formatHm(todayTime) })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-headline-md font-headline-md text-primary leading-tight", children: formatDuration$1(todayTime) })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-end gap-0.5 h-8", "aria-hidden": "true", children: [3, 5, 4, 6, 8, 5, 7].map((v, i) => /* @__PURE__ */ jsxRuntimeExports.jsx(
           "span",

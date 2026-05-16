@@ -1,7 +1,8 @@
 /**
- * @file ReposPage.tsx
- * @description GitHub repositories listing page — Moss Code Studio design.
- * Search, language/last-push/most-recent/stars filters, card grid.
+ * ReposPage.tsx
+ *
+ * Página de listado de repositorios de GitHub — diseño Moss Code Studio.
+ * Incluye búsqueda, filtros de lenguaje/último-push/más-recientes/estrellas y cuadrícula de tarjetas.
  */
 
 import React, { useEffect, useMemo, useState } from 'react'
@@ -9,25 +10,11 @@ import { useNavigate } from 'react-router-dom'
 import { useGitHub } from '../../hooks/useGitHub'
 import { useTranslation } from '../../hooks/useTranslation'
 import * as ipc from '../../services/ipc.bridge'
+import { formatRelativeDays } from '../../utils/time.utils'
 import type { GitHubRepo } from '../../types/github.types'
 
 type SortKey = 'recent' | 'pushed' | 'stars' | 'issues'
 type ViewMode = 'grid' | 'list'
-
-/**
- * Formats a relative time string from an ISO date.
- */
-function formatRelativeTime(isoDate: string | null | undefined): string {
-    if (!isoDate) return ''
-    const diff = Date.now() - new Date(isoDate).getTime()
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-
-    if (days === 0) return 'today'
-    if (days === 1) return '1d'
-    if (days < 30) return `${days}d`
-    if (days < 365) return `${Math.floor(days / 30)}mo`
-    return `${Math.floor(days / 365)}y`
-}
 
 /**
  * Resolves a status tone from open_issues_count.
@@ -79,7 +66,7 @@ function RepoListItem({ repo, onSelect }: RepoCardProps): React.JSX.Element {
                         {status.label}
                     </span>
                     <span className="text-code-sm font-code-sm w-12 text-right">
-                        {formatRelativeTime(repo.pushed_at ?? repo.updated_at)}
+                        {formatRelativeDays(repo.pushed_at ?? repo.updated_at)}
                     </span>
                 </div>
             </button>
@@ -118,7 +105,7 @@ function RepoCard({ repo, onSelect }: RepoCardProps): React.JSX.Element {
                         </h3>
                     </div>
                     <span className="text-code-sm font-code-sm text-on-surface-variant shrink-0">
-                        {formatRelativeTime(repo.pushed_at ?? repo.updated_at)}
+                        {formatRelativeDays(repo.pushed_at ?? repo.updated_at)}
                     </span>
                 </div>
 

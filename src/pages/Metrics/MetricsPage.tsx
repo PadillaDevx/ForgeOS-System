@@ -1,7 +1,8 @@
 /**
- * @file MetricsPage.tsx
- * @description Analytics dashboard — smooth area chart, repo donut, and
- * weekly productivity heatmap.
+ * MetricsPage.tsx
+ *
+ * Panel de analíticas — gráfico de área suavizado, dona por repositorio
+ * y mapa de calor de productividad semanal.
  */
 
 import React, { useEffect, useMemo, useState } from 'react'
@@ -9,6 +10,7 @@ import { AreaChart } from '../../components/ui/AreaChart'
 import { DonutChart, type DonutSegment } from '../../components/ui/DonutChart'
 import { getAllMetrics } from '../../services/ipc.bridge'
 import { useTranslation } from '../../hooks/useTranslation'
+import { formatDuration } from '../../utils/time.utils'
 import type { MetricsData } from '../../types/session.types'
 
 /** Day abbreviations indexed by SQLite strftime('%w'): 0=Sun … 6=Sat */
@@ -30,19 +32,6 @@ const DONUT_PALETTE = [
     '#c1c9c0',
     '#405034',
 ]
-
-/**
- * Formats milliseconds into a compact human-readable string.
- */
-function formatMs(ms: number): string {
-    const totalMinutes = Math.floor(ms / 60000)
-    const hours = Math.floor(totalMinutes / 60)
-    const minutes = totalMinutes % 60
-    if (ms === 0) return '0m'
-    if (hours === 0) return `${minutes}m`
-    if (minutes === 0) return `${hours}h`
-    return `${hours}h ${minutes}m`
-}
 
 /**
  * Builds a 7×6 productivity heatmap matrix from the weekly data.
@@ -200,7 +189,7 @@ export default function MetricsPage(): React.JSX.Element {
                             {t('metrics.totalTime').toUpperCase()}
                         </span>
                         <span className="text-headline-md font-headline-md text-on-surface">
-                            {formatMs(metrics.totalTime)}
+                            {formatDuration(metrics.totalTime)}
                         </span>
                     </div>
                     <div className="tonal-surface p-stack-md rounded-xl flex flex-col gap-1">
@@ -208,7 +197,7 @@ export default function MetricsPage(): React.JSX.Element {
                             {t('metrics.today').toUpperCase()}
                         </span>
                         <span className="text-headline-md font-headline-md text-on-surface">
-                            {formatMs(metrics.todayTime)}
+                            {formatDuration(metrics.todayTime)}
                         </span>
                     </div>
                     <div className="tonal-surface p-stack-md rounded-xl flex flex-col gap-1">
@@ -282,7 +271,7 @@ export default function MetricsPage(): React.JSX.Element {
                                                 <span className="truncate">{s.label}</span>
                                             </span>
                                             <span className="text-on-surface shrink-0">
-                                                {formatMs(s.value)}
+                                                {formatDuration(s.value)}
                                             </span>
                                         </li>
                                     ))}

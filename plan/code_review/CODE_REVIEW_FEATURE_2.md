@@ -1,355 +1,301 @@
-# Code Review — Feature 2: Phase 2A — Extract safeHandle<T> to Shared IPC Utility
+# Code Review — Feature 2: Projects List UI Redesign
 
-**Reviewed by:** AI Code Review Agent  
-**Date:** 2026-05-15  
-**Branch:** `develop`  
-**Commits reviewed:** `HEAD~1` → `HEAD` (plus prior commits that constitute the full feature)  
-**Test result:** ✅ 204/204 tests passed (`npm run test -- --run`)
-
----
-
-## Feature 2 Scope (as defined)
-
-| # | Task | Status |
-|---|------|--------|
-| 1 | Create `electron/ipc/ipc.utils.ts` with `safeHandle<T>` exported | ✅ Done |
-| 2 | Remove local `safeHandle` from `sessions.ipc.ts` | ✅ Done |
-| 3 | Remove local `safeHandle` from `validation.ipc.ts` | ✅ Done |
-| 4 | Remove local `safeHandle` from `validation-templates.ipc.ts` | ✅ Done |
-| 5 | Add `import { safeHandle } from './ipc.utils'` in all 3 files | ✅ Done |
-| 6 | Add test in `electron/ipc/__tests__/ipc.utils.test.ts` | ✅ Done |
+**Rama:** `feat/projects-db-layer`
+**Fecha:** 2026-05-15
+**Reviewer:** AI Agent (GitHub Copilot)
+**Estado de tests:** ✅ 69/69 passing
 
 ---
 
-## Test Suite Results
+## Resumen Ejecutivo
 
-```
-✓ electron/ipc/__tests__/ipc.utils.test.ts  (6 tests)
-✓ All other test files
-Test Files  12 passed (12)
-Tests  204 passed (204)
-Duration  1.01s
-```
+Feature 2 introduce una interfaz de proyectos completamente rediseñada con tarjetas ricas, filtros por estado, un modal de creación y componentes reutilizables de selección de color e icono. La calidad general del código es alta: tipado sólido, JSDoc en todos los archivos, estructura coherente con los patrones de la app y accesibilidad parcialmente implementada.
 
-All tests pass. The 6 new tests in `ipc.utils.test.ts` provide solid coverage: synchronous
-handler, async handler, `Error` thrown, non-`Error` thrown, `undefined` returned, `null` returned.
+Sin embargo, se identificaron **2 problemas críticos bloqueantes** (hardcoded strings sin i18n + `window.confirm()` no fiable en Electron), **5 problemas medianos** mayoritariamente de accesibilidad y manejo de errores, y varias observaciones menores de performance y cobertura de tests.
 
 ---
 
-## 🔴 Critical Issues
+## Archivos Revisados
 
-### C1 — `ipc.utils.ts` file header and JSDoc are entirely in English
-
-**File:** `electron/ipc/ipc.utils.ts` — lines 1–25
-
-**Problem:**  
-`ipc.utils.ts` is a **new file created by Feature 2**. Its file header and the JSDoc block for
-`safeHandle<T>` are entirely in English:
-
-```ts
-/**
- * @file ipc.utils.ts
- * @description Shared utilities for Electron IPC handlers.
- * Provides a generic try/catch wrapper that normalises handler return values
- * into the canonical IpcResponse<T> shape used throughout the main process.
- *
- * @module electron/ipc/ipc.utils
- * @see src/types/ipc.types.ts — definition of IpcResponse
- */
-...
-/**
- * Wraps an async IPC handler function in try/catch, returning a normalised
- * IpcResponse<T> in both the success and error cases.
- *
- * @template T - The resolved value type returned by the handler.
- * @param fn - The handler logic to execute. May be synchronous or async.
- * @returns `{ success: true, data }` on success,
- *          `{ success: false, error }` when an exception is thrown.
- */
-```
-
-Per PLAN.md: *"Todo comentario en inglés debe traducirse al español"* and *"Cada archivo debe
-iniciar con una cabecera que explique su responsabilidad."* Since this file was created by
-Feature 2, the English documentation is a direct regression introduced in this feature.
-
-**Expected format per project standard:**
-```ts
-/**
- * ipc.utils.ts
- *
- * Utilidad compartida para los handlers IPC del proceso principal.
- * Proporciona el wrapper genérico safeHandle<T> que normaliza los valores
- * de retorno al formato IpcResponse<T> usado en todo el proceso principal.
- */
-...
-/**
- * Envuelve la lógica de un handler IPC en try/catch y devuelve un
- * IpcResponse<T> normalizado en los dos casos: éxito y error.
- *
- * @param fn - Función a ejecutar. Puede ser síncrona o asíncrona.
- * @returns `{ success: true, data }` si fn resuelve con éxito;
- *          `{ success: false, error }` si fn lanza una excepción.
- */
-```
+| Archivo | Tipo |
+|---|---|
+| `src/constants/project.constants.ts` | Nuevo |
+| `src/components/ui/ColorPalette.tsx` | Nuevo |
+| `src/components/ui/IconPicker.tsx` | Nuevo |
+| `src/components/ProjectCard.tsx` | Nuevo |
+| `src/pages/Projects/ProjectsPage.tsx` | Reescrito |
+| `src/i18n/translations.ts` | Modificado |
+| `src/components/ui/__tests__/ColorPalette.test.ts` | Nuevo |
+| `src/components/ui/__tests__/IconPicker.test.ts` | Nuevo |
 
 ---
 
-### C2 — `ipc.utils.test.ts` file header is in English
+## 🔴 Problemas Críticos (Bloqueantes)
 
-**File:** `electron/ipc/__tests__/ipc.utils.test.ts` — lines 1–6
+### C-1: Strings hardcodeados en inglés — rompe i18n
 
-**Problem:**  
-The new test file created by Feature 2 has its `@file` / `@description` JSDoc block in English:
+**Archivos:** `src/pages/Projects/ProjectsPage.tsx`
+**Severidad:** Crítica — la app tiene soporte explícito ES/EN y todos los strings deben pasar por `t()`
 
-```ts
-/**
- * @file ipc.utils.test.ts
- * @description Unit tests for the shared safeHandle<T> utility in ipc.utils.ts.
- * Verifies that the wrapper correctly normalises successful return values and
- * thrown errors into the IpcResponse<T> shape.
- */
+Tres strings en el modal de creación están hardcodeados en inglés y no pasan por el sistema de traducciones:
+
+```tsx
+// Campo Tags — ayuda inferior
+<p className="mt-1 font-sans text-[10px] text-evergreen-muted">
+    Separate tags with commas   {/* ← NO usa t() */}
+</p>
+
+// Campo Repo — etiqueta de opcionalidad
+<span className="font-normal text-evergreen-muted">(optional)</span>  {/* ← NO usa t() */}
+
+// Confirmación de borrado
+const confirmed = window.confirm('Delete this project? This action cannot be undone.')  {/* ← NO usa t() */}
 ```
 
-Per project standard, the file header comment must be in Spanish.
-
-**Expected:**
-```ts
-/**
- * ipc.utils.test.ts
- *
- * Pruebas unitarias para la utilidad compartida safeHandle<T> de ipc.utils.ts.
- * Verifica que el wrapper normaliza correctamente los valores de retorno exitosos
- * y los errores lanzados al formato IpcResponse<T>.
- */
-```
+Estas claves deben agregarse a `TranslationKey` y a los objetos `es`/`en` de `translations.ts`.
 
 ---
 
-### C3 — `projects.ipc.ts` uses identical try/catch boilerplate that `safeHandle` was designed to eliminate
+### C-2: `window.confirm()` no es fiable en Electron con `contextIsolation`
 
-**File:** `electron/ipc/projects.ipc.ts` — lines 33–42, 51–59, 84–90, 123–130, 141–148, 160–167, 182–190
+**Archivo:** `src/pages/Projects/ProjectsPage.tsx` — función `handleDelete`
+**Severidad:** Crítica — puede producir comportamiento silencioso en producción
 
-**Problem:**  
-`projects.ipc.ts` contains **7 inline try/catch blocks** with the exact same pattern that
-`safeHandle<T>` was designed to consolidate:
+```tsx
+const handleDelete = async (id: string): Promise<void> => {
+    const confirmed = window.confirm('Delete this project? This action cannot be undone.')
+    // ...
+}
+```
 
-```ts
-function handleListProjects(): IpcResponse<ProjectWithProgress[]> {
+En Electron con `contextIsolation: true` y `nodeIntegration: false` (configuración habitual de seguridad), `window.confirm()` está bloqueado o se muestra sin interacción de usuario en algunas versiones. El resultado es que la confirmación devuelve `false` silenciosamente o nunca se muestra. La app ya tiene el patrón de modales React (ver `session.endModal` en la página de sesión) que debe usarse aquí en su lugar.
+
+---
+
+## 🟡 Problemas Medianos
+
+### M-1: Error handling silencioso en `loadProjects`, `handleCreate` y `handleDelete`
+
+**Archivo:** `src/pages/Projects/ProjectsPage.tsx`
+
+```tsx
+const loadProjects = async (): Promise<void> => {
+    setLoading(true)
     try {
-        const projects = listProjectsWithProgress()
-        return { success: true, data: projects }
-    } catch (error) {
-        return {
-            success: false,
-            error: error instanceof Error ? error.message : 'Unknown error listing projects',
+        const result = await ipc.listProjects()
+        if (result.success && result.data) {
+            setProjects(result.data)
         }
+        // ← Si result.success === false, se silencia el error; el usuario ve la lista vacía
+    } finally {
+        setLoading(false)
+    }
+}
+
+const handleCreate = async (input: CreateProjectInput): Promise<void> => {
+    setCreating(true)
+    try {
+        const result = await ipc.createProject(input)
+        if (result.success) {
+            setShowCreateModal(false)
+            void loadProjects()
+        }
+        // ← Si result.success === false, el modal se queda abierto sin ningún mensaje de error
+    } finally {
+        setCreating(false)
     }
 }
 ```
 
-This is structurally identical to:
-```ts
-return safeHandle(() => listProjectsWithProgress())
-```
+`handleDelete` tampoco tiene `try/catch`; si el IPC lanza una excepción, el error es uncaught.
 
-While `projects.ipc.ts` was not listed in the Feature 2 scope (the PLAN only identified 3 files
-with local `safeHandle` copies), the fact that Feature 2's stated goal was to *"consolidate duplicated
-error-handling boilerplate"* and `projects.ipc.ts` uses the same pattern means the refactoring is
-**incomplete**. The utility was extracted but not consistently applied to all files where it is
-immediately applicable.
-
-Note: `auth.ipc.ts` also has 9 `try/catch` blocks, but its auth-flow logic is more complex
-(additional catch-path side effects) and may not be directly replaceable with `safeHandle` without
-behavioral analysis. `projects.ipc.ts`, however, is a straightforward candidate.
+**Corrección esperada:** añadir un estado `error: string | null` y mostrarlo en la UI, siguiendo el patrón de `ReposPage`.
 
 ---
 
-## 🟡 Medium Issues
+### M-2: Botón de borrado inaccesible para usuarios de teclado
 
-### M1 — `ipc.utils.ts` uses non-standard JSDoc structure
+**Archivo:** `src/pages/Projects/ProjectsPage.tsx`
 
-**File:** `electron/ipc/ipc.utils.ts` — lines 1–9
-
-**Problem:**  
-The file uses `@module`, `@see`, and `@template` JSDoc tags, which are not part of the
-PLAN.md documentation standard. The PLAN specifies a fixed format using plain prose:
-
-```
-/**
- * nombre-del-archivo
- *
- * [Qué hace en una o dos oraciones.]
- * [Con qué módulos se relaciona.]
- */
+```tsx
+<button
+    className="absolute right-2 top-2 hidden ... group-hover/card:flex group-hover/card:opacity-100 ..."
+>
 ```
 
-The `@module electron/ipc/ipc.utils` tag is redundant (file location implies the module path)
-and the `@see src/types/ipc.types.ts — definition of IpcResponse` uses a path format that is
-not a valid JSDoc `@see` value (which expects a type expression or URL).
+El botón de borrado usa `hidden` y solo aparece con `group-hover/card`. Los usuarios que navegan con teclado (`Tab`) nunca pueden alcanzar este botón porque `hidden` retira el elemento del flujo de foco. Un usuario de teclado no puede borrar proyectos en absoluto.
 
-**Required action:** Replace the non-standard JSDoc header with the plain-prose format specified
-in PLAN.md.
+**Corrección mínima:** usar `opacity-0 focus-within:opacity-100 group-hover/card:opacity-100` en lugar de `hidden/flex` para mantener el elemento en el DOM pero invisible visualmente, o añadir un menú de acciones accesible.
 
 ---
 
-### M2 — Inconsistent handler registration API across all three files touched by Feature 2
+### M-3: El modal no cierra con la tecla Escape (violación WCAG 2.1 SC 2.1.2)
 
-**Files:** `sessions.ipc.ts`, `validation.ipc.ts`, `validation-templates.ipc.ts`
+**Archivo:** `src/pages/Projects/ProjectsPage.tsx` — componente `CreateProjectModal`
 
-**Problem:**  
-Feature 2 modified all three IPC handler files but did not address — and may have preserved —
-an inconsistency in how handlers are registered:
+El modal implementa `role="dialog"` y `aria-modal="true"` correctamente, pero no maneja la tecla Escape para cerrarse. Según WCAG 2.1 SC 2.1.2 (No Keyboard Trap), cuando el foco está atrapado en un modal, debe existir un mecanismo de teclado para salir.
 
-| File | Registration function | `ipcMain` source |
+**Corrección esperada:**
+```tsx
+// Añadir al div externo del modal:
+onKeyDown={(e) => { if (e.key === 'Escape') onCancel() }}
+```
+
+---
+
+### M-4: `IconPicker` declara `role="listbox"` sin navegación por teclado
+
+**Archivo:** `src/components/ui/IconPicker.tsx`
+
+```tsx
+<div role="listbox" aria-label="Project icon">
+    {PROJECT_ICONS.map((iconName) => (
+        <button role="option" ... onClick={() => onChange(iconName)}>
+```
+
+El patrón ARIA `listbox/option` requiere navegación por flechas (↑↓←→) según las ARIA Authoring Practices. Sin esa lógica, el widget anuncia a los screen-readers un comportamiento que no existe. En contraste, `ColorPalette` sí implementa correctamente la navegación por flechas con `role="radiogroup"`.
+
+**Opciones:** implementar `onKeyDown` análogo al de `ColorPalette`, o cambiar a `role="group"` con botones normales si la navegación por flechas no se va a implementar.
+
+---
+
+### M-5: `import * as LucideIcons` impide tree-shaking — bundle bloat duplicado
+
+**Archivos:** `src/components/ProjectCard.tsx`, `src/components/ui/IconPicker.tsx`
+
+```tsx
+import * as LucideIcons from 'lucide-react'
+const Icons = LucideIcons as unknown as Record<string, React.ComponentType<...>>
+```
+
+Este patrón importa toda la librería lucide-react (~1,500+ iconos) cuando solo se usan 20 iconos definidos en `PROJECT_ICONS`. Aparece duplicado en dos componentes.
+
+La resolución dinámica por string es el motivo del cast, pero se puede solucionar con un mapa explícito en `project.constants.ts`:
+```tsx
+// En project.constants.ts:
+import { Code, Server, Globe, ... } from 'lucide-react'
+export const PROJECT_ICON_MAP: Record<string, React.ComponentType<...>> = { Code, Server, Globe, ... }
+```
+
+Esto eliminaría ambos `import *` y reduciría el bundle significativamente.
+
+---
+
+## 🔵 Observaciones Menores
+
+### O-1: Recálculo de contadores de filtro en cada render — falta `useMemo`
+
+**Archivo:** `src/pages/Projects/ProjectsPage.tsx`
+
+```tsx
+const count =
+    key === 'all'
+        ? projects.length
+        : projects.filter((p) => p.status === key).length  // ← ejecutado en cada render
+```
+
+El array `filterTabs` se recrea y los `.filter()` de contadores se ejecutan dentro del JSX. Con pocos proyectos es despreciable, pero es un patrón incorrecto que debería usar `useMemo`.
+
+---
+
+### O-2: `loadProjects` ausente en array de dependencias de `useEffect` — lint warning
+
+**Archivo:** `src/pages/Projects/ProjectsPage.tsx`
+
+```tsx
+useEffect(() => {
+    void loadProjects()
+}, [])  // ← eslint-plugin-react-hooks / exhaustive-deps reportaría advertencia
+```
+
+`loadProjects` está declarada dentro del componente y no en el dependency array. La solución más limpia es envolver `loadProjects` con `useCallback` o moverla fuera del componente.
+
+---
+
+### O-3: Tests no cubren rendering ni interacciones de los componentes
+
+**Archivos:** `src/components/ui/__tests__/ColorPalette.test.ts`, `IconPicker.test.ts`
+
+Los tests solo verifican que las constantes tienen el tamaño y valores correctos y que los componentes son funciones exportadas. No hay ningún test que verifique:
+- Que `ColorPalette` renderiza 12 swatches
+- Que llamar a un swatch invoca `onChange` con el hex correcto
+- Que `aria-checked` cambia al seleccionar un color
+- Que la navegación por flechas mueve el foco correctamente en `ColorPalette`
+- Que `IconPicker` llama `onChange` con el nombre correcto al hacer click
+
+Tampoco existe ningún archivo de test para `ProjectCard.tsx` ni `ProjectsPage.tsx`.
+
+---
+
+### O-4: Placeholder `"0h"` en `ProjectCard` fuera de i18n
+
+**Archivo:** `src/components/ProjectCard.tsx`
+
+```tsx
+<span className="shrink-0 font-mono text-[10px] text-evergreen-muted">0h</span>
+```
+
+El JSDoc documenta que es un placeholder para Feature 3, lo cual es aceptable. Sin embargo, cuando Feature 3 implemente el tiempo real, el sufijo de unidad debería pasar por `t()` para soportar variaciones de localización.
+
+---
+
+### O-5: `handleCreate` hace full-reload en vez de actualización optimista
+
+**Archivo:** `src/pages/Projects/ProjectsPage.tsx`
+
+```tsx
+if (result.success) {
+    setShowCreateModal(false)
+    void loadProjects()  // ← recarga todos los proyectos via IPC
+}
+```
+
+Cuando la creación tiene éxito, `result.data` ya contiene el nuevo proyecto. Se podría agregar directamente a `projects` para evitar el round-trip extra: `setProjects((prev) => [result.data!, ...prev])`.
+
+---
+
+### O-6: Focus management en `ColorPalette` depende de estructura DOM frágil
+
+**Archivo:** `src/components/ui/ColorPalette.tsx`
+
+```tsx
+const parent = e.currentTarget.parentElement?.parentElement
+if (parent) {
+    const buttons = parent.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+    buttons[next]?.focus()
+}
+```
+
+El código asume que `div[role="radiogroup"]` es el `parentElement.parentElement` del botón. Cualquier cambio en el JSX que añada un wrapper intermedio romperá silenciosamente la navegación por teclado. Es más robusto usar `e.currentTarget.closest('[role="radiogroup"]')`.
+
+---
+
+## Resumen de Hallazgos
+
+| ID | Severidad | Descripción |
 |---|---|---|
-| `sessions.ipc.ts` | `registerSessionHandlers()` | Imported directly at top of file |
-| `validation.ipc.ts` | `registerValidationIpc(ipcMainInstance: typeof ipcMain)` | Injected as argument |
-| `validation-templates.ipc.ts` | `registerValidationTemplatesIpc(ipcMainInstance: typeof ipcMain)` | Injected as argument |
-
-One file imports `ipcMain` at module scope and uses it directly; the other two accept `ipcMain`
-as a dependency-injected argument. Passing `ipcMain` as a parameter is more testable (it can
-be mocked), but `sessions.ipc.ts` bypasses this pattern. Per PLAN.md: *"Sin duplicación —
-si algo se repite dos veces, se extrae."* The asymmetry should be standardized when touching
-all three files.
-
-**Note:** This inconsistency may have pre-existed Feature 2. However, Feature 2 was the first
-opportunity to standardize it since all three files were being modified.
-
----
-
-### M3 — Git history is confusing and inconsistent with the final implemented state
-
-**Commits:** `36340f1` (HEAD), `bb0f590`, `dbec80d`
-
-**Problem:**  
-The `git diff HEAD~1` output shows the last commit (`36340f1 — refactor: rename internal and
-handle for better clarity`) renaming `IpcHandler → ARestHandler` and
-`registerIpcHandlers → registerIpcMainHandlers` in `ipc.utils.ts`, and updating the test to
-verify `registerIpcMainHandlers`. However:
-
-- The **current `ipc.utils.ts`** contains neither `ARestHandler` nor `registerIpcMainHandlers`
-  — it only exports `safeHandle<T>`.
-- The **current `ipc.utils.test.ts`** tests `safeHandle<T>`, not `registerIpcMainHandlers`.
-- The commit message "rename internal and handle for better clarity" does not accurately
-  describe the final state of the file.
-
-This suggests the Feature 2 implementation evolved through intermediate states (a
-`registerIpcHandlers`-based design was replaced by the `safeHandle`-based design), but the
-commit history retains traces of the abandoned design. The result is a commit log that is
-misleading and hard to audit.
-
-Per PLAN.md rules: *"No modificar más de un archivo por mensaje — cambio a cambio, confirmando."*
-Exploratory intermediate commits without meaningful history make the code harder to reason
-about during future reviews.
+| C-1 | 🔴 Crítico | Strings hardcodeados sin i18n (`Separate tags with commas`, `(optional)`, confirm dialog) |
+| C-2 | 🔴 Crítico | `window.confirm()` no fiable en Electron con `contextIsolation` |
+| M-1 | 🟡 Medio | Error handling silencioso en `loadProjects`, `handleCreate`, `handleDelete` |
+| M-2 | 🟡 Medio | Botón de borrado inaccesible para teclado (CSS `hidden`) |
+| M-3 | 🟡 Medio | Modal no cierra con Escape (WCAG 2.1 SC 2.1.2) |
+| M-4 | 🟡 Medio | `IconPicker` con `role="listbox"` sin navegación por teclado |
+| M-5 | 🟡 Medio | `import * as LucideIcons` impide tree-shaking (bundle bloat, duplicado en 2 archivos) |
+| O-1 | 🔵 Menor | Contadores de filtro recalculados en cada render, falta `useMemo` |
+| O-2 | 🔵 Menor | `loadProjects` ausente en deps de `useEffect` |
+| O-3 | 🔵 Menor | Tests sin rendering ni interacciones; sin tests para `ProjectCard` y `ProjectsPage` |
+| O-4 | 🔵 Menor | Placeholder `"0h"` no en i18n |
+| O-5 | 🔵 Menor | Full-reload al crear proyecto en vez de actualización optimista |
+| O-6 | 🔵 Menor | Focus management en `ColorPalette` depende de estructura DOM frágil |
 
 ---
 
-### M4 — ESLint suppression in test file lacks a Spanish explanatory comment
+## Veredicto
 
-**File:** `electron/ipc/__tests__/ipc.utils.test.ts` — line 33
+### ❌ NEEDS_CHANGES
 
-**Problem:**  
-The test file contains an ESLint suppression without a Spanish explanation:
+Los problemas **C-1** y **C-2** son bloqueantes: C-1 rompe la internacionalización (requisito funcional de la app) y C-2 puede hacer que la confirmación de borrado no funcione en producción en Electron. Ambos deben resolverse antes de mergear.
 
-```ts
-// eslint-disable-next-line @typescript-eslint/only-throw-error
-throw 'raw string error'
-```
+Los problemas **M-2**, **M-3** y **M-4** son deficiencias de accesibilidad que deben abordarse dado que la app ya tiene ARIA implementado en otros componentes. **M-5** (bundle bloat) debe resolverse para no sentar un patrón incorrecto que se replique en features futuros.
 
-Per PLAN.md: eslint-disable comments must be *"replaced with an explicit Spanish comment
-explaining the intent."*
-
-**Expected:**
-```ts
-// Se lanza un string directamente para cubrir la rama de error no-Error de safeHandle
-// eslint-disable-next-line @typescript-eslint/only-throw-error
-throw 'raw string error'
-```
-
----
-
-## 🔵 Minor Issues
-
-### m1 — Test `it()` description strings are in English
-
-**File:** `electron/ipc/__tests__/ipc.utils.test.ts` — lines 12–52
-
-**Problem:**  
-All six `it()` descriptions are in English:
-
-```ts
-it('returns { success: true, data } when the handler resolves', ...)
-it('returns { success: true, data } for async handlers', ...)
-it('returns { success: false, error } when the handler throws an Error', ...)
-it('returns { success: false, error: "Unknown error" } when a non-Error is thrown', ...)
-it('returns { success: true, data: undefined } when the handler returns undefined', ...)
-it('propagates null as a valid data value', ...)
-```
-
-While `it()` strings are not code comments, they serve as documentation and are the most
-visible output in test failure reports. Per the project's spirit of Spanish-first documentation,
-these should be translated.
-
-**Example correction:**
-```ts
-it('devuelve { success: true, data } cuando el handler resuelve correctamente', ...)
-it('devuelve { success: false, error } cuando el handler lanza un Error', ...)
-```
-
----
-
-### m2 — `safeHandle<T>` not covered by tests for `Promise.reject()` (rejected Promise, not throw)
-
-**File:** `electron/ipc/__tests__/ipc.utils.test.ts`
-
-**Problem:**  
-The 6 tests cover:
-- Sync value return ✅
-- Async value return ✅
-- `throw new Error(...)` ✅
-- `throw 'raw string'` ✅
-- Return `undefined` ✅
-- Return `null` ✅
-
-Missing: a handler that returns a **rejected Promise** (`async () => { return Promise.reject(new Error('async rejection')) }`) rather than an explicit `throw`. Although `await` inside `safeHandle` will cause the rejection to propagate to the `catch`, this path is logically distinct and worth verifying explicitly.
-
----
-
-### m3 — `validation.ipc.ts` section separator comments are in English
-
-**File:** `electron/ipc/validation.ipc.ts` — lines 40, 73, 127
-
-```ts
-// ─── Phases ─────────────────────────────────────────────────────────────────
-// ─── Items ───────────────────────────────────────────────────────────────────
-```
-
-These pre-existing section separators are in English and were not updated by Feature 2 when
-the file was modified. Per project standard: all inline comments must be in Spanish.
-
-**Expected:**
-```ts
-// ─── Fases ───────────────────────────────────────────────────────────────────
-// ─── Ítems ───────────────────────────────────────────────────────────────────
-```
-
-Note: this pre-existed Feature 2 but the file was touched, making it a missed opportunity
-to apply the project standard.
-
----
-
-## Summary
-
-| Severity | Count | Issues |
-|---|---|---|
-| 🔴 Critical | 3 | C1 (English docs in ipc.utils.ts), C2 (English docs in test), C3 (projects.ipc.ts not migrated) |
-| 🟡 Medium | 4 | M1 (non-standard JSDoc), M2 (inconsistent registration API), M3 (confusing git history), M4 (ESLint comment in English) |
-| 🔵 Minor | 3 | m1 (English test strings), m2 (rejected Promise not tested), m3 (English separators in validation.ipc.ts) |
-
-**Core implementation quality:** The `safeHandle<T>` function itself is correctly implemented,
-well-typed, and handles the `Error` vs. non-`Error` distinction properly. The import consolidation
-across the 3 specified files is complete and the tests provide meaningful coverage. The critical
-issues are documentation compliance and the incomplete scope of the refactoring (C3).
-
-**Blocking for merge:** C1, C2, and C3 must be resolved before this feature can be considered
-complete per the project's own refactoring standards.
+La arquitectura general, el tipado TypeScript, la composición de componentes y el diseño visual son de alta calidad. Con los fixes indicados este Feature puede ser aprobado.

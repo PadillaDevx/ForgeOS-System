@@ -61,21 +61,21 @@ The identical `safeHandle<T>` function is copy-pasted in `sessions.ipc.ts`, `val
 
 Five time-formatting functions are privately defined in five different files. Consolidate them into a single shared utility module.
 
-- [ ] **Task 3.1** — Create `src/utils/time.utils.ts`. The file must export three functions:
+- [x] **Task 3.1** — Create `src/utils/time.utils.ts`. The file must export three functions:
   - `formatStopwatch(ms: number): string` — formats milliseconds as `HH:MM:SS`. Copy the implementation from `src/hooks/useTimer.ts` (`formatMs`, line 26) or `src/pages/Metrics/MetricsPage.tsx` (`formatMs`, line 37) — they are identical.
   - `formatDuration(ms: number): string` — formats milliseconds as `Xh Ym`. Copy from `src/pages/Projects/tabs/GeneralTab.tsx` (`formatTime`, line 61) or `src/pages/Dashboard/DashboardPage.tsx` (`formatHm`, line 20) — same logic.
   - `formatRelativeTime(iso: string | null | undefined): string` — returns a human-readable relative string (`Xm`, `Xh`, `Xd`, etc.). Copy from `src/pages/Dashboard/DashboardPage.tsx` (`relativeTime`, line 32) or `src/pages/Repos/ReposPage.tsx` (`formatRelativeTime`, line 20) — same logic.
   - Add a Spanish-language file header JSDoc.
   - Add Spanish JSDoc for each exported function (`@param`, `@returns`).
-- [ ] **Task 3.2** — Open `src/hooks/useTimer.ts`. Delete the private `formatMs` function. Add `import { formatStopwatch } from '../utils/time.utils'`. Replace all internal usages of `formatMs(...)` with `formatStopwatch(...)`.
-- [ ] **Task 3.3** — Open `src/pages/Metrics/MetricsPage.tsx`. Delete the private `formatMs` function. Add `import { formatStopwatch } from '../../utils/time.utils'`. Replace all usages of `formatMs(...)` with `formatStopwatch(...)`.
-- [ ] **Task 3.4** — Open `src/pages/Projects/tabs/GeneralTab.tsx`. Delete the private `formatTime` function (line 61). Add `import { formatDuration } from '../../../utils/time.utils'`. Replace all usages of `formatTime(...)` with `formatDuration(...)`.
-- [ ] **Task 3.5** — Open `src/pages/Dashboard/DashboardPage.tsx`. Delete both `formatHm` (line 20) and `relativeTime` (line 32). Add `import { formatDuration, formatRelativeTime } from '../../utils/time.utils'`. Replace all usages of `formatHm(...)` with `formatDuration(...)` and `relativeTime(...)` with `formatRelativeTime(...)`.
-- [ ] **Task 3.6** — Open `src/pages/Repos/ReposPage.tsx`. Delete the private `formatRelativeTime` function (line 20). Add `import { formatRelativeTime } from '../../utils/time.utils'`. Replace all usages (the function name is the same, so only the import site changes).
-- [ ] **Task 3.7** — Run `grep -r "formatMs\|formatHm\|formatTime\|relativeTime\|formatRelativeTime" src/` to confirm no private definitions remain.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add unit tests in `src/utils/__tests__/time.utils.test.ts` covering: zero input, typical values, boundary cases (e.g., `formatDuration(0)` → `0h 0m`, `formatRelativeTime(null)` → expected fallback string, `formatStopwatch(3661000)` → `01:01:01`).
-- [ ] Pass code review
+- [x] **Task 3.2** — Open `src/hooks/useTimer.ts`. Delete the private `formatMs` function. Add `import { formatStopwatch } from '../utils/time.utils'`. Replace all internal usages of `formatMs(...)` with `formatStopwatch(...)`.
+- [x] **Task 3.3** — Open `src/pages/Metrics/MetricsPage.tsx`. Delete the private `formatMs` function (duration variant). Add `import { formatDuration } from '../../utils/time.utils'`. Replace all usages of `formatMs(...)` with `formatDuration(...)`. NOTE: MetricsPage's `formatMs` was a duration formatter (Xh Ym), not a stopwatch; `formatDuration` preserves behavior.
+- [x] **Task 3.4** — Open `src/pages/Projects/tabs/GeneralTab.tsx`. Delete the private `formatTime` function (line 61). Add `import { formatDuration } from '../../../utils/time.utils'`. Replace all usages of `formatTime(...)` with `formatDuration(...)`.
+- [x] **Task 3.5** — Open `src/pages/Dashboard/DashboardPage.tsx`. Delete both `formatHm` (line 20) and `relativeTime` (line 32). Add `import { formatDuration, formatRelativeTime } from '../../utils/time.utils'`. Replace all usages of `formatHm(...)` with `formatDuration(...)` and `relativeTime(...)` with `formatRelativeTime(...)`.
+- [x] **Task 3.6** — Open `src/pages/Repos/ReposPage.tsx`. Delete the private `formatRelativeTime` function (line 20). Add `import { formatRelativeTime } from '../../utils/time.utils'`. Replace all usages (the function name is the same, so only the import site changes).
+- [x] **Task 3.7** — Run `grep -r "formatMs\|formatHm\|formatTime\|relativeTime\|formatRelativeTime" src/` — confirmed no private definitions remain.
+- [x] **Build**: build compiles without errors.
+- [x] **Tests**: all 226 tests pass (22 new tests added in `src/utils/__tests__/time.utils.test.ts` covering zero input, typical values, boundary cases for all three functions).
+- [x] Pass code review — C1: `formatDuration` restaura rama de hora exacta (`if (m === 0) return \`${h}h\``); C2: `formatRelativeDays` añadida a `time.utils.ts` y `ReposPage` actualizado para usarla (restaura "today"); M1-M5: headers de archivo traducidos al español en `useTimer.ts`, `DashboardPage.tsx`, `MetricsPage.tsx`, `ReposPage.tsx` y `GeneralTab.tsx`; m1: doble línea en blanco de `useTimer.ts` eliminada. 233/233 tests pasan.
 - [ ] Commit: `refactor: extract time utilities to src/utils/time.utils.ts (Phase 2B)`
 
 ---

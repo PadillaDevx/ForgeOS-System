@@ -1,6 +1,7 @@
 /**
- * @file DashboardPage.tsx
- * @description Main dashboard — greeting, KPI cards, active repos & recent issues.
+ * DashboardPage.tsx
+ *
+ * Panel principal — saludo, tarjetas KPI, repos activos e incidencias recientes.
  */
 
 import React, { useEffect, useState } from 'react'
@@ -10,36 +11,10 @@ import { useGitHub } from '../../hooks/useGitHub'
 import { useTranslation } from '../../hooks/useTranslation'
 import { getAllMetrics } from '../../services/ipc.bridge'
 import { ROUTES } from '../../constants/routes.constants'
+import { formatDuration, formatRelativeTime } from '../../utils/time.utils'
 import type { MetricsData } from '../../types/session.types'
 import type { GitHubRepo, GitHubIssue } from '../../types/github.types'
 import { fetchRepoIssues } from '../../services/github.service'
-
-/**
- * Formats milliseconds into a compact `Xh Ym` string.
- */
-function formatHm(ms: number): string {
-    const totalMin = Math.floor(ms / 60000)
-    const h = Math.floor(totalMin / 60)
-    const m = totalMin % 60
-    if (h === 0) return `${m}m`
-    if (m === 0) return `${h}h`
-    return `${h}h ${m}m`
-}
-
-/**
- * Returns a relative-time string (es/en agnostic, terse).
- */
-function relativeTime(iso: string | null | undefined): string {
-    if (!iso) return ''
-    const diff = Date.now() - new Date(iso).getTime()
-    const min = Math.floor(diff / 60000)
-    if (min < 1) return 'now'
-    if (min < 60) return `${min}m`
-    const h = Math.floor(min / 60)
-    if (h < 24) return `${h}h`
-    const d = Math.floor(h / 24)
-    return `${d}d`
-}
 
 /**
  * Greeting localized to the current hour.
@@ -99,7 +74,7 @@ function ActiveRepoCard({ repo, onClick }: ActiveRepoCardProps): React.JSX.Eleme
                     <span className="material-symbols-outlined text-[20px]">account_tree</span>
                 </div>
                 <span className="text-code-sm font-code-sm text-on-surface-variant">
-                    {relativeTime(repo.pushed_at ?? repo.updated_at)}
+                    {formatRelativeTime(repo.pushed_at ?? repo.updated_at)}
                 </span>
             </div>
 
@@ -252,7 +227,7 @@ export default function DashboardPage(): React.JSX.Element {
                                 {t('dashboard.timeToday').toUpperCase()}
                             </span>
                             <span className="text-headline-md font-headline-md text-primary leading-tight">
-                                {formatHm(todayTime)}
+                                {formatDuration(todayTime)}
                             </span>
                         </div>
                         <div className="flex items-end gap-0.5 h-8" aria-hidden="true">

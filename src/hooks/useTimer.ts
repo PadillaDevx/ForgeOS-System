@@ -1,12 +1,14 @@
 /**
- * @file useTimer.ts
- * @description Custom hook for managing a stopwatch timer.
- * Tracks elapsed time with start/pause/resume/reset controls.
- * Timer does NOT persist between app sessions (resets on close).
+ * useTimer.ts
+ *
+ * Hook personalizado para gestionar un cronómetro de sesión de trabajo.
+ * Expone controles de inicio, pausa, reanudación y reinicio.
+ * El tiempo transcurrido se persiste en el store de sesión; no sobrevive reinicios de la app.
  */
 
 import { useEffect, useRef, useCallback } from 'react'
 import { useSessionStore } from '../store/session.store'
+import { formatStopwatch } from '../utils/time.utils'
 
 const TICK_INTERVAL_MS = 1000
 
@@ -18,19 +20,6 @@ interface UseTimerReturn {
     resume: () => void
     reset: () => void
     formattedTime: string
-}
-
-/**
- * Formats milliseconds into HH:MM:SS string.
- */
-function formatMs(ms: number): string {
-    const totalSeconds = Math.floor(ms / 1000)
-    const hours = Math.floor(totalSeconds / 3600)
-    const minutes = Math.floor((totalSeconds % 3600) / 60)
-    const seconds = totalSeconds % 60
-
-    const pad = (n: number): string => String(n).padStart(2, '0')
-    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
 }
 
 /**
@@ -111,6 +100,6 @@ export function useTimer(): UseTimerReturn {
         pause,
         resume,
         reset,
-        formattedTime: formatMs(elapsedMs),
+        formattedTime: formatStopwatch(elapsedMs),
     }
 }

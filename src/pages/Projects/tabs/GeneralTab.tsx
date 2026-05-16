@@ -1,8 +1,9 @@
 /**
- * @file GeneralTab.tsx
- * @description General info tab for a project. Shows metadata in view mode
- * and switches to an edit form on demand. Includes an inline archive action
- * without using window.confirm().
+ * GeneralTab.tsx
+ *
+ * Pestaña de información general de un proyecto. Muestra metadatos en modo
+ * lectura y cambia a formulario de edición bajo demanda. Incluye acción de
+ * archivado inline sin usar window.confirm().
  */
 
 import React, { useState, useEffect } from 'react'
@@ -23,6 +24,7 @@ import { MetricCard } from '../../../components/ui/MetricCard'
 import { useTranslation } from '../../../hooks/useTranslation'
 import * as ipc from '../../../services/ipc.bridge'
 import { resolveProjectIcon } from '../../../constants/project.constants'
+import { formatDuration } from '../../../utils/time.utils'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -52,19 +54,6 @@ function formatDate(iso: string): string {
         month: 'long',
         day: 'numeric',
     })
-}
-
-/**
- * Formats a duration in milliseconds to a human-readable string.
- * Below 1 hour: "Xm". 1 hour or more: "Xh Ym".
- */
-function formatTime(ms: number): string {
-    if (ms <= 0) return '0m'
-    const totalMinutes = Math.floor(ms / 60000)
-    const hours = Math.floor(totalMinutes / 60)
-    const minutes = totalMinutes % 60
-    if (hours === 0) return `${minutes}m`
-    return `${hours}h ${minutes}m`
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -456,7 +445,7 @@ export function GeneralTab({ project, onProjectUpdate }: GeneralTabProps): React
                         <div className="grid grid-cols-2 gap-3">
                             <MetricCard
                                 label={t('metrics.timeInvested')}
-                                value={formatTime(metrics.totalMs)}
+                                value={formatDuration(metrics.totalMs)}
                             />
                             <MetricCard
                                 label={t('metrics.sessions')}
