@@ -76,7 +76,7 @@ Five time-formatting functions are privately defined in five different files. Co
 - [x] **Build**: build compiles without errors.
 - [x] **Tests**: all 226 tests pass (22 new tests added in `src/utils/__tests__/time.utils.test.ts` covering zero input, typical values, boundary cases for all three functions).
 - [x] Pass code review — C1: `formatDuration` restaura rama de hora exacta (`if (m === 0) return \`${h}h\``); C2: `formatRelativeDays` añadida a `time.utils.ts` y `ReposPage` actualizado para usarla (restaura "today"); M1-M5: headers de archivo traducidos al español en `useTimer.ts`, `DashboardPage.tsx`, `MetricsPage.tsx`, `ReposPage.tsx` y `GeneralTab.tsx`; m1: doble línea en blanco de `useTimer.ts` eliminada. 233/233 tests pasan.
-- [ ] Commit: `refactor: extract time utilities to src/utils/time.utils.ts (Phase 2B)`
+- [x] Commit: `refactor: extract time utilities to src/utils/time.utils.ts (Phase 2B)`
 
 ---
 
@@ -84,10 +84,10 @@ Five time-formatting functions are privately defined in five different files. Co
 
 Create a dedicated auth service so that auth-related IPC calls are no longer made directly from UI components.
 
-- [ ] **Task 4.1** — Create `src/services/auth.service.ts`. Wrap the following IPC bridge calls, each as a named export with Spanish JSDoc:
+- [x] **Task 4.1** — Create `src/services/auth.service.ts`. Wrap the following IPC bridge calls, each as a named export with Spanish JSDoc:
   - `startDeviceFlow()` → `ipc.startDeviceFlow()`
   - `pollDeviceFlow(deviceCode: string)` → `ipc.pollDeviceFlow(deviceCode)`
-  - `saveToken(token: string)` → `ipc.saveToken(token)`
+  - `saveToken(token: string, login: string)` → `ipc.saveToken(token, login)` (firma real tiene dos parámetros)
   - `loadToken()` → `ipc.loadToken()`
   - `logout()` → `ipc.logout()`
   - `listProfiles()` → `ipc.listProfiles()`
@@ -95,14 +95,14 @@ Create a dedicated auth service so that auth-related IPC calls are no longer mad
   - `deleteProfile(login: string)` → `ipc.deleteProfile(login)`
   - `getGitHubUser()` → `ipc.getGitHubUser()`
   - Add a Spanish-language file header JSDoc explaining the module's purpose and its relationship to `ipc.bridge.ts`.
-- [ ] **Task 4.2** — Open `src/App.tsx`. Locate `AuthInitializer` (the component that calls `ipc.loadToken()` and `ipc.getGitHubUser()` inside `useEffect`). Replace those calls with `authService.loadToken()` and `authService.getGitHubUser()`. Update the import: add `import * as authService from './services/auth.service'` and remove `ipc.bridge` if it is no longer needed in `App.tsx`.
-- [ ] **Task 4.3** — Open `src/components/Layout/TopBar.tsx`. In `handleLogout`, replace `ipc.logout()` with `authService.logout()`. Update imports accordingly.
-- [ ] **Task 4.4** — Open `src/pages/Auth/AuthPage.tsx`. Replace all direct `ipc.*` auth calls (`startDeviceFlow`, `pollDeviceFlow`, `saveToken`, `getGitHubUser`, `listProfiles`, `switchProfile`, `deleteProfile`) with their `authService.*` equivalents. Verify all state transitions and error paths remain identical.
-- [ ] **Task 4.5** — Run `grep -rn "ipc\.startDeviceFlow\|ipc\.pollDeviceFlow\|ipc\.saveToken\|ipc\.loadToken\|ipc\.logout\|ipc\.listProfiles\|ipc\.switchProfile\|ipc\.deleteProfile\|ipc\.getGitHubUser" src/` to confirm zero remaining direct usage outside `auth.service.ts`.
-- [ ] **Build**: verify build compiles without errors.
-- [ ] **Tests**: run `npm run test`. Add unit tests in `src/services/__tests__/auth.service.test.ts` that mock `ipc.bridge` and verify each exported function delegates to the correct IPC call.
-- [ ] Pass code review
-- [ ] Commit: `refactor: create auth.service.ts and migrate auth IPC calls (Phase 3A)`
+- [x] **Task 4.2** — Open `src/App.tsx`. Locate `AuthInitializer` (the component that calls `ipc.loadToken()` and `ipc.getGitHubUser()` inside `useEffect`). Replace those calls with `authService.loadToken()` and `authService.getGitHubUser()`. Update the import: add `import * as authService from './services/auth.service'` and remove `ipc.bridge` if it is no longer needed in `App.tsx`.
+- [x] **Task 4.3** — Open `src/components/Layout/TopBar.tsx`. In `handleLogout`, replace `ipc.logout()` with `authService.logout()`. Update imports accordingly.
+- [x] **Task 4.4** — Open `src/pages/Auth/AuthPage.tsx`. Replace all direct `ipc.*` auth calls (`startDeviceFlow`, `pollDeviceFlow`, `saveToken`, `getGitHubUser`, `listProfiles`, `switchProfile`, `deleteProfile`) with their `authService.*` equivalents. Verify all state transitions and error paths remain identical.
+- [x] **Task 4.5** — Run `grep -rn "ipc\.startDeviceFlow\|ipc\.pollDeviceFlow\|ipc\.saveToken\|ipc\.loadToken\|ipc\.logout\|ipc\.listProfiles\|ipc\.switchProfile\|ipc\.deleteProfile\|ipc\.getGitHubUser" src/` — cero coincidencias fuera de `auth.service.ts`.
+- [x] **Build**: build compila sin errores.
+- [x] **Tests**: 247/247 tests pasan. 14 nuevos tests en `src/services/__tests__/auth.service.test.ts` mockean `ipc.bridge` y verifican que cada función delega al IPC correcto.
+- [x] Pass code review — C1: header de auth.service.test.ts en formato estándar sin @file/@description; C2: App.tsx header+JSDoc+comentarios inline traducidos al español; C3: TopBar.tsx header y JSDoc del componente traducidos al español; C4: AuthPage.tsx header traducido al español; M1: @file tag eliminado de auth.service.ts; M2: tests de error-path añadidos para saveToken, logout y listProfiles. 250/250 tests pasan.
+- [x] Commit: `refactor: create auth.service.ts and migrate auth IPC calls`
 
 ---
 

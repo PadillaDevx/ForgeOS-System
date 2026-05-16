@@ -1,7 +1,8 @@
 /**
- * @file TopBar.tsx
- * @description Global top bar — search, language toggle, theme toggle,
- * notifications and user avatar. Sits above every authenticated route.
+ * TopBar.tsx
+ *
+ * Barra superior global — búsqueda, cambio de idioma, cambio de tema,
+ * notificaciones y avatar de usuario. Se muestra sobre todas las rutas autenticadas.
  */
 
 import React, { useState } from 'react'
@@ -9,7 +10,7 @@ import { useAuthStore } from '../../store/auth.store'
 import { useLanguageStore } from '../../store/language.store'
 import { useThemeStore } from '../../store/theme.store'
 import { useTranslation } from '../../hooks/useTranslation'
-import * as ipc from '../../services/ipc.bridge'
+import * as authService from '../../services/auth.service'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes.constants'
 
@@ -23,7 +24,7 @@ interface TopBarProps {
 }
 
 /**
- * TopBar — fixed application top bar used by AppShell.
+ * TopBar — barra superior fija de la aplicación, utilizada por AppShell.
  */
 export default function TopBar({
     searchPlaceholder,
@@ -40,7 +41,7 @@ export default function TopBar({
     const placeholder = searchPlaceholder ?? t('topbar.searchPlaceholder')
 
     const handleLogout = async (): Promise<void> => {
-        await ipc.logout()
+        await authService.logout()
         resetAuth()
         navigate(ROUTES.AUTH)
     }

@@ -1,16 +1,17 @@
 /**
- * @file AuthPage.tsx
- * @description GitHub OAuth device flow authentication page.
- * Guides the user through the device authorization process:
- * 1. Request device code from GitHub
- * 2. Display user code for entry at github.com/login/device
- * 3. Poll for token completion
- * 4. On success, fetch user profile and redirect to app
+ * AuthPage.tsx
+ *
+ * Página de autenticación mediante el flujo OAuth de dispositivo de GitHub.
+ * Guía al usuario a través del proceso de autorización:
+ * 1. Solicitar el código de dispositivo a GitHub
+ * 2. Mostrar el código de usuario para introducirlo en github.com/login/device
+ * 3. Consultar el token hasta que el usuario complete la autorización
+ * 4. Al completar, obtener el perfil de usuario y redirigir a la app
  */
 
 import React, { useState, useCallback, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import * as ipc from '../../services/ipc.bridge'
+import * as authService from '../../services/auth.service'
 import { useAuthStore } from '../../store/auth.store'
 import { useTranslation } from '../../hooks/useTranslation'
 import type { TranslationKey } from '../../i18n/translations'
@@ -92,7 +93,7 @@ export default function AuthPage(): React.JSX.Element {
     // Load saved profiles on mount
     useEffect(() => {
         const loadProfiles = async (): Promise<void> => {
-            const result = await ipc.listProfiles()
+            const result = await authService.listProfiles()
             if (result.success && result.data) {
                 setProfiles(result.data.profiles)
             }
@@ -112,14 +113,14 @@ export default function AuthPage(): React.JSX.Element {
     }, [userCode])
 
     const handleSwitchProfile = useCallback(async (login: string): Promise<void> => {
-        const switchResult = await ipc.switchProfile(login)
+        const switchResult = await authService.switchProfile(login)
         if (isCancelledRef.current) return
         if (!switchResult.success) {
             setStep('error')
             setErrorMessage(switchResult.error ?? t('auth.error'))
             return
         }
-        const userResult = await ipc.getGitHubUser()
+        const userResult = await authService.getGitHubUser()
         if (isCancelledRef.current) return
         if (userResult.success && userResult.data) {
             setIsAuthenticated(true)
@@ -133,7 +134,7 @@ export default function AuthPage(): React.JSX.Element {
     }, [navigate, setUser, setIsAuthenticated, setError, t])
 
     const handleDeleteProfile = useCallback(async (login: string): Promise<void> => {
-        const result = await ipc.deleteProfile(login)
+        const result = await authService.deleteProfile(login)
         if (result.success) {
             setProfiles((prev) => prev.filter((p) => p !== login))
         }
@@ -147,7 +148,7 @@ export default function AuthPage(): React.JSX.Element {
         setStep('loading')
         setErrorMessage(null)
 
-        const deviceResult = await ipc.startDeviceFlow()
+        const deviceResult = await authService.startDeviceFlow()
 
         if (isCancelledRef.current) return
 
@@ -179,19 +180,19 @@ export default function AuthPage(): React.JSX.Element {
             }
 
             retries++
-            const tokenResult = await ipc.pollDeviceFlow(data.device_code)
+            const tokenResult = await authService.pollDeviceFlow(data.device_code)
 
             if (isCancelledRef.current) return
 
             if (tokenResult.success && tokenResult.data?.access_token) {
                 // Get user profile first (token is in memory via setSessionToken in pollDeviceFlow)
-                const userResult = await ipc.getGitHubUser()
+                const userResult = await authService.getGitHubUser()
 
                 if (isCancelledRef.current) return
 
                 if (userResult.success && userResult.data) {
                     // Persist token keyed by GitHub login for multi-user support
-                    await ipc.saveToken(tokenResult.data.access_token, userResult.data.login)
+                    await authService.saveToken(tokenResult.data.access_token, userResult.data.login)
                     setIsAuthenticated(true)
                     setUser(userResult.data)
                     setError(null)

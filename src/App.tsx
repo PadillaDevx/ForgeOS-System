@@ -1,14 +1,15 @@
 /**
- * @file App.tsx
- * @description Root application component. Sets up React Router v6 routing
- * with protected routes and the main AppShell layout.
+ * App.tsx
+ *
+ * Componente raíz de la aplicación. Configura el enrutamiento de React Router v6
+ * con rutas protegidas y el layout principal AppShell.
  */
 
 import React, { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/auth.store'
 import { ROUTES } from './constants/routes.constants'
-import * as ipc from './services/ipc.bridge'
+import * as authService from './services/auth.service'
 import AuthPage from './pages/Auth/AuthPage'
 import AppShell from './components/Layout/AppShell'
 import ReposPage from './pages/Repos/ReposPage'
@@ -22,7 +23,7 @@ import GitHubProjectPage from './pages/GitHubProject/GitHubProjectPage'
 import DashboardPage from './pages/Dashboard/DashboardPage'
 
 /**
- * Restores the auth session from the stored token on app mount.
+ * Restaura la sesión de autenticación a partir del token almacenado al montar la app.
  */
 function AuthInitializer({ children }: { children: React.ReactNode }): React.JSX.Element {
     const { setUser, setIsAuthenticated, setIsLoading } = useAuthStore()
@@ -31,17 +32,17 @@ function AuthInitializer({ children }: { children: React.ReactNode }): React.JSX
         const initAuth = async (): Promise<void> => {
             setIsLoading(true)
             try {
-                const tokenResult = await ipc.loadToken()
+                const tokenResult = await authService.loadToken()
                 if (tokenResult.success && tokenResult.data) {
-                    // Token exists — validate it by fetching user
-                    const userResult = await ipc.getGitHubUser()
+                    // Token existe — validarlo obteniendo el perfil del usuario
+                    const userResult = await authService.getGitHubUser()
                     if (userResult.success && userResult.data) {
                         setUser(userResult.data)
                         setIsAuthenticated(true)
                     }
                 }
             } catch {
-                // Token invalid or network error — stay on auth page
+                // Token inválido o error de red — permanecer en la página de autenticación
             } finally {
                 setIsLoading(false)
             }
@@ -54,7 +55,7 @@ function AuthInitializer({ children }: { children: React.ReactNode }): React.JSX
 }
 
 /**
- * Redirects to auth page if the user is not authenticated.
+ * Redirige a la página de autenticación si el usuario no está autenticado.
  */
 function ProtectedRoute({ children }: { children: React.ReactNode }): React.JSX.Element {
     const { isAuthenticated, isLoading } = useAuthStore()
