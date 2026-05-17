@@ -120,9 +120,13 @@ async function handleGetRepos(): Promise<IpcResponse<GitHubRepo[]>> {
         return { success: true, data: repos }
     } catch (error) {
         console.error('[GitHub] handleGetRepos failed:', error)
-        const cached = getRepoCache()
-        if (cached.length > 0) {
-            return { success: true, data: cached, cached: true }
+        try {
+            const cached = getRepoCache()
+            if (cached.length > 0) {
+                return { success: true, data: cached, cached: true }
+            }
+        } catch {
+            // DB not yet initialized or unavailable — skip cache fallback
         }
 
         return {
@@ -185,9 +189,13 @@ async function handleGetIssues(
         return { success: true, data: issues }
     } catch (error) {
         const repoFullName = `${owner}/${repo}`
-        const cached = getIssueCache(repoFullName)
-        if (cached.length > 0) {
-            return { success: true, data: cached, cached: true }
+        try {
+            const cached = getIssueCache(repoFullName)
+            if (cached.length > 0) {
+                return { success: true, data: cached, cached: true }
+            }
+        } catch {
+            // DB not yet initialized or unavailable — skip cache fallback
         }
 
         return {

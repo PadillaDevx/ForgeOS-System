@@ -223,7 +223,19 @@ function handleLoadToken(): IpcResponse<string | null> {
         }
 
         const encrypted = fs.readFileSync(tokenPath)
-        const token = safeStorage.decryptString(encrypted)
+        let token: string
+        try {
+            token = safeStorage.decryptString(encrypted)
+        } catch {
+            // Token was encrypted in a different app context (different build, OS keychain
+            // invalidated, etc.). Remove the stale file and clear the active profile so
+            // the user is prompted to log in again instead of crashing on every startup.
+            fs.unlinkSync(tokenPath)
+            const staleProfiles = readProfiles()
+            staleProfiles.currentLogin = ''
+            writeProfiles(staleProfiles)
+            return { success: true, data: null }
+        }
 
         setSessionToken(token)
         setCurrentLogin(login)

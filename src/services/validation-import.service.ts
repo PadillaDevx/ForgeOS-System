@@ -43,11 +43,17 @@ export function parseValidationJson(jsonText: string): ParsedImport {
 
   const obj = raw as Record<string, unknown>
 
-  if (!Array.isArray(obj['phases'])) {
-    throw new ValidationImportError('Invalid format: missing required "phases" array.')
+  // Accept "phases" or "modules" as the top-level array key
+  const rawPhases = Array.isArray(obj['phases'])
+    ? (obj['phases'] as unknown[])
+    : Array.isArray(obj['modules'])
+      ? (obj['modules'] as unknown[])
+      : null
+
+  if (!rawPhases) {
+    throw new ValidationImportError('Invalid format: missing required "phases" (or "modules") array.')
   }
 
-  const rawPhases = obj['phases'] as unknown[]
   if (rawPhases.length === 0) {
     throw new ValidationImportError('Invalid format: "phases" array must contain at least one phase.')
   }
@@ -84,8 +90,8 @@ export function parseValidationJson(jsonText: string): ParsedImport {
       }
 
       const itemObj = rawItem as Record<string, unknown>
-      // Accept "text", "title", or "description" as item text
-      const rawText = itemObj['text'] ?? itemObj['title'] ?? itemObj['description']
+      // Accept "text", "title", "feature", or "description" as item text
+      const rawText = itemObj['text'] ?? itemObj['title'] ?? itemObj['feature'] ?? itemObj['description']
       if (typeof rawText !== 'string' || rawText.trim() === '') {
         throw new ValidationImportError(
           `Item ${itemIdx + 1} in phase "${name}" must have a non-empty "text" (or "title") string.`

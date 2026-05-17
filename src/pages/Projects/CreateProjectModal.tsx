@@ -12,6 +12,7 @@ import type { CreateProjectInput, ProjectStatus } from '../../types/project.type
 import { Button } from '../../components/ui/Button'
 import { ColorPalette } from '../../components/ui/ColorPalette'
 import { IconPicker } from '../../components/ui/IconPicker'
+import { RepoSelector } from '../../components/ui/RepoSelector'
 import { DEFAULT_PROJECT_COLOR, DEFAULT_PROJECT_ICON } from '../../constants/project.constants'
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -162,12 +163,10 @@ export function CreateProjectModal({ onConfirm, onCancel, creating }: CreateProj
                             {t('projects.repo')}{' '}
                             <span className="font-normal text-on-surface-variant/60">{t('projects.optional')}</span>
                         </label>
-                        <input
-                            type="text"
+                        <RepoSelector
                             value={repoName}
-                            onChange={(e) => setRepoName(e.target.value)}
-                            placeholder="owner/repo-name"
-                            className="w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 font-mono text-code-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                            onChange={setRepoName}
+                            disabled={creating}
                         />
                     </div>
                 </div>

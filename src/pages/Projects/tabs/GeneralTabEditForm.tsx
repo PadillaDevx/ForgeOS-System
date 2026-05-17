@@ -10,6 +10,7 @@ import type { ProjectStatus } from '../../../types/project.types'
 import { ColorPalette } from '../../../components/ui/ColorPalette'
 import { IconPicker } from '../../../components/ui/IconPicker'
 import { Button } from '../../../components/ui/Button'
+import { RepoSelector } from '../../../components/ui/RepoSelector'
 import { useTranslation } from '../../../hooks/useTranslation'
 
 /** Opciones de estado disponibles para un proyecto. */
@@ -82,8 +83,13 @@ export function GeneralTabEditForm({
                 <p className="mt-1 text-code-sm font-code-sm text-on-surface-variant">{t('projects.tagsHelp')}</p>
             </div>
             <div>
-                <label htmlFor="project-edit-repo" className="mb-1.5 block text-label-caps font-label-caps text-on-surface-variant">{t('projects.repo')}</label>
-                <input id="project-edit-repo" type="text" value={repoName} onChange={(e) => onChangeRepoName(e.target.value)} placeholder="owner/repo-name" className="w-full rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-code-sm font-code-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" />
+                <label className="mb-1.5 block text-label-caps font-label-caps text-on-surface-variant">{t('projects.repo')}</label>
+                <RepoSelector
+                    id="project-edit-repo"
+                    value={repoName}
+                    onChange={onChangeRepoName}
+                    disabled={saving}
+                />
             </div>
             {saveError && <p role="alert" className="font-sans text-xs text-red-400">{saveError}</p>}
             <div className="flex gap-3 pt-1">
