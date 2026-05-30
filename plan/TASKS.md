@@ -403,10 +403,10 @@ Implement an "AI Command Center" section in the sidebar with a plugin-based arch
   - [x] Add AI route to `src/App.tsx`
   - [x] Update UI components (AICenter, AIProviderCard, AIProviderStubCard, AIConfigModal) to use `t('ai.*')` keys
   - [x] Run TypeScript build check — sin errores
-  - [ ] Commit
+  - [x] Commit
 
 ### Feature 6: Documentation — docs/ai-providers.md
 
-  - [ ] Create `docs/ai-providers.md`
-  - [ ] Run final TypeScript build check
+  - [x] Create `docs/ai-providers.md`
+  - [x] Run final TypeScript build check
   - [ ] Commit
