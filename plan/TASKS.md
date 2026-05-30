@@ -376,14 +376,14 @@ Implement an "AI Command Center" section in the sidebar with a plugin-based arch
   - [x] Register `registerAIHandlers()` in `electron/main.ts`
   - [x] Expose AI channels in `electron/preload.ts`
   - [x] Run TypeScript build check
-  - [ ] Commit
+  - [x] Commit
 
 ### Feature 3: Renderer Service Layer — ipc.bridge, ai.service & ai.store
 
-  - [ ] Add 7 typed wrappers to `src/services/ipc.bridge.ts`
-  - [ ] Create `src/services/ai.service.ts`
-  - [ ] Create `src/store/ai.store.ts`
-  - [ ] Run TypeScript build check
+  - [x] Add 7 typed wrappers to `src/services/ipc.bridge.ts`
+  - [x] Create `src/services/ai.service.ts`
+  - [x] Create `src/store/ai.store.ts`
+  - [x] Run TypeScript build check — sin errores en código del proyecto (3 errores pre-existentes en node_modules por conflicto @types/node ↔ electron.d.ts, no relacionados)
   - [ ] Commit
 
 ### Feature 4: UI Layer — AICenter Page, Provider Cards & Config Modal

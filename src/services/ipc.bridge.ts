@@ -8,6 +8,7 @@
 import type { ElectronAPI } from '../../electron/preload'
 import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession } from '../types/session.types'
+import type { UsageData } from './ai/ai-provider.interface'
 import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
 import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount } from '../types/project.types'
@@ -607,4 +608,68 @@ export function getProjectDailyForMonth(
     ym: string
 ): Promise<IpcResponse<DayCount[]>> {
     return getApi().getProjectDailyForMonth(projectId, ym) as Promise<IpcResponse<DayCount[]>>
+}
+
+// ─── Proveedores de IA ────────────────────────────────────────────────────────
+
+/** Metadatos de proveedor expuestos al renderer (sin datos sensibles). */
+type AIProviderMetaRaw = { id: string; name: string; isStub: boolean; officialDashboardUrl?: string }
+
+/**
+ * Devuelve el catálogo estático de proveedores de IA registrados.
+ */
+export async function getAIProviders(): Promise<IpcResponse<AIProviderMetaRaw[]>> {
+    return getApi().getAIProviders() as Promise<IpcResponse<AIProviderMetaRaw[]>>
+}
+
+/**
+ * Obtiene los datos de uso actuales del proveedor indicado.
+ * El proceso principal resuelve la API key almacenada internamente.
+ * @param id - Identificador único del proveedor.
+ */
+export async function getAIUsage(id: string): Promise<IpcResponse<UsageData>> {
+    return getApi().getAIUsage(id) as Promise<IpcResponse<UsageData>>
+}
+
+/**
+ * Prueba la conexión con la API key proporcionada sin guardarla.
+ * @param id     - Identificador único del proveedor.
+ * @param apiKey - Clave API a verificar.
+ */
+export async function testAIConnection(id: string, apiKey: string): Promise<IpcResponse<boolean>> {
+    return getApi().testAIConnection(id, apiKey) as Promise<IpcResponse<boolean>>
+}
+
+/**
+ * Guarda o actualiza la API key del proveedor para el perfil activo.
+ * La clave se cifra con safeStorage en el proceso principal.
+ * @param providerId - Identificador único del proveedor.
+ * @param apiKey     - Clave API a almacenar.
+ */
+export async function saveAIKey(providerId: string, apiKey: string): Promise<IpcResponse<void>> {
+    return getApi().saveAIKey(providerId, apiKey) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Devuelve la API key descifrada del proveedor, o null si no existe.
+ * @param providerId - Identificador único del proveedor.
+ */
+export async function loadAIKey(providerId: string): Promise<IpcResponse<string | null>> {
+    return getApi().loadAIKey(providerId) as Promise<IpcResponse<string | null>>
+}
+
+/**
+ * Elimina la API key del proveedor indicado para el perfil activo.
+ * @param providerId - Identificador único del proveedor.
+ */
+export async function deleteAIKey(providerId: string): Promise<IpcResponse<void>> {
+    return getApi().deleteAIKey(providerId) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Devuelve un mapa de flags indicando qué proveedores tienen API key configurada.
+ * Nunca devuelve las claves en sí — solo presencia/ausencia.
+ */
+export async function loadAllAIKeys(): Promise<IpcResponse<Record<string, boolean>>> {
+    return getApi().loadAllAIKeys() as Promise<IpcResponse<Record<string, boolean>>>
 }
