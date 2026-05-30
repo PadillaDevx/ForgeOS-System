@@ -12,20 +12,7 @@ import type { AIProviderMeta } from '../../../store/ai.store'
 import { Badge } from '../../../components/ui/Badge'
 import { openExternal } from '../../../services/github.service'
 import { useTranslation } from '../../../hooks/useTranslation'
-
-/** Descripción corta por ID de proveedor stub. */
-const STUB_DESCRIPTION: Record<string, string> = {
-    claude: 'Asistente conversacional de Anthropic con ventana de contexto extendida.',
-    gemini: 'Modelo multimodal de Google con integración nativa en el ecosistema Cloud.',
-    copilot: 'Asistente de código de GitHub potenciado por OpenAI Codex.',
-}
-
-/** Color de acento por ID de proveedor stub. */
-const STUB_COLOR: Record<string, string> = {
-    claude: '#d97706',
-    gemini: '#4285f4',
-    copilot: '#24292f',
-}
+import type { TranslationKey } from '../../../i18n/translations'
 
 interface AIProviderStubCardProps {
     /** Metadatos del proveedor stub. */
@@ -37,8 +24,8 @@ interface AIProviderStubCardProps {
  */
 export function AIProviderStubCard({ provider }: AIProviderStubCardProps): React.JSX.Element {
     const { t } = useTranslation()
-    const accentColor = STUB_COLOR[provider.id] ?? '#6b7280'
-    const description = STUB_DESCRIPTION[provider.id] ?? 'Proveedor de IA próximamente disponible.'
+    const accentColor = provider.accentColor ?? '#6b7280'
+    const description = t(provider.descriptionKey as TranslationKey)
 
     return (
         <div className="tonal-surface relative rounded-xl overflow-hidden opacity-60">

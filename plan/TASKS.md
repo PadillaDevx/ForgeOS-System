@@ -38,11 +38,11 @@ Wire up the renderer-side service layer: update ipc.bridge.ts, rewrite ai.servic
 ### Feature 4: UI Adjustments
 Fix UI components to match the new service signatures and use catalog data for colors/descriptions.
 
-  - [ ] Update `src/pages/AI/AICenter.tsx`: remove all calls to `loadAIKey` (function no longer exists). The "Sincronizar todo" handler now calls `getAIUsage(id, login)` directly (no apiKey). Read the file first, understand all sync paths. Update individual sync handler on AIProviderCard too. No visual changes.
-  - [ ] Update `src/pages/AI/components/AIConfigModal.tsx`: remove the "Probar conexión" button and all its logic (testAIConnection removed). Remove local state: isTestLoading, testResult. Simplify modal to: password input + show/hide toggle + Guardar button + Eliminar key button (if configured). Clean up unused t() calls for testConnection/connectionSuccess/connectionFailed keys. JSDoc in Spanish preserved.
-  - [ ] Update `src/pages/AI/components/AIProviderCard.tsx`: read `provider.accentColor` from the catalog-provided prop instead of hardcoding per id. Ensure the accent bar and progress bar use `provider.accentColor`. Fallback to '#6b7280' if accentColor is undefined.
-  - [ ] Update `src/pages/AI/components/AIProviderStubCard.tsx`: read description via `t(provider.descriptionKey as TranslationKey)` instead of hardcoded strings. Import TranslationKey if needed.
-  - [ ] Run TypeScript build check (`npx tsc --noEmit`). Fix any errors.
+  - [x] Update `src/pages/AI/AICenter.tsx`: remove all calls to `loadAIKey` (function no longer exists). The "Sincronizar todo" handler now calls `getAIUsage(id, login)` directly (no apiKey). Read the file first, understand all sync paths. Update individual sync handler on AIProviderCard too. No visual changes.
+  - [x] Update `src/pages/AI/components/AIConfigModal.tsx`: remove the "Probar conexión" button and all its logic (testAIConnection removed). Remove local state: isTestLoading, testResult. Simplify modal to: password input + show/hide toggle + Guardar button + Eliminar key button (if configured). Clean up unused t() calls for testConnection/connectionSuccess/connectionFailed keys. JSDoc in Spanish preserved.
+  - [x] Update `src/pages/AI/components/AIProviderCard.tsx`: read `provider.accentColor` from the catalog-provided prop instead of hardcoding per id. Ensure the accent bar and progress bar use `provider.accentColor`. Fallback to '#6b7280' if accentColor is undefined.
+  - [x] Update `src/pages/AI/components/AIProviderStubCard.tsx`: read description via `t(provider.descriptionKey as TranslationKey)` instead of hardcoded strings. Import TranslationKey if needed.
+  - [x] Run TypeScript build check (`npx tsc --noEmit`). Fix any errors.
   - [ ] Commit
 
 ### Feature 5: i18n & Documentation

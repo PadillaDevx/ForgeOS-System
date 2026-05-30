@@ -12,12 +12,6 @@ import type { AIProviderMeta, UsageData } from '../../../services/ai/ai-types'
 import { Badge } from '../../../components/ui/Badge'
 import { useTranslation } from '../../../hooks/useTranslation'
 
-/** Color de acento por ID de proveedor (marca). */
-const PROVIDER_COLOR: Record<string, string> = {
-    openai: '#10a37f',
-    minimax: '#7c3aed',
-}
-
 /** Color de barra de progreso según porcentaje usado. */
 function progressColor(pct: number): string {
     if (pct >= 90) return '#ef4444'
@@ -52,7 +46,7 @@ export function AIProviderCard({
     onConfigure,
 }: AIProviderCardProps): React.JSX.Element {
     const { t } = useTranslation()
-    const accentColor = PROVIDER_COLOR[provider.id] ?? '#6366f1'
+    const accentColor = provider.accentColor ?? '#6b7280'
     const pct = usage?.percentageUsed ?? 0
 
     // Variante del badge de estado
