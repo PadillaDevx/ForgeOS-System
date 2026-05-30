@@ -136,7 +136,7 @@ export function AIProviderCard({
 
                         {/* Datos de uso */}
                         {usage && !usage.error && (
-                            <>  
+                            <>
                                 {/* Barra de progreso */}
                                 <div>
                                     <div className="mb-1 flex items-center justify-between">

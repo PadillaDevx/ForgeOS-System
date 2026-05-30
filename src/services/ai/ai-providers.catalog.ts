@@ -14,6 +14,7 @@ import type { AIProviderMeta } from './ai-types'
  * muestran una tarjeta "Próximamente" con enlace a su dashboard oficial.
  */
 export const AI_PROVIDERS_CATALOG: AIProviderMeta[] = [
+    // ── Providers activos (integración real) ──────────────────────────────────
     {
         id: 'minimax',
         name: 'MiniMax',
@@ -21,13 +22,17 @@ export const AI_PROVIDERS_CATALOG: AIProviderMeta[] = [
         accentColor: '#7c3aed',
         descriptionKey: 'ai.provider.minimax.description',
     },
+
+    // ── Providers stub (sin API individual — uso solo en cuentas empresa) ─────
+    // Para activar: implementar `electron/ipc/ai-providers/{id}.fetch.ts`
+    // y cambiar `isStub: false`.
     {
         id: 'openai',
         name: 'OpenAI',
-        isStub: false,
+        isStub: true,
+        officialDashboardUrl: 'https://platform.openai.com/usage',
         accentColor: '#10a37f',
         descriptionKey: 'ai.provider.openai.description',
-        requiresBudget: true,
     },
     {
         id: 'copilot',
@@ -39,9 +44,9 @@ export const AI_PROVIDERS_CATALOG: AIProviderMeta[] = [
     },
     {
         id: 'codex',
-        name: 'ChatGPT Codex',
+        name: 'ChatGPT / Codex',
         isStub: true,
-        officialDashboardUrl: 'https://chatgpt.com/codex',
+        officialDashboardUrl: 'https://chatgpt.com',
         accentColor: '#10a37f',
         descriptionKey: 'ai.provider.codex.description',
     },

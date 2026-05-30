@@ -17,7 +17,6 @@ import { safeHandle } from './ipc.utils'
 import { AI_PROVIDERS_CATALOG } from '../../src/services/ai/ai-providers.catalog'
 import { IPC_CHANNELS } from '../../src/constants/ipc.constants'
 import { fetchMiniMaxUsage } from './ai-providers/minimax.fetch'
-import { fetchOpenAIUsage } from './ai-providers/openai.fetch'
 
 // ─── Helpers privados ─────────────────────────────────────────────────────────
 
@@ -148,11 +147,9 @@ export function registerAIHandlers(): void {
             switch (id) {
                 case 'minimax':
                     return fetchMiniMaxUsage(key)
-                case 'openai': {
-                    const config = readProviderConfig(login)
-                    const budgetUsd = config['openai']?.monthlyBudgetUsd ?? 10
-                    return fetchOpenAIUsage(key, budgetUsd)
-                }
+                // Para añadir un nuevo provider activo:
+                // case 'nuevo-provider':
+                //     return fetchNuevoProviderUsage(key)
                 default:
                     return { success: false, error: `Sin implementación para proveedor: ${id}` }
             }
