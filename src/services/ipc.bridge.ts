@@ -648,3 +648,27 @@ export async function deleteAIKey(providerId: string, login: string): Promise<Ip
 export async function loadAllAIKeys(login: string): Promise<IpcResponse<Record<string, boolean>>> {
     return getApi().loadAllAIKeys(login) as Promise<IpcResponse<Record<string, boolean>>>
 }
+
+/** Tipo de configuración extra por proveedor. */
+export type ProviderConfig = { monthlyBudgetUsd?: number }
+
+/**
+ * Guarda la configuración extra de un proveedor (ej. presupuesto mensual) para el perfil indicado.
+ */
+export function saveProviderConfig(
+    providerId: string,
+    config: ProviderConfig,
+    login: string,
+): Promise<IpcResponse<void>> {
+    return getApi().saveProviderConfig(providerId, config, login) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Carga la configuración extra de todos los proveedores para el perfil indicado.
+ * Devuelve un mapa vacío si no hay configuración guardada.
+ */
+export function loadProviderConfig(
+    login: string,
+): Promise<IpcResponse<Record<string, ProviderConfig>>> {
+    return getApi().loadProviderConfig(login) as Promise<IpcResponse<Record<string, ProviderConfig>>>
+}

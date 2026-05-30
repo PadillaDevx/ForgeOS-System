@@ -13,7 +13,10 @@ import {
     saveAIKey as bridgeSaveAIKey,
     deleteAIKey as bridgeDeleteAIKey,
     loadAllAIKeys as bridgeLoadAllAIKeys,
+    saveProviderConfig as bridgeSaveProviderConfig,
+    loadProviderConfig as bridgeLoadProviderConfig,
 } from './ipc.bridge'
+import type { ProviderConfig } from './ipc.bridge'
 
 /**
  * Obtiene el catálogo completo de proveedores de IA (activos y stubs).
@@ -58,4 +61,27 @@ export async function deleteAIKey(providerId: string, login: string): Promise<bo
 export async function loadAllAIKeys(login: string): Promise<Record<string, boolean>> {
     const response = await bridgeLoadAllAIKeys(login)
     return response.success && response.data ? response.data : {}
+}
+
+/**
+ * Guarda la configuración extra de un proveedor (ej. presupuesto mensual).
+ */
+export async function saveProviderConfig(
+    providerId: string,
+    config: ProviderConfig,
+    login: string,
+): Promise<boolean> {
+    const res = await bridgeSaveProviderConfig(providerId, config, login)
+    return res.success
+}
+
+/**
+ * Carga la configuración de todos los providers para el perfil activo.
+ * Devuelve {} si no hay configuración guardada.
+ */
+export async function loadProviderConfig(
+    login: string,
+): Promise<Record<string, { monthlyBudgetUsd?: number }>> {
+    const res = await bridgeLoadProviderConfig(login)
+    return res.data ?? {}
 }

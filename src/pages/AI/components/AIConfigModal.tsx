@@ -26,6 +26,10 @@ interface AIConfigModalProps {
     currentLogin: string
     /** Indica si ya existe una API key guardada para este proveedor. */
     isConfigured: boolean
+    /** Si true, muestra el campo de presupuesto mensual en USD. */
+    requiresBudget?: boolean
+    /** Presupuesto mensual actualmente configurado (en USD). */
+    currentBudgetUsd?: number
 }
 
 /**
@@ -39,6 +43,8 @@ export function AIConfigModal({
     onSaved,
     currentLogin,
     isConfigured,
+    requiresBudget,
+    currentBudgetUsd,
 }: AIConfigModalProps): React.JSX.Element | null {
     const { t } = useTranslation()
     const { setBulkConfigured } = useAIStore()
@@ -51,6 +57,8 @@ export function AIConfigModal({
     const [isSaving, setIsSaving] = useState(false)
     /** Mensaje de error de operación. */
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
+    /** Valor del campo de presupuesto mensual en USD. */
+    const [budgetInput, setBudgetInput] = useState<string>('')
 
     // Limpiar estado al abrir/cerrar
     useEffect(() => {
@@ -59,16 +67,28 @@ export function AIConfigModal({
             setShowKey(false)
             setErrorMsg(null)
         }
-    }, [isOpen])
+        setBudgetInput(currentBudgetUsd !== undefined ? String(currentBudgetUsd) : '')
+    }, [isOpen, currentBudgetUsd])
 
     if (!isOpen) return null
 
-    /** Guarda la clave cifrada y actualiza el store. */
+    /** Guarda la clave cifrada (y el presupuesto si aplica) y actualiza el store. */
     async function handleSave() {
         if (!apiKeyInput.trim()) return
         setIsSaving(true)
         setErrorMsg(null)
+
+        // Guardar API key
         const ok = await aiService.saveAIKey(providerId, apiKeyInput.trim(), currentLogin)
+
+        // Guardar presupuesto si aplica
+        if (ok && requiresBudget) {
+            const budget = parseFloat(budgetInput)
+            if (!isNaN(budget) && budget > 0) {
+                await aiService.saveProviderConfig(providerId, { monthlyBudgetUsd: budget }, currentLogin)
+            }
+        }
+
         if (ok) {
             const keysMap = await aiService.loadAllAIKeys(currentLogin)
             setBulkConfigured(keysMap)
@@ -157,6 +177,32 @@ export function AIConfigModal({
                         </button>
                     </div>
                 </div>
+
+                {/* Campo de presupuesto mensual (solo si requiresBudget) */}
+                {requiresBudget && (
+                    <div className="space-y-1">
+                        <label
+                            htmlFor="ai-monthly-budget"
+                            className="text-label-sm font-label-sm text-on-surface-variant"
+                        >
+                            {t('ai.configModal.monthlyBudget')}
+                        </label>
+                        <div className="relative">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-body-sm">$</span>
+                            <input
+                                id="ai-monthly-budget"
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={budgetInput}
+                                onChange={(e) => setBudgetInput(e.target.value)}
+                                placeholder={t('ai.configModal.monthlyBudgetPlaceholder')}
+                                className="w-full rounded-lg bg-surface-container px-3 py-2 pl-6 text-body-sm text-on-surface placeholder:text-on-surface-variant/40 border border-on-surface-variant/20 focus:outline-none focus:border-primary/60"
+                            />
+                        </div>
+                        <p className="text-code-sm text-on-surface-variant/60">{t('ai.configModal.monthlyBudgetHint')}</p>
+                    </div>
+                )}
 
                 {/* Resultado de prueba */}
                 {errorMsg && (

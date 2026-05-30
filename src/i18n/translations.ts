@@ -295,6 +295,13 @@ export type TranslationKey =
     | 'ai.usage.lastSync'
     | 'ai.usage.noData'
     | 'ai.usage.notConfigured'
+    | 'ai.provider.openai.description'
+    | 'ai.configModal.monthlyBudget'
+    | 'ai.configModal.monthlyBudgetPlaceholder'
+    | 'ai.configModal.monthlyBudgetHint'
+    | 'ai.usage.currentCost'
+    | 'ai.usage.monthlyBudget'
+    | 'ai.usage.totalTokens'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -582,6 +589,13 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.lastSync': 'Última sync',
         'ai.usage.noData': 'Sin datos — sincroniza para ver el uso',
         'ai.usage.notConfigured': 'Configura tu API key para empezar',
+        'ai.provider.openai.description': 'Monitoreo de uso y costos de la API de OpenAI',
+        'ai.configModal.monthlyBudget': 'Presupuesto mensual (USD)',
+        'ai.configModal.monthlyBudgetPlaceholder': 'ej. 10',
+        'ai.configModal.monthlyBudgetHint': 'ForgeOS calcula el % de uso comparando los costos reales con este límite',
+        'ai.usage.currentCost': 'Costo actual',
+        'ai.usage.monthlyBudget': 'Presupuesto',
+        'ai.usage.totalTokens': 'Tokens',
     },
     en: {
         // Auth
@@ -868,5 +882,12 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.lastSync': 'Last sync',
         'ai.usage.noData': 'No data — sync to see usage',
         'ai.usage.notConfigured': 'Configure your API key to get started',
+        'ai.provider.openai.description': 'OpenAI API usage and cost monitoring',
+        'ai.configModal.monthlyBudget': 'Monthly budget (USD)',
+        'ai.configModal.monthlyBudgetPlaceholder': 'e.g. 10',
+        'ai.configModal.monthlyBudgetHint': 'ForgeOS calculates usage % by comparing real costs against this limit',
+        'ai.usage.currentCost': 'Current cost',
+        'ai.usage.monthlyBudget': 'Budget',
+        'ai.usage.totalTokens': 'Tokens',
     },
 }

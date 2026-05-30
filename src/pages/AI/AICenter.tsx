@@ -33,6 +33,8 @@ export default function AICenter(): React.JSX.Element {
         setUsage,
         addSyncing,
         removeSyncing,
+        providerConfigs,
+        setProviderConfigs,
     } = useAIStore()
 
     /** ID del proveedor cuyo modal de configuración está abierto, o null si ninguno. */
@@ -49,11 +51,13 @@ export default function AICenter(): React.JSX.Element {
             if (login) {
                 const keysMap = await aiService.loadAllAIKeys(login)
                 setBulkConfigured(keysMap)
+                const configs = await aiService.loadProviderConfig(login)
+                setProviderConfigs(configs)
             }
         }
         // Se ejecuta solo al montar — las dependencias son singletons estables
         init()
-    }, [setProviders, setBulkConfigured, user?.login])
+    }, [setProviders, setBulkConfigured, setProviderConfigs, user?.login])
 
     // ─── Separación de proveedores ────────────────────────────────────────────
 
@@ -174,9 +178,13 @@ export default function AICenter(): React.JSX.Element {
                         const login = user?.login ?? ''
                         const keysMap = await aiService.loadAllAIKeys(login)
                         setBulkConfigured(keysMap)
+                        const configs = await aiService.loadProviderConfig(login)
+                        setProviderConfigs(configs)
                     }}
                     currentLogin={user?.login ?? ''}
                     isConfigured={!!configuredProviders[modalProvider.id]}
+                    requiresBudget={!!modalProvider.requiresBudget}
+                    currentBudgetUsd={providerConfigs[modalProvider.id]?.monthlyBudgetUsd}
                 />
             )}
         </div>

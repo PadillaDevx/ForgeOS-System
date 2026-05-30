@@ -19,6 +19,21 @@ function progressColor(pct: number): string {
     return '#22c55e'
 }
 
+/** Formatea un valor en dólares con dos decimales. Ej: 3.14 → "$3.14 USD" */
+function formatUsd(n: number): string {
+    return `$${n.toFixed(2)} USD`
+}
+
+/**
+ * Formatea un conteo de tokens usando sufijos legibles.
+ * ≥ 1M → "X.XM", ≥ 1k → "Xk", menor → valor exacto.
+ */
+function formatTokens(n: number): string {
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+    if (n >= 1_000) return `${Math.round(n / 1_000)}k`
+    return n.toLocaleString()
+}
+
 interface AIProviderCardProps {
     /** Metadatos del proveedor de IA. */
     provider: AIProviderMeta
@@ -121,12 +136,15 @@ export function AIProviderCard({
 
                         {/* Datos de uso */}
                         {usage && !usage.error && (
-                            <>
+                            <>  
                                 {/* Barra de progreso */}
                                 <div>
                                     <div className="mb-1 flex items-center justify-between">
                                         <span className="text-code-sm font-code-sm text-on-surface-variant">
-                                            {usage.used.toLocaleString()} / {usage.limit.toLocaleString()} {usage.unit}
+                                            {usage.unit === 'usd'
+                                                ? `${formatUsd(usage.used)} / ${formatUsd(usage.limit)}`
+                                                : `${usage.used.toLocaleString()} / ${usage.limit.toLocaleString()} ${usage.unit}`
+                                            }
                                         </span>
                                         <span className="text-code-sm font-code-sm text-on-surface-variant">
                                             {pct}%
@@ -142,16 +160,35 @@ export function AIProviderCard({
 
                                 {/* Detalle de uso */}
                                 <div className="space-y-0.5 text-code-sm font-code-sm text-on-surface-variant">
-                                    <p>{t('ai.usage.remaining')}: {usage.remaining.toLocaleString()} {usage.unit}</p>
-                                    {usage.resetDate && (
-                                        <p>{t('ai.usage.resetDate')}: {new Date(usage.resetDate).toLocaleDateString()}</p>
+                                    {usage.unit === 'usd' ? (
+                                        <>
+                                            <p>{t('ai.usage.currentCost')}: {formatUsd(usage.used)}</p>
+                                            <p>{t('ai.usage.monthlyBudget')}: {formatUsd(usage.limit)}</p>
+                                            <p>{t('ai.usage.remaining')}: {formatUsd(usage.remaining)}</p>
+                                            {usage.totalTokens !== undefined && (
+                                                <p>{t('ai.usage.totalTokens')}: {formatTokens(usage.totalTokens)}</p>
+                                            )}
+                                            {usage.resetDate && (
+                                                <p>{t('ai.usage.resetDate')}: {new Date(usage.resetDate).toLocaleDateString()}</p>
+                                            )}
+                                            <p className="text-on-surface-variant/60">
+                                                {t('ai.usage.lastSync')}: {new Date(usage.lastSync).toLocaleString()}
+                                            </p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <p>{t('ai.usage.remaining')}: {usage.remaining.toLocaleString()} {usage.unit}</p>
+                                            {usage.resetDate && (
+                                                <p>{t('ai.usage.resetDate')}: {new Date(usage.resetDate).toLocaleDateString()}</p>
+                                            )}
+                                            {usage.estimatedCost !== undefined && (
+                                                <p>{t('ai.usage.estimatedCost')}: ${usage.estimatedCost.toFixed(4)}</p>
+                                            )}
+                                            <p className="text-on-surface-variant/60">
+                                                {t('ai.usage.lastSync')}: {new Date(usage.lastSync).toLocaleString()}
+                                            </p>
+                                        </>
                                     )}
-                                    {usage.unit === 'usd' && usage.estimatedCost !== undefined && (
-                                        <p>{t('ai.usage.estimatedCost')}: ${usage.estimatedCost.toFixed(4)}</p>
-                                    )}
-                                    <p className="text-on-surface-variant/60">
-                                        {t('ai.usage.lastSync')}: {new Date(usage.lastSync).toLocaleString()}
-                                    </p>
                                 </div>
                             </>
                         )}

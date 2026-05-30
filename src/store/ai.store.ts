@@ -19,6 +19,8 @@ interface AIState {
     usageMap: Record<string, UsageData>
     /** Mapa de flags indicando qué proveedores tienen API key configurada. */
     configuredProviders: Record<string, boolean>
+    /** Config extra por proveedor (ej. { openai: { monthlyBudgetUsd: 10 } }). */
+    providerConfigs: Record<string, { monthlyBudgetUsd?: number }>
     /** Indica si hay una operación de carga global en curso. */
     isLoading: boolean
     /** IDs de proveedores que están sincronizando datos de uso en este momento. */
@@ -29,6 +31,7 @@ interface AIState {
     setUsage: (id: string, data: UsageData) => void
     setConfigured: (id: string, value: boolean) => void
     setBulkConfigured: (map: Record<string, boolean>) => void
+    setProviderConfigs: (configs: Record<string, { monthlyBudgetUsd?: number }>) => void
     setLoading: (value: boolean) => void
     addSyncing: (id: string) => void
     removeSyncing: (id: string) => void
@@ -39,6 +42,7 @@ const initialState = {
     providers: [],
     usageMap: {},
     configuredProviders: {},
+    providerConfigs: {},
     isLoading: false,
     syncingIds: [],
 }
@@ -51,6 +55,7 @@ export const useAIStore = create<AIState>((set) => ({
     setConfigured: (id, value) =>
         set((state) => ({ configuredProviders: { ...state.configuredProviders, [id]: value } })),
     setBulkConfigured: (map) => set({ configuredProviders: map }),
+    setProviderConfigs: (configs) => set({ providerConfigs: configs }),
     setLoading: (isLoading) => set({ isLoading }),
     addSyncing: (id) => set((state) => ({ syncingIds: [...state.syncingIds, id] })),
     removeSyncing: (id) => set((state) => ({ syncingIds: state.syncingIds.filter((s) => s !== id) })),
