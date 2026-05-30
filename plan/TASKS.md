@@ -342,3 +342,70 @@ Apply Spanish-language JSDoc file headers and inline comment translation to ever
 - [x] **Tests**: run `npm run test` to confirm no tests were broken by documentation changes (documentation does not affect runtime behavior).
 - [ ] Pass code review
 - [ ] Commit: `docs: standardize all comments and JSDoc to Spanish (Phase 5)`
+
+---
+
+# AI Command Center — Plan
+
+## Problem
+ForgeOS does not have an AI provider management section. Users of OpenAI and MiniMax have no way to monitor token/credit usage, configure API keys, or get a usage overview within the app. The system must be extensible: adding a future provider should only require creating a new file without touching existing code.
+
+## Solution
+Implement an "AI Command Center" section in the sidebar with a plugin-based architecture using a provider registry. Active providers (OpenAI, MiniMax) fetch real-time usage data via IPC (main process). Stub providers (Claude, Gemini, Copilot) appear as "Coming Soon" cards. API keys are encrypted per GitHub profile using the existing `safeStorage` mechanism. A dedicated page at `src/pages/AI/AICenter.tsx` displays all provider cards.
+
+---
+
+### Feature 1: Core Architecture — Interface, Registry & Provider Metadata Files
+
+  - [x] Create `src/services/ai/ai-provider.interface.ts`
+  - [x] Create `src/services/ai/ai-registry.ts`
+  - [x] Create `src/services/ai/openai.provider.ts`
+  - [x] Create `src/services/ai/minimax.provider.ts`
+  - [x] Create `src/services/ai/claude.provider.ts`
+  - [x] Create `src/services/ai/gemini.provider.ts`
+  - [x] Create `src/services/ai/copilot.provider.ts`
+  - [x] Run TypeScript build check — sin errores en `src/services/ai/`
+  - [x] Commit
+
+### Feature 2: IPC Layer — Main Process AI Handlers & Fetch Functions
+
+  - [x] Add AI channel constants to `src/constants/ipc.constants.ts`
+  - [x] Create `electron/ipc/ai-providers/openai.fetch.ts`
+  - [x] Create `electron/ipc/ai-providers/minimax.fetch.ts`
+  - [x] Create `electron/ipc/ai.ipc.ts`
+  - [x] Register `registerAIHandlers()` in `electron/main.ts`
+  - [x] Expose AI channels in `electron/preload.ts`
+  - [x] Run TypeScript build check
+  - [ ] Commit
+
+### Feature 3: Renderer Service Layer — ipc.bridge, ai.service & ai.store
+
+  - [ ] Add 7 typed wrappers to `src/services/ipc.bridge.ts`
+  - [ ] Create `src/services/ai.service.ts`
+  - [ ] Create `src/store/ai.store.ts`
+  - [ ] Run TypeScript build check
+  - [ ] Commit
+
+### Feature 4: UI Layer — AICenter Page, Provider Cards & Config Modal
+
+  - [ ] Create `src/pages/AI/AICenter.tsx`
+  - [ ] Create `src/pages/AI/components/AIProviderCard.tsx`
+  - [ ] Create `src/pages/AI/components/AIProviderStubCard.tsx`
+  - [ ] Create `src/pages/AI/components/AIConfigModal.tsx`
+  - [ ] Run TypeScript build check
+  - [ ] Commit
+
+### Feature 5: i18n, Routes, Sidebar & App Routing
+
+  - [ ] Add `ai.*` translation keys to `src/i18n/translations.ts`
+  - [ ] Add `AI: '/ai'` to `src/constants/routes.constants.ts`
+  - [ ] Add AI nav item to `src/components/Layout/Sidebar.tsx`
+  - [ ] Add AI route to `src/App.tsx`
+  - [ ] Run TypeScript build check
+  - [ ] Commit
+
+### Feature 6: Documentation — docs/ai-providers.md
+
+  - [ ] Create `docs/ai-providers.md`
+  - [ ] Run final TypeScript build check
+  - [ ] Commit

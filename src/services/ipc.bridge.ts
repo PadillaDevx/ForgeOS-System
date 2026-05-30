@@ -10,7 +10,7 @@ import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession } from '../types/session.types'
 import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
-import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics } from '../types/project.types'
+import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount } from '../types/project.types'
 import type {
     ValidationPhase,
     ValidationPhaseWithProgress,
@@ -552,4 +552,59 @@ export function validationTemplatesApply(
     return getApi().validationTemplatesApply(projectId, templateId, mode) as Promise<
         IpcResponse<{ createdPhases: number; createdItems: number }>
     >
+}
+
+// ─── Project Notes ─────────────────────────────────────────────────────────────
+
+/**
+ * Lista todas las notas de un proyecto.
+ */
+export function projectNotesList(projectId: string): Promise<IpcResponse<ProjectNote[]>> {
+    return getApi().projectNotesList(projectId) as Promise<IpcResponse<ProjectNote[]>>
+}
+
+/**
+ * Crea una nueva nota en un proyecto.
+ */
+export function projectNotesCreate(
+    projectId: string,
+    input: { title?: string; content?: string }
+): Promise<IpcResponse<ProjectNote>> {
+    return getApi().projectNotesCreate(projectId, input) as Promise<IpcResponse<ProjectNote>>
+}
+
+/**
+ * Actualiza el título y/o contenido de una nota existente.
+ */
+export function projectNotesUpdate(
+    id: string,
+    input: { title?: string; content?: string }
+): Promise<IpcResponse<ProjectNote>> {
+    return getApi().projectNotesUpdate(id, input) as Promise<IpcResponse<ProjectNote>>
+}
+
+/**
+ * Elimina permanentemente una nota de proyecto.
+ */
+export function projectNotesDelete(id: string): Promise<IpcResponse<void>> {
+    return getApi().projectNotesDelete(id) as Promise<IpcResponse<void>>
+}
+
+// ─── Project History ──────────────────────────────────────────────────────────
+
+/**
+ * Devuelve el historial mensual de actividad de un proyecto.
+ */
+export function getProjectMonthlyHistory(projectId: string): Promise<IpcResponse<MonthlyProgress[]>> {
+    return getApi().getProjectMonthlyHistory(projectId) as Promise<IpcResponse<MonthlyProgress[]>>
+}
+
+/**
+ * Devuelve el conteo de actividad por día para un mes específico.
+ */
+export function getProjectDailyForMonth(
+    projectId: string,
+    ym: string
+): Promise<IpcResponse<DayCount[]>> {
+    return getApi().getProjectDailyForMonth(projectId, ym) as Promise<IpcResponse<DayCount[]>>
 }

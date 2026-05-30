@@ -1,0 +1,1232 @@
+{
+    "project": "HematoDX",
+    "version": "1.0.0",
+    "description": "Checklist de validación detallado por módulo, rol y estado de implementación",
+    "roles": {
+        "admin": {
+            "label": "Administrador",
+            "color": "#f59e0b",
+            "can": [
+                "Ver estadísticas globales de todos los usuarios",
+                "Ver estudios de todos los usuarios",
+                "Buscar cualquier paciente del sistema",
+                "Crear, editar y desactivar usuarios",
+                "Cambiar estado de cualquier estudio",
+                "Ver registro de actividad",
+                "Acceder a configuración global"
+            ],
+            "cannot": [
+                "Validar estudios clínicamente",
+                "Tiene función administrativa, no clínica"
+            ]
+        },
+        "hematologist": {
+            "label": "Hematólogo/Oncólogo",
+            "color": "#3b82f6",
+            "can": [
+                "Ver solo sus propios estudios",
+                "Ver solo sus propios pacientes",
+                "Crear nuevos estudios",
+                "Subir imágenes microscópicas",
+                "Usar todas las herramientas del canvas",
+                "Llenar diagnóstico completo",
+                "Registrar estudios complementarios",
+                "Llenar tabla de laboratorio",
+                "VALIDAR estudios (mover a Completado)",
+                "Ver cálculos automáticos"
+            ],
+            "cannot": [
+                "Ver estudios de otros usuarios",
+                "Ver pacientes de otros usuarios",
+                "Acceder al panel de administración",
+                "Gestionar usuarios"
+            ]
+        },
+        "pathologist": {
+            "label": "Patólogo",
+            "color": "#14b8a6",
+            "can": [
+                "Ver solo sus propios estudios",
+                "Ver solo sus propios pacientes",
+                "Crear nuevos estudios",
+                "Subir imágenes microscópicas",
+                "Usar todas las herramientas del canvas",
+                "Llenar diagnóstico completo",
+                "VALIDAR estudios (mover a Completado)"
+            ],
+            "cannot": [
+                "Ver estudios de otros usuarios",
+                "Ver pacientes de otros usuarios",
+                "Acceder al panel de administración",
+                "Gestionar usuarios"
+            ]
+        },
+        "physician": {
+            "label": "Médico Tratante",
+            "color": "#a78bfa",
+            "can": [
+                "Ver solo sus propios estudios",
+                "Ver solo sus propios pacientes",
+                "Crear nuevos estudios",
+                "Subir imágenes",
+                "Usar herramientas básicas del canvas",
+                "Llenar datos clínicos del paciente",
+                "Registrar tratamiento y notas"
+            ],
+            "cannot": [
+                "VALIDAR estudios — botón no debe aparecer",
+                "Mover estado a Completado",
+                "Ver estudios de otros usuarios",
+                "Acceder al panel de administración",
+                "Gestionar usuarios"
+            ]
+        }
+    },
+    "modules": [
+        {
+            "id": "MOD-01",
+            "name": "Autenticación y sesión",
+            "status": "partial",
+            "priority": "P0",
+            "items": [
+                {
+                    "id": "AUTH-01",
+                    "feature": "Pantalla de login",
+                    "description": "Formulario con email y contraseña, validación de campos vacíos antes de llamar al servicio",
+                    "status": "implemented",
+                    "works": true,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Campos vacíos → mensaje de validación, no llama al servicio",
+                        "Email con formato inválido → error visible",
+                        "Credenciales correctas → redirige al dashboard del rol"
+                    ],
+                    "notes": "Verificar que el mensaje de error sea visible y claro"
+                },
+                {
+                    "id": "AUTH-02",
+                    "feature": "Login rol admin",
+                    "description": "admin@hematodx.mx / Admin2024! → redirige a dashboard panorámico con todos los estudios",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "admin"
+                    ],
+                    "test_cases": [
+                        "Login admin → URL cambia a /dashboard o /admin",
+                        "Dashboard muestra estudios de TODOS los usuarios",
+                        "Menú lateral muestra: Panel, Usuarios, Registro actividad, Configuración"
+                    ]
+                },
+                {
+                    "id": "AUTH-03",
+                    "feature": "Login rol hematólogo",
+                    "description": "hematologo@hematodx.mx / Hema2024! → dashboard con solo sus estudios, botón validar visible",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "hematologist"
+                    ],
+                    "test_cases": [
+                        "Login hematólogo → solo ve sus estudios",
+                        "Botón Validar visible en sus estudios",
+                        "Panel admin NO visible en menú lateral"
+                    ]
+                },
+                {
+                    "id": "AUTH-04",
+                    "feature": "Login rol patólogo",
+                    "description": "patologo@hematodx.mx / Path2024! → dashboard con solo sus estudios, botón validar visible",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "pathologist"
+                    ],
+                    "test_cases": [
+                        "Login patólogo → solo ve sus estudios",
+                        "Botón Validar visible",
+                        "Panel admin NO visible"
+                    ]
+                },
+                {
+                    "id": "AUTH-05",
+                    "feature": "Login rol médico tratante",
+                    "description": "medico@hematodx.mx / Med2024! → dashboard con solo sus estudios, SIN botón validar",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "physician"
+                    ],
+                    "test_cases": [
+                        "Login médico → solo ve sus estudios",
+                        "Botón Validar NO aparece en ningún estudio",
+                        "Panel admin NO visible"
+                    ]
+                },
+                {
+                    "id": "AUTH-06",
+                    "feature": "Error con credenciales incorrectas",
+                    "description": "Mensaje de error visible, no rompe la UI, no redirige",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Password incorrecto → mensaje 'Credenciales incorrectas'",
+                        "Email inexistente → mismo mensaje genérico (no revelar cuál está mal)",
+                        "Formulario sigue visible para reintentar"
+                    ]
+                },
+                {
+                    "id": "AUTH-07",
+                    "feature": "Logout limpia sesión",
+                    "description": "Al cerrar sesión se elimina el token de localStorage y redirige a /login",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Click logout → redirige a /login",
+                        "Acceder a /dashboard después de logout → redirige a /login",
+                        "localStorage no contiene datos de sesión"
+                    ]
+                },
+                {
+                    "id": "AUTH-08",
+                    "feature": "Sesión persiste al recargar",
+                    "description": "Usuario autenticado recarga página y sigue en su dashboard",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Login → F5 → sigue en dashboard con mismo rol",
+                        "Nombre y rol visibles en topbar tras recarga",
+                        "Datos cargados son los correctos para ese rol"
+                    ]
+                },
+                {
+                    "id": "AUTH-09",
+                    "feature": "Rutas protegidas por rol",
+                    "description": "Acceder a cualquier ruta sin sesión redirige a /login. Rutas de admin inaccesibles para otros roles",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "URL directa a /dashboard sin login → /login",
+                        "URL directa a /admin con rol physician → /login o /forbidden",
+                        "URL directa a /studies sin login → /login"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "MOD-02",
+            "name": "Dashboard y navegación",
+            "status": "partial",
+            "priority": "P0",
+            "items": [
+                {
+                    "id": "DASH-01",
+                    "feature": "Dashboard panorámico admin",
+                    "description": "Admin ve 4 tarjetas: total activos, pendientes, completados, requieren revisión — con datos de TODOS los usuarios",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "admin"
+                    ],
+                    "test_cases": [
+                        "Total activos = suma estudios de todos los usuarios",
+                        "Pendientes = estudios con status in_analysis de todos",
+                        "Completados = estudios completed de todos",
+                        "Requieren revisión = estudios requires_review de todos",
+                        "Lista debajo muestra estudios de todos los usuarios con nombre de creador"
+                    ]
+                },
+                {
+                    "id": "DASH-02",
+                    "feature": "Dashboard usuario normal",
+                    "description": "Hematólogo, patólogo y médico ven estadísticas y estudios SOLO propios",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "hematologist",
+                        "pathologist",
+                        "physician"
+                    ],
+                    "test_cases": [
+                        "Crear estudio con usuario A → no aparece en dashboard de usuario B",
+                        "Estadísticas solo cuentan estudios propios",
+                        "Búsqueda solo devuelve resultados propios"
+                    ]
+                },
+                {
+                    "id": "DASH-03",
+                    "feature": "Panel de administración exclusivo para admin",
+                    "description": "Menú Panel, Usuarios, Registro de actividad solo visible para admin",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "admin"
+                    ],
+                    "test_cases": [
+                        "Admin ve menú: Panel, Usuarios, Registro actividad, Configuración",
+                        "Hematólogo NO ve esas opciones en su menú",
+                        "Patólogo NO ve esas opciones",
+                        "Médico NO ve esas opciones"
+                    ]
+                },
+                {
+                    "id": "DASH-04",
+                    "feature": "Buscador multi-criterio",
+                    "description": "Buscar estudios por nombre del paciente, ID de estudio, diagnóstico o tipo de muestra",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Buscar nombre paciente → aparecen sus estudios",
+                        "Buscar HEM-... → aparece ese estudio",
+                        "Buscar 'leucemia' → aparecen estudios con ese diagnóstico",
+                        "Búsqueda vacía → muestra todos los propios (o todos si es admin)"
+                    ]
+                },
+                {
+                    "id": "DASH-05",
+                    "feature": "Badges de estado con colores correctos",
+                    "description": "Cada estado tiene su color: análisis=azul, completado=verde, revisión=rojo, pendiente=amarillo",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "En análisis → badge azul",
+                        "Completado → badge verde",
+                        "Requiere revisión → badge rojo/naranja",
+                        "Pendiente → badge amarillo/gris"
+                    ]
+                },
+                {
+                    "id": "DASH-06",
+                    "feature": "Lista de usuarios en panel admin",
+                    "description": "Admin puede ver todos los usuarios con nombre, email, rol y estado activo/inactivo",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "admin"
+                    ],
+                    "test_cases": [
+                        "Sección Usuarios muestra los 4 usuarios seed",
+                        "Cada fila: nombre, email, rol (con color), estado",
+                        "Admin puede desactivar/activar usuarios",
+                        "Admin puede crear nuevo usuario desde esta vista"
+                    ]
+                },
+                {
+                    "id": "DASH-07",
+                    "feature": "Registro de actividad",
+                    "description": "Admin puede ver log de acciones: quién creó qué estudio, cuándo, qué cambios de estado",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "admin"
+                    ],
+                    "test_cases": [
+                        "Sección Registro actividad muestra eventos ordenados por fecha",
+                        "Cada evento: usuario, acción, objeto afectado, timestamp",
+                        "Filtrable por usuario o por tipo de acción"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "MOD-03",
+            "name": "Gestión de pacientes y estudios",
+            "status": "partial",
+            "priority": "P0",
+            "items": [
+                {
+                    "id": "STU-01",
+                    "feature": "Crear nuevo estudio con ID automático",
+                    "description": "El ID se genera con formato HEM-YYYYMMDD-XXXX sin intervención del usuario",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "admin",
+                        "hematologist",
+                        "pathologist",
+                        "physician"
+                    ],
+                    "test_cases": [
+                        "Click Nuevo estudio → formulario abre",
+                        "ID generado automáticamente con fecha de hoy",
+                        "Dos estudios mismo día → IDs únicos",
+                        "ID visible en breadcrumb y en lista"
+                    ]
+                },
+                {
+                    "id": "STU-02",
+                    "feature": "Datos del paciente",
+                    "description": "Nombre completo, ID/folio del paciente, edad y sexo — obligatorios salvo folio",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Nombre: requerido",
+                        "ID paciente: generado o manual",
+                        "Edad: numérico, requerido",
+                        "Sexo: M/F/Otro, requerido"
+                    ]
+                },
+                {
+                    "id": "STU-03",
+                    "feature": "Tipo de muestra define árbol de etiquetado",
+                    "description": "Seleccionar el tipo de muestra debe cambiar el árbol de opciones en el módulo de etiquetado",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Sangre periférica → etiquetado: leucocitos/eritrocitos/plaquetas",
+                        "Médula ósea → etiquetado: series mieloide/eritroide/megacariocítica/linfoide",
+                        "Ganglio linfático → etiquetado: zonas + arquitectura + microambiente",
+                        "Tejido sólido → etiquetado: células tumorales/estroma/infiltrado"
+                    ]
+                },
+                {
+                    "id": "STU-04",
+                    "feature": "Calidad de muestra y tinción",
+                    "description": "Dropdown calidad (adecuada/subóptima/no valorable) y tinción (Wright/Giemsa/Otra)",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Seleccionar calidad → se guarda",
+                        "Seleccionar tinción → se guarda",
+                        "Tinción Otra → aparece input de texto libre",
+                        "Valores persisten al recargar"
+                    ]
+                },
+                {
+                    "id": "STU-05",
+                    "feature": "Estados del estudio y cambio por rol",
+                    "description": "4 estados posibles, solo hematólogo y patólogo pueden mover a Completado",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Estado inicial al crear = En análisis",
+                        "Hematólogo puede mover a Completado ✓",
+                        "Patólogo puede mover a Completado ✓",
+                        "Médico tratante NO puede mover a Completado ✗",
+                        "Admin puede mover a cualquier estado (gestión)"
+                    ]
+                },
+                {
+                    "id": "STU-06",
+                    "feature": "Historial y búsqueda de estudios",
+                    "description": "Cada usuario ve su historial completo con buscador tipo expediente",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Sección Historial muestra todos los estudios del usuario ordenados por fecha",
+                        "Filtrable por estado",
+                        "Búsqueda por paciente, diagnóstico, muestra",
+                        "Admin ve historial de todos los usuarios"
+                    ]
+                },
+                {
+                    "id": "STU-07",
+                    "feature": "Datos persisten en localStorage",
+                    "description": "Todos los cambios al formulario de estudio se guardan y se recuperan al recargar",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Crear estudio → recargar → sigue existiendo",
+                        "Editar diagnóstico → recargar → cambio persiste",
+                        "Agregar nota → recargar → nota persiste",
+                        "Cambiar estado → recargar → estado persiste"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "MOD-04",
+            "name": "Visor de imágenes y canvas Konva",
+            "status": "partial",
+            "priority": "P0",
+            "items": [
+                {
+                    "id": "CANVAS-01",
+                    "feature": "Subida de imagen al canvas",
+                    "description": "El usuario sube una imagen y se muestra en el canvas de Konva centrada y escalada",
+                    "status": "implemented",
+                    "works": true,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Subir .jpg → aparece en canvas centrada",
+                        "Subir .png → aparece centrada",
+                        "Imagen grande (>5MB) → carga sin congelar UI",
+                        "Badge superior izquierdo muestra tipo de muestra y aumento"
+                    ]
+                },
+                {
+                    "id": "CANVAS-02",
+                    "feature": "Estado activeTool controla comportamiento del canvas",
+                    "description": "Existe un estado activeTool que cambia qué hace el canvas al hacer click/drag",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Estado activeTool existe: select|rect|circle|polygon|brush|pan|measure",
+                        "Cada botón de toolbar llama a setActiveTool()",
+                        "handleMouseDown consulta activeTool antes de actuar",
+                        "Solo un tool activo a la vez"
+                    ]
+                },
+                {
+                    "id": "CANVAS-03",
+                    "feature": "Herramienta Pan/Mover funciona",
+                    "description": "Con Pan activo, el drag desplaza la imagen sin crear regiones",
+                    "status": "implemented",
+                    "works": true,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Activar Mover → cursor cambia a mano",
+                        "Drag → imagen se desplaza",
+                        "Click derecho también activa pan",
+                        "Las regiones se mueven junto con la imagen"
+                    ]
+                },
+                {
+                    "id": "CANVAS-04",
+                    "feature": "Zoom in/out con botones y scroll",
+                    "description": "Zoom funciona con botones de toolbar y con scroll del mouse",
+                    "status": "implemented",
+                    "works": true,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Botón Zoom + → imagen se acerca",
+                        "Botón Zoom - → imagen se aleja",
+                        "Scroll arriba → zoom in centrado en cursor",
+                        "Scroll abajo → zoom out centrado en cursor"
+                    ]
+                },
+                {
+                    "id": "CANVAS-05",
+                    "feature": "Reset zoom",
+                    "description": "Botón Reset regresa a 100% con imagen centrada",
+                    "status": "implemented",
+                    "works": true,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Zoom extremo → click Reset → imagen vuelve a tamaño inicial centrada",
+                        "Pan lejos → click Reset → imagen vuelve al centro"
+                    ]
+                },
+                {
+                    "id": "CANVAS-06",
+                    "feature": "Brillo y contraste con sliders",
+                    "description": "Herramienta Brillo abre dos sliders (-100 a +100) que aplican filtros en tiempo real sobre la imagen en Konva",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Activar Brillo → aparecen slider Brillo y slider Contraste",
+                        "Mover slider → imagen se actualiza en tiempo real",
+                        "Rango: -100 a +100 para cada uno",
+                        "Cerrar sliders → ajustes se mantienen aplicados"
+                    ]
+                },
+                {
+                    "id": "CANVAS-07",
+                    "feature": "Galería de imágenes con sesiones independientes",
+                    "description": "Múltiples imágenes por estudio, cada una guarda sus propias anotaciones",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Subir 3 imágenes → galería muestra 3 thumbnails",
+                        "Click thumbnail → carga esa imagen en canvas",
+                        "Imagen activa tiene borde azul",
+                        "Imagen con anotaciones tiene badge verde checkmark",
+                        "Cambiar de imagen → anotaciones de cada una se preservan",
+                        "Contador '2/3' visible"
+                    ]
+                },
+                {
+                    "id": "CANVAS-08",
+                    "feature": "Mini mapa con viewport",
+                    "description": "Caja 110x75px en esquina inferior derecha que muestra la imagen miniaturizada con rectángulo de zona visible",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Mini mapa visible en esquina inferior derecha del canvas",
+                        "Muestra versión miniaturizada de la imagen",
+                        "Rectángulo azul indica zona visible actual",
+                        "Al hacer zoom o pan, el rectángulo se actualiza"
+                    ]
+                },
+                {
+                    "id": "CANVAS-09",
+                    "feature": "Barra inferior con diferencial celular",
+                    "description": "Barra inferior del canvas muestra en tiempo real el conteo porcentual de tipos celulares etiquetados",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Sin etiquetas → barra muestra 'Sin diferencial'",
+                        "Con etiquetas → muestra: ● Mieloides 48% ● Eritroides 22%...",
+                        "Se actualiza cada vez que se asigna una etiqueta",
+                        "Colores de puntos corresponden al tipo celular"
+                    ]
+                },
+                {
+                    "id": "CANVAS-10",
+                    "feature": "Cursor cambia según herramienta activa",
+                    "description": "El cursor del canvas refleja visualmente qué herramienta está activa",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Pan activo → cursor: grab",
+                        "Rect/Circle/Polygon/Brush/Measure → cursor: crosshair",
+                        "Select → cursor: default",
+                        "Dragging con pan → cursor: grabbing"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "MOD-05",
+            "name": "Herramientas de dibujo y segmentación",
+            "status": "partial",
+            "priority": "P0",
+            "items": [
+                {
+                    "id": "DRAW-01",
+                    "feature": "Herramienta Rectángulo crea región",
+                    "description": "Con Rect activo, drag sobre canvas crea un rectángulo que se guarda como región",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Activar Rect → cursor crosshair",
+                        "Drag → preview en tiempo real",
+                        "Soltar → rectángulo guardado con color y número",
+                        "Rectángulo <5px no se crea",
+                        "Herramienta vuelve a Select automáticamente"
+                    ]
+                },
+                {
+                    "id": "DRAW-02",
+                    "feature": "Herramienta Círculo crea región",
+                    "description": "Con Círculo activo, drag crea un círculo desde el punto de origen",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Activar Circ → cursor crosshair",
+                        "Drag → preview circular en tiempo real",
+                        "Soltar → círculo guardado",
+                        "Radio <5px no se crea",
+                        "Herramienta vuelve a Select automáticamente"
+                    ]
+                },
+                {
+                    "id": "DRAW-03",
+                    "feature": "Herramienta Polígono crea región con múltiples puntos",
+                    "description": "Click agrega vértices con línea punteada de preview, doble clic cierra el polígono",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Activar Políg → cursor crosshair",
+                        "Click 1,2,3 → puntos conectados con línea punteada blanca",
+                        "Cada punto tiene indicador visual (círculo pequeño)",
+                        "Doble clic → polígono se cierra y guarda",
+                        "Menos de 3 puntos → no se crea",
+                        "Herramienta vuelve a Select automáticamente"
+                    ]
+                },
+                {
+                    "id": "DRAW-04",
+                    "feature": "Herramienta Pincel traza freehand",
+                    "description": "Con Pincel, drag traza línea continua suavizada (tension 0.5)",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Activar Pincel → cursor de pincel",
+                        "Drag → línea continua y suave",
+                        "Soltar → trazo guardado como región",
+                        "Herramienta vuelve a Select automáticamente"
+                    ]
+                },
+                {
+                    "id": "DRAW-05",
+                    "feature": "Herramienta Seleccionar permite mover regiones",
+                    "description": "Con Select activo, click selecciona región, drag la mueve",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Click en región → se selecciona (borde más grueso)",
+                        "Drag en región seleccionada → se mueve",
+                        "Click en área vacía → deselecciona",
+                        "Región seleccionada muestra handles de resize"
+                    ]
+                },
+                {
+                    "id": "DRAW-06",
+                    "feature": "Borrar región seleccionada",
+                    "description": "Botón Borrar elimina solo la región seleccionada actualmente",
+                    "status": "implemented",
+                    "works": true,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Sin selección → botón deshabilitado",
+                        "Con selección → click Borrar → región desaparece",
+                        "Otras regiones no se ven afectadas",
+                        "Conteo de etiquetas se actualiza"
+                    ]
+                },
+                {
+                    "id": "DRAW-07",
+                    "feature": "Deshacer y Rehacer",
+                    "description": "Ctrl+Z deshace última acción, Ctrl+Y la rehace",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Dibujar región → Ctrl+Z → región desaparece",
+                        "Ctrl+Z → Ctrl+Y → región vuelve",
+                        "Botón Deshacer en toolbar funciona igual",
+                        "Historial de mínimo 10 pasos"
+                    ]
+                },
+                {
+                    "id": "DRAW-08",
+                    "feature": "Limpiar todo con confirmación",
+                    "description": "Botón Limpiar borra todas las regiones pero pide confirmación primero",
+                    "status": "implemented",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Click Limpiar → dialog de confirmación aparece",
+                        "Confirmar → todas las regiones borradas",
+                        "Cancelar → regiones se mantienen",
+                        "Conteo de etiquetas vuelve a 0"
+                    ]
+                },
+                {
+                    "id": "DRAW-09",
+                    "feature": "Herramienta Medir con cálculo en µm",
+                    "description": "Drag dibuja línea amarilla punteada, al soltar muestra distancia calculada según el aumento del estudio",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Activar Medir → cursor crosshair",
+                        "Drag → línea amarilla punteada en tiempo real",
+                        "Soltar → texto 'XX.X µm' junto a la línea",
+                        "Aumento 40x → factor 0.25 µm/pixel",
+                        "Aumento 100x → factor 0.10 µm/pixel",
+                        "Cambiar de herramienta → línea desaparece"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "MOD-06",
+            "name": "Etiquetado clínico jerárquico",
+            "status": "missing",
+            "priority": "P0",
+            "items": [
+                {
+                    "id": "LABEL-01",
+                    "feature": "Panel de etiquetado se activa al dibujar región",
+                    "description": "Al terminar de dibujar, el panel derecho salta automáticamente al formulario de etiquetado",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Dibujar rectángulo → panel derecho muestra 'Etiquetar' activo",
+                        "Aviso muestra: 'Región #XXX seleccionada'",
+                        "Foco automático en el primer campo del formulario"
+                    ]
+                },
+                {
+                    "id": "LABEL-02",
+                    "feature": "Árbol sangre periférica",
+                    "description": "Para muestra sangre periférica el árbol tiene: Leucocitos→subtipo, Eritrocitos→subtipo, Plaquetas→subtipo",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Nivel 1: Leucocitos | Eritrocitos | Plaquetas | Otro",
+                        "Leucocitos → Nivel 2: Blastos|Neutrófilos(banda/seg)|Linfocitos(normal/atípico)|Monocitos|Eosinófilos|Basófilos|Células plasmáticas|Otro",
+                        "Eritrocitos → Nivel 2: Normal|Microcito|Macrocito|Esferocito|Eliptocito|Drepanocito|Esquistocito|Acantocito|Policromasia|Otro",
+                        "Plaquetas → Nivel 2: Normal|Gigante|Hipogranular|Agregados|Otro"
+                    ]
+                },
+                {
+                    "id": "LABEL-03",
+                    "feature": "Árbol médula ósea",
+                    "description": "Para muestra médula ósea el árbol tiene las series celulares con campos adicionales",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Nivel 1: Serie mieloide|eritroide|megacariocítica|linfoide|Células especiales",
+                        "Mieloide → Mieloblasto|Promielocito|Mielocito|Metamielocito|N.banda|N.segmentado|Eosinófilo|Basófilo",
+                        "Eritroide → Proeritroblasto|Eritroblasto basófilo|policromatófilo|ortocromático|Eritrocito",
+                        "Megacariocítica → Megacarioblasto|Megacariocito hipogranular|maduro|Plaquetas cúmulo",
+                        "Linfoide → Linfocito maduro|Célula plasmática|Linfoblasto",
+                        "Especiales → Gaucher|Macrófago|Mastocito|Osteoblasto|Osteoclasto",
+                        "Campos adicionales: Relación M:E (numérico), Celularidad global (normo/hiper/hipo)"
+                    ]
+                },
+                {
+                    "id": "LABEL-04",
+                    "feature": "Árbol ganglio linfático",
+                    "description": "Para muestra ganglio el árbol tiene zonas, arquitectura y microambiente tumoral",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Zona folicular → Centrocito|Centroblasto|Cél.manto|Cél.zona marginal",
+                        "Zona paracortical → Linfocito T|NK|Inmunoblasto|Reed-Sternberg|Lacunar",
+                        "Zona sinusal → Histiocito sinusal|Macrófago",
+                        "Arquitectura (multi-select): Difuso|Nodular|Folicular|Borramiento parcial|Borramiento completo",
+                        "Microambiente (multi-select): Fibrosis|Necrosis|Infiltrado inflamatorio|Vascularización"
+                    ]
+                },
+                {
+                    "id": "LABEL-05",
+                    "feature": "Árbol tejido sólido",
+                    "description": "Para biopsia de tejido sólido el árbol tiene células tumorales, estroma, infiltrado, distribución y patrón",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Células tumorales → Pleomórficas|Monomórficas|Con mitosis|Con necrosis tumoral",
+                        "Estroma → Fibroso|Mixoide|Vascular",
+                        "Infiltrado → Linfocítico|Neutrofílico|Eosinofílico|Mixto",
+                        "Distribución: Monomorfa|Polimorfa",
+                        "Patrón: Difuso|Nodular|Folicular|Sólido|Trabecular"
+                    ]
+                },
+                {
+                    "id": "LABEL-06",
+                    "feature": "Color de región según tipo celular asignado",
+                    "description": "Al asignar etiqueta la región toma el color correspondiente a su tipo celular",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Leucocitos/Mieloide → #3b82f6 azul",
+                        "Eritroide/Eritrocitos → #ef4444 rojo",
+                        "Megacariocítico/Plaquetas → #f59e0b naranja",
+                        "Linfoide/Linfocitos → #22c55e verde",
+                        "Células especiales → #a855f7 morado",
+                        "Tejido/Arquitectura → #14b8a6 teal",
+                        "Sin etiquetar → #6b7280 gris con ícono advertencia"
+                    ]
+                },
+                {
+                    "id": "LABEL-07",
+                    "feature": "Label visible sobre la región en canvas",
+                    "description": "Nombre del tipo celular aparece como etiqueta sobre la región dibujada en Konva",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Asignar Mieloblasto → texto 'Mieloblasto' visible sobre la región",
+                        "Label tiene fondo del color del tipo con texto contrastante",
+                        "Label no se sale del canvas al hacer zoom"
+                    ]
+                },
+                {
+                    "id": "LABEL-08",
+                    "feature": "Recuento celular en tiempo real",
+                    "description": "Panel de Recuento muestra conteo y porcentaje de cada tipo celular, se actualiza al asignar etiqueta",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Primera etiqueta Mieloblasto → Mieloblasto: 1 (100%)",
+                        "Segunda etiqueta Eritroblasto → Mieloblasto: 50%, Eritroblasto: 50%",
+                        "Barras de progreso proporcionales actualizadas",
+                        "Eliminar región → conteo se recalcula"
+                    ]
+                },
+                {
+                    "id": "LABEL-09",
+                    "feature": "Tabla de objetos anotados",
+                    "description": "Tabla en panel derecho lista todas las regiones con ID, etiqueta, forma e imagen",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Crear región → aparece en tabla con ID #1001, #1002...",
+                        "Columnas: ID | Etiqueta | Forma | Imagen | Acciones",
+                        "Click en fila → canvas centra y selecciona esa región",
+                        "Botón editar etiqueta en tabla",
+                        "Botón eliminar región desde tabla"
+                    ]
+                },
+                {
+                    "id": "LABEL-10",
+                    "feature": "Campo Otro permite texto libre",
+                    "description": "En cualquier nivel del árbol, opción Otro habilita un input de texto para nombre personalizado",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Seleccionar Otro en Nivel 1 → aparece input texto",
+                        "Escribir nombre → se guarda como etiqueta de la región",
+                        "Etiqueta personalizada aparece en tabla y recuento"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "MOD-07",
+            "name": "Diagnóstico en cascada",
+            "status": "missing",
+            "priority": "P1",
+            "items": [
+                {
+                    "id": "DX-01",
+                    "feature": "Dropdown diagnóstico presuntivo",
+                    "description": "7 opciones de diagnóstico presuntivo en dropdown",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Neoplasia mieloide | Neoplasia linfoide | Neoplasia células plasmáticas | Neoplasias ambiguas | Neoplasias histiocíticas | Falla medular | Condiciones no neoplásicas",
+                        "Al seleccionar → se guarda inmediatamente",
+                        "Al seleccionar → dropdown confirmado se resetea y recarga"
+                    ]
+                },
+                {
+                    "id": "DX-02",
+                    "feature": "Dropdown diagnóstico confirmado filtrado por presuntivo",
+                    "description": "Las opciones del confirmado cambian según el presuntivo seleccionado",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Presuntivo: Neoplasia mieloide → confirmado: LMA|NMP|NMD|NMD-NMP",
+                        "Presuntivo: Neoplasia linfoide → confirmado: LLA-B|LLA-T|Linfoma B|Linfoma T-NK|Hodgkin",
+                        "Presuntivo: Células plasmáticas → confirmado: Mieloma|Waldenström|Amiloidosis AL",
+                        "Presuntivo: Condiciones no neoplásicas → confirmado: Reactivo|Infeccioso|Anemia(texto)|Trombocitopatía(texto)",
+                        "Cambiar presuntivo → confirmado se limpia y recarga opciones"
+                    ]
+                },
+                {
+                    "id": "DX-03",
+                    "feature": "Subtipo concatenado desde estudios complementarios",
+                    "description": "El resultado escrito en estudios complementarios se concatena automáticamente al subtipo del diagnóstico",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Seleccionar PCR/NGS + escribir 'FLT3-ITD positivo' → subtipo se llena automáticamente",
+                        "Diagnóstico final = '[presuntivo] → [confirmado] → [subtipo]'",
+                        "Múltiples estudios complementarios → subtipos concatenados con separador"
+                    ]
+                },
+                {
+                    "id": "DX-04",
+                    "feature": "Diagnóstico final concatenado visible",
+                    "description": "Una línea de texto muestra el diagnóstico completo formado por los 3 niveles",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Ejemplo: 'Neoplasia mieloide → Leucemia mieloide aguda → FLT3-ITD positivo'",
+                        "Se actualiza en tiempo real al cambiar cualquier componente",
+                        "Visible en la sección de diagnóstico y en el resumen del estudio"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "MOD-08",
+            "name": "Estudios complementarios",
+            "status": "partial",
+            "priority": "P1",
+            "items": [
+                {
+                    "id": "COMP-01",
+                    "feature": "4 tipos de estudios seleccionables",
+                    "description": "Checkboxes o botones para: Citometría de flujo, Inmunohistoquímica, Cariotipo, PCR/NGS",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Los 4 tipos aparecen como opciones seleccionables",
+                        "Pueden seleccionarse múltiples a la vez",
+                        "Al seleccionar → aparece campo de resultado"
+                    ]
+                },
+                {
+                    "id": "COMP-02",
+                    "feature": "Campo de resultado texto libre por estudio",
+                    "description": "Al seleccionar un tipo de estudio, aparece un input de texto para escribir el resultado",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Seleccionar Citometría → aparece campo texto 'Resultado citometría'",
+                        "Escribir resultado → se guarda",
+                        "Recargar → resultado persiste"
+                    ]
+                },
+                {
+                    "id": "COMP-03",
+                    "feature": "Resultado puebla subtipo diagnóstico automáticamente",
+                    "description": "Lo que se escriba en resultado de estudios complementarios se concatena al subtipo",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Escribir resultado PCR → subtipo del diagnóstico se actualiza",
+                        "Borrar resultado → subtipo se actualiza",
+                        "Múltiples estudios con resultado → todos concatenados en subtipo"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "MOD-09",
+            "name": "Notas clínicas y laboratorio",
+            "status": "partial",
+            "priority": "P1",
+            "items": [
+                {
+                    "id": "LAB-01",
+                    "feature": "Checkboxes de eventos clínicos",
+                    "description": "4 checkboxes: Síndrome anémico, Lisis tumoral, Síndrome hemorrágico, Fiebre/Neutropenia",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Los 4 checkboxes están visibles",
+                        "Seleccionar → se guarda",
+                        "Recargar → selección persiste"
+                    ]
+                },
+                {
+                    "id": "LAB-02",
+                    "feature": "Tabla de biometría hemática",
+                    "description": "Tabla con parámetros: Hemoglobina, Leucocitos, Neutrófilos, Linfocitos, Monocitos, Eosinófilos, Basófilos, Plaquetas + Reticulocitos (opcional)",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Tabla visible con filas para cada parámetro",
+                        "Cada fila: nombre parámetro | valor (numérico) | unidad",
+                        "Solo acepta valores numéricos",
+                        "Reticulocitos marcado como opcional",
+                        "Todos los valores persisten al guardar"
+                    ]
+                },
+                {
+                    "id": "LAB-03",
+                    "feature": "Cálculo automático NLR",
+                    "description": "NLR = Neutrófilos absolutos / Linfocitos absolutos, se calcula y muestra automáticamente",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Ingresar Neutrófilos: 65% y Linfocitos: 25% → NLR = 2.60",
+                        "Cambiar valor → NLR se recalcula en tiempo real",
+                        "Falta algún valor → NLR muestra '—'"
+                    ]
+                },
+                {
+                    "id": "LAB-04",
+                    "feature": "Cálculo automático PLR",
+                    "description": "PLR = Plaquetas / Linfocitos absolutos",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Plaquetas: 250000 y Linfocitos absolutos: 2000 → PLR = 125.0",
+                        "Se recalcula en tiempo real",
+                        "Falta valor → muestra '—'"
+                    ]
+                },
+                {
+                    "id": "LAB-05",
+                    "feature": "Cálculo automático MC",
+                    "description": "MC = Monocitos / Leucocitos totales * 100",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Valores ingresados → MC calculado",
+                        "Se recalcula en tiempo real",
+                        "Falta valor → muestra '—'"
+                    ]
+                },
+                {
+                    "id": "LAB-06",
+                    "feature": "Cálculo PR solo si hay reticulocitos",
+                    "description": "PR se calcula únicamente cuando el campo reticulocitos tiene valor",
+                    "status": "missing",
+                    "works": false,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Sin reticulocitos → PR no aparece o muestra 'Requiere reticulocitos'",
+                        "Con reticulocitos → PR calculado y visible",
+                        "Borrar reticulocitos → PR desaparece"
+                    ]
+                },
+                {
+                    "id": "LAB-07",
+                    "feature": "Tratamiento en texto libre",
+                    "description": "Campo de texto corto para registrar el tratamiento indicado",
+                    "status": "partial",
+                    "works": null,
+                    "roles_affected": [
+                        "all"
+                    ],
+                    "test_cases": [
+                        "Campo visible en sección de diagnóstico",
+                        "Acepta texto libre",
+                        "Persiste al guardar"
+                    ]
+                }
+            ]
+        }
+    ],
+    "summary": {
+        "status_legend": {
+            "implemented": "Implementado — verificar si funciona correctamente",
+            "partial": "Parcialmente implementado — falta algo o hay bugs",
+            "missing": "No implementado — por hacer completamente"
+        },
+        "priority_legend": {
+            "P0": "Crítico — bloquea el uso de la app",
+            "P1": "Alto — funcionalidad core incompleta",
+            "P2": "Medio — mejora importante",
+            "P3": "Bajo — nice to have"
+        },
+        "works_legend": {
+            "true": "Confirmado que funciona",
+            "false": "Confirmado que NO funciona",
+            "null": "Sin verificar — pendiente de prueba"
+        }
+    }
+}

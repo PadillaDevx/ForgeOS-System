@@ -98,6 +98,25 @@ export interface ElectronAPI {
     validationTemplatesDelete: (templateId: string) => Promise<unknown>
     validationTemplatesSaveFromProject: (projectId: string, name: string, description?: string) => Promise<unknown>
     validationTemplatesApply: (projectId: string, templateId: string, mode: 'append' | 'replace') => Promise<unknown>
+
+    // AI Providers
+    getAIProviders: () => Promise<unknown>
+    getAIUsage: (id: string) => Promise<unknown>
+    testAIConnection: (id: string, apiKey: string) => Promise<unknown>
+    saveAIKey: (providerId: string, apiKey: string) => Promise<unknown>
+    loadAIKey: (providerId: string) => Promise<unknown>
+    deleteAIKey: (providerId: string) => Promise<unknown>
+    loadAllAIKeys: () => Promise<unknown>
+
+    // Project Notes
+    projectNotesList: (projectId: string) => Promise<unknown>
+    projectNotesCreate: (projectId: string, input: unknown) => Promise<unknown>
+    projectNotesUpdate: (id: string, input: unknown) => Promise<unknown>
+    projectNotesDelete: (id: string) => Promise<unknown>
+
+    // Project History
+    getProjectMonthlyHistory: (projectId: string) => Promise<unknown>
+    getProjectDailyForMonth: (projectId: string, ym: string) => Promise<unknown>
 }
 
 const api: ElectronAPI = {
@@ -198,6 +217,25 @@ const api: ElectronAPI = {
         ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_SAVE_FROM_PROJECT, projectId, name, description),
     validationTemplatesApply: (projectId, templateId, mode) =>
         ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_APPLY, projectId, templateId, mode),
+
+    // AI Providers
+    getAIProviders: () => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_PROVIDERS),
+    getAIUsage: (id) => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_USAGE, id),
+    testAIConnection: (id, apiKey) => ipcRenderer.invoke(IPC_CHANNELS.AI_TEST_CONNECTION, id, apiKey),
+    saveAIKey: (providerId, apiKey) => ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_KEY, providerId, apiKey),
+    loadAIKey: (providerId) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_KEY, providerId),
+    deleteAIKey: (providerId) => ipcRenderer.invoke(IPC_CHANNELS.AI_DELETE_KEY, providerId),
+    loadAllAIKeys: () => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_ALL_KEYS),
+
+    // Project Notes
+    projectNotesList: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_NOTES_LIST, projectId),
+    projectNotesCreate: (projectId, input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_NOTES_CREATE, projectId, input),
+    projectNotesUpdate: (id, input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_NOTES_UPDATE, id, input),
+    projectNotesDelete: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_NOTES_DELETE, id),
+
+    // Project History
+    getProjectMonthlyHistory: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_MONTHLY_HISTORY, projectId),
+    getProjectDailyForMonth: (projectId, ym) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_DAILY_FOR_MONTH, projectId, ym),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)

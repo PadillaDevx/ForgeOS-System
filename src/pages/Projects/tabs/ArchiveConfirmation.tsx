@@ -15,7 +15,7 @@ import type { Project } from '../../../types/project.types'
 
 export interface ArchiveConfirmationProps {
     /** ID del proyecto a archivar. */
-    projectId: number
+    projectId: string
     /** Invocado con el proyecto actualizado cuando el archivado fue exitoso. */
     onSuccess: (updated: Project) => void
 }
