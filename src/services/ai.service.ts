@@ -1,74 +1,61 @@
 /**
  * ai.service.ts
  *
- * STUBS TEMPORALES — pendientes de implementación.
- *
- * El backend de proveedores de IA fue eliminado tras un rediseño de alcance.
- * Estas funciones existen únicamente para que la UI siga compilando y
- * renderizando sin crashear. No realizan ninguna llamada IPC ni I/O.
- *
- * Cuando se reimplemente el backend, restaurar las llamadas a `ipc.bridge.ts`
- * y eliminar este aviso.
+ * Capa de servicio de IA para el renderer.
+ * Delega todas las operaciones al proceso principal a través de ipc.bridge.ts.
+ * Las API keys nunca se almacenan ni cruzan al renderer — solo flags booleanos.
  */
 
-import type { IpcResponse } from '../types/ipc.types'
+import type { AIProviderMeta, UsageData } from './ai/ai-types'
+import {
+    getAIProviders as bridgeGetAIProviders,
+    getAIUsage as bridgeGetAIUsage,
+    saveAIKey as bridgeSaveAIKey,
+    deleteAIKey as bridgeDeleteAIKey,
+    loadAllAIKeys as bridgeLoadAllAIKeys,
+} from './ipc.bridge'
 
 /**
- * Datos de uso de un proveedor de IA.
- * Definido localmente porque `ai-provider.interface.ts` fue eliminado.
+ * Obtiene el catálogo completo de proveedores de IA (activos y stubs).
+ * Retorna un array vacío si falla la llamada IPC.
  */
-export interface UsageData {
-    providerName: string
-    percentageUsed: number
-    used: number
-    limit: number
-    remaining: number
-    unit: 'tokens' | 'requests' | 'usd'
-    resetDate?: string
-    estimatedCost?: number
-    lastSync: string
-    error?: string
+export async function getAIProviders(): Promise<AIProviderMeta[]> {
+    const response = await bridgeGetAIProviders()
+    return response.success && response.data ? response.data : []
 }
 
-/** Metadatos de un proveedor de IA expuestos al renderer. */
-export interface AIProviderMeta {
-    id: string
-    name: string
-    isStub: boolean
-    officialDashboardUrl?: string
+/**
+ * Obtiene los datos de uso de un proveedor para el perfil indicado.
+ * Retorna null si no hay key configurada o si el proveedor es un stub.
+ */
+export async function getAIUsage(id: string, login: string): Promise<UsageData | null> {
+    const response = await bridgeGetAIUsage(id, login)
+    return response.success && response.data ? response.data : null
 }
 
-/** Stub: devuelve un catálogo vacío de proveedores. */
-export async function getAIProviders(): Promise<IpcResponse<AIProviderMeta[]>> {
-    return { success: true, data: [] }
+/**
+ * Guarda una API key de forma segura para el proveedor y perfil indicados.
+ * Retorna true si la operación tuvo éxito.
+ */
+export async function saveAIKey(providerId: string, apiKey: string, login: string): Promise<boolean> {
+    const response = await bridgeSaveAIKey(providerId, apiKey, login)
+    return response.success
 }
 
-/** Stub: el backend de uso no está implementado. */
-export async function getAIUsage(_id: string): Promise<IpcResponse<UsageData>> {
-    return { success: false, error: 'Not implemented yet' }
+/**
+ * Elimina la API key de un proveedor para el perfil indicado.
+ * Retorna true si la operación tuvo éxito.
+ */
+export async function deleteAIKey(providerId: string, login: string): Promise<boolean> {
+    const response = await bridgeDeleteAIKey(providerId, login)
+    return response.success
 }
 
-/** Stub: la verificación de conexión no está implementada. */
-export async function testAIConnection(_id: string, _apiKey: string): Promise<IpcResponse<boolean>> {
-    return { success: false, error: 'Not implemented yet' }
-}
-
-/** Stub: el guardado de API keys no está implementado. */
-export async function saveAIKey(_providerId: string, _apiKey: string): Promise<IpcResponse<void>> {
-    return { success: false, error: 'Not implemented yet' }
-}
-
-/** Stub: la lectura de una API key concreta devuelve siempre `null`. */
-export async function loadAIKey(_providerId: string): Promise<IpcResponse<string | null>> {
-    return { success: true, data: null }
-}
-
-/** Stub: el borrado de API keys no está implementado. */
-export async function deleteAIKey(_providerId: string): Promise<IpcResponse<void>> {
-    return { success: false, error: 'Not implemented yet' }
-}
-
-/** Stub: no hay proveedores configurados — devuelve un mapa vacío. */
-export async function loadAllAIKeys(): Promise<IpcResponse<Record<string, boolean>>> {
-    return { success: true, data: {} }
+/**
+ * Devuelve un mapa de flags indicando qué proveedores tienen API key configurada.
+ * Las API keys reales nunca se exponen al renderer.
+ */
+export async function loadAllAIKeys(login: string): Promise<Record<string, boolean>> {
+    const response = await bridgeLoadAllAIKeys(login)
+    return response.success && response.data ? response.data : {}
 }

@@ -29,10 +29,10 @@ Implement the Electron main-process side: MiniMax HTTP fetch, ai.ipc.ts handler 
 ### Feature 3: Renderer Bridge & Service
 Wire up the renderer-side service layer: update ipc.bridge.ts, rewrite ai.service.ts with real IPC calls, and fix ai.store.ts type imports.
 
-  - [ ] Add 5 typed wrapper functions to `src/services/ipc.bridge.ts` for the new AI channels, following the exact pattern of existing wrappers. Read ipc.bridge.ts first to understand the pattern. Wrappers: `getAIProviders()`, `getAIUsage(id, login)`, `saveAIKey(providerId, apiKey, login)`, `deleteAIKey(providerId, login)`, `loadAllAIKeys(login)`. Update the ElectronAPI window type in the bridge file if needed.
-  - [ ] Rewrite `src/services/ai.service.ts`: remove stubs, import UsageData and AIProviderMeta from `./ai/ai-types`. Export 5 functions calling ipc.bridge.ts wrappers: `getAIProviders()`, `getAIUsage(id, login)` — note signature change: receives `login` not `apiKey`, `saveAIKey(providerId, apiKey, login)`, `deleteAIKey(providerId, login)`, `loadAllAIKeys(login)`. Remove loadAIKey and testAIConnection. JSDoc in Spanish. < 80 lines.
-  - [ ] Update `src/store/ai.store.ts`: change import of `UsageData` and `AIProviderMeta` to come from `../services/ai/ai-types` instead of the old stub location. Rest of store unchanged.
-  - [ ] Run TypeScript build check (`npx tsc --noEmit`). Fix any errors.
+  - [x] Add 5 typed wrapper functions to `src/services/ipc.bridge.ts` for the new AI channels, following the exact pattern of existing wrappers. Read ipc.bridge.ts first to understand the pattern. Wrappers: `getAIProviders()`, `getAIUsage(id, login)`, `saveAIKey(providerId, apiKey, login)`, `deleteAIKey(providerId, login)`, `loadAllAIKeys(login)`. Update the ElectronAPI window type in the bridge file if needed.
+  - [x] Rewrite `src/services/ai.service.ts`: remove stubs, import UsageData and AIProviderMeta from `./ai/ai-types`. Export 5 functions calling ipc.bridge.ts wrappers: `getAIProviders()`, `getAIUsage(id, login)` — note signature change: receives `login` not `apiKey`, `saveAIKey(providerId, apiKey, login)`, `deleteAIKey(providerId, login)`, `loadAllAIKeys(login)`. Remove loadAIKey and testAIConnection. JSDoc in Spanish. < 80 lines.
+  - [x] Update `src/store/ai.store.ts`: change import of `UsageData` and `AIProviderMeta` to come from `../services/ai/ai-types` instead of the old stub location. Rest of store unchanged.
+  - [x] Run TypeScript build check (`npx tsc --noEmit`). Fix any errors.
   - [ ] Commit
 
 ### Feature 4: UI Adjustments

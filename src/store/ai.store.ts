@@ -8,9 +8,9 @@
  */
 
 import { create } from 'zustand'
-import type { UsageData, AIProviderMeta } from '../services/ai.service'
+import type { UsageData, AIProviderMeta } from '../services/ai/ai-types'
 
-export type { AIProviderMeta } from '../services/ai.service'
+export type { AIProviderMeta } from '../services/ai/ai-types'
 
 interface AIState {
     /** Catálogo de proveedores registrados. */

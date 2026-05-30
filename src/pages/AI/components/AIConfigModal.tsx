@@ -37,6 +37,7 @@ export function AIConfigModal({
     isOpen,
     onClose,
     onSaved,
+    currentLogin,
     isConfigured,
 }: AIConfigModalProps): React.JSX.Element | null {
     const { t } = useTranslation()
@@ -46,10 +47,6 @@ export function AIConfigModal({
     const [apiKeyInput, setApiKeyInput] = useState('')
     /** Controla si la clave se muestra en texto plano. */
     const [showKey, setShowKey] = useState(false)
-    /** Indica si la prueba de conexión está en curso. */
-    const [isTestLoading, setIsTestLoading] = useState(false)
-    /** Resultado de la prueba de conexión. */
-    const [testResult, setTestResult] = useState<'success' | 'error' | null>(null)
     /** Indica si el guardado está en curso. */
     const [isSaving, setIsSaving] = useState(false)
     /** Mensaje de error de operación. */
@@ -60,41 +57,24 @@ export function AIConfigModal({
         if (!isOpen) {
             setApiKeyInput('')
             setShowKey(false)
-            setTestResult(null)
             setErrorMsg(null)
         }
     }, [isOpen])
 
     if (!isOpen) return null
 
-    /** Prueba la clave ingresada sin guardarla. */
-    async function handleTest() {
-        if (!apiKeyInput.trim()) return
-        setIsTestLoading(true)
-        setTestResult(null)
-        setErrorMsg(null)
-        const res = await aiService.testAIConnection(providerId, apiKeyInput.trim())
-        if (res.success && res.data === true) {
-            setTestResult('success')
-        } else {
-            setTestResult('error')
-            setErrorMsg(res.error ?? 'La clave no es válida o el proveedor rechazó la conexión.')
-        }
-        setIsTestLoading(false)
-    }
-
     /** Guarda la clave cifrada y actualiza el store. */
     async function handleSave() {
         if (!apiKeyInput.trim()) return
         setIsSaving(true)
         setErrorMsg(null)
-        const res = await aiService.saveAIKey(providerId, apiKeyInput.trim())
-        if (res.success) {
-            const keysRes = await aiService.loadAllAIKeys()
-            if (keysRes.success && keysRes.data) setBulkConfigured(keysRes.data)
+        const ok = await aiService.saveAIKey(providerId, apiKeyInput.trim(), currentLogin)
+        if (ok) {
+            const keysMap = await aiService.loadAllAIKeys(currentLogin)
+            setBulkConfigured(keysMap)
             onSaved()
         } else {
-            setErrorMsg(res.error ?? 'No se pudo guardar la clave.')
+            setErrorMsg('No se pudo guardar la clave.')
         }
         setIsSaving(false)
     }
@@ -103,13 +83,13 @@ export function AIConfigModal({
     async function handleDelete() {
         setIsSaving(true)
         setErrorMsg(null)
-        const res = await aiService.deleteAIKey(providerId)
-        if (res.success) {
-            const keysRes = await aiService.loadAllAIKeys()
-            if (keysRes.success && keysRes.data) setBulkConfigured(keysRes.data)
+        const ok = await aiService.deleteAIKey(providerId, currentLogin)
+        if (ok) {
+            const keysMap = await aiService.loadAllAIKeys(currentLogin)
+            setBulkConfigured(keysMap)
             onSaved()
         } else {
-            setErrorMsg(res.error ?? 'No se pudo eliminar la clave.')
+            setErrorMsg('No se pudo eliminar la clave.')
         }
         setIsSaving(false)
     }
@@ -161,7 +141,7 @@ export function AIConfigModal({
                             id="ai-api-key"
                             type={showKey ? 'text' : 'password'}
                             value={apiKeyInput}
-                            onChange={(e) => { setApiKeyInput(e.target.value); setTestResult(null) }}
+                            onChange={(e) => { setApiKeyInput(e.target.value) }}
                             placeholder={t('ai.configModal.apiKeyPlaceholder')}
                             className="w-full rounded-lg bg-surface-container px-3 py-2 pr-10 text-body-sm text-on-surface placeholder:text-on-surface-variant/40 border border-on-surface-variant/20 focus:outline-none focus:border-primary/60"
                         />
@@ -179,19 +159,7 @@ export function AIConfigModal({
                 </div>
 
                 {/* Resultado de prueba */}
-                {testResult === 'success' && (
-                    <p className="text-body-sm text-green-400 flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                        {t('ai.configModal.connectionSuccess')}
-                    </p>
-                )}
-                {testResult === 'error' && (
-                    <p className="text-body-sm text-error flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[16px]">error</span>
-                        {errorMsg ?? t('ai.configModal.connectionFailed')}
-                    </p>
-                )}
-                {errorMsg && testResult === null && (
+                {errorMsg && (
                     <p className="text-body-sm text-error">{errorMsg}</p>
                 )}
 
@@ -211,16 +179,6 @@ export function AIConfigModal({
                     {!isConfigured && <span />}
 
                     <div className="flex items-center gap-2">
-                        {/* Probar conexión */}
-                        <button
-                            type="button"
-                            disabled={!apiKeyInput.trim() || isTestLoading || isSaving}
-                            onClick={handleTest}
-                            className="rounded-lg px-3 py-1.5 text-body-sm border border-on-surface-variant/30 text-on-surface-variant hover:border-on-surface-variant/60 hover:text-on-surface disabled:opacity-50 transition-colors focus:outline-none"
-                        >
-                            {isTestLoading ? 'Probando…' : t('ai.configModal.testConnection')}
-                        </button>
-
                         {/* Guardar */}
                         <button
                             type="button"

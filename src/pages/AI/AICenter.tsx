@@ -42,19 +42,18 @@ export default function AICenter(): React.JSX.Element {
 
     useEffect(() => {
         async function init() {
-            const providersRes = await aiService.getAIProviders()
-            if (providersRes.success && providersRes.data) {
-                setProviders(providersRes.data)
-            }
+            const providers = await aiService.getAIProviders()
+            setProviders(providers)
 
-            const keysRes = await aiService.loadAllAIKeys()
-            if (keysRes.success && keysRes.data) {
-                setBulkConfigured(keysRes.data)
+            const login = user?.login ?? ''
+            if (login) {
+                const keysMap = await aiService.loadAllAIKeys(login)
+                setBulkConfigured(keysMap)
             }
         }
         // Se ejecuta solo al montar — las dependencias son singletons estables
         init()
-    }, [setProviders, setBulkConfigured])
+    }, [setProviders, setBulkConfigured, user?.login])
 
     // ─── Separación de proveedores ────────────────────────────────────────────
 
@@ -69,11 +68,12 @@ export default function AICenter(): React.JSX.Element {
      */
     async function handleSyncAll() {
         const targets = activeProviders.filter((p) => configuredProviders[p.id])
+        const login = user?.login ?? ''
         for (const p of targets) {
             addSyncing(p.id)
-            const res = await aiService.getAIUsage(p.id)
-            if (res.success && res.data) {
-                setUsage(p.id, res.data)
+            const usage = await aiService.getAIUsage(p.id, login)
+            if (usage) {
+                setUsage(p.id, usage)
             }
             removeSyncing(p.id)
         }
@@ -85,9 +85,10 @@ export default function AICenter(): React.JSX.Element {
      */
     async function handleSyncOne(id: string) {
         addSyncing(id)
-        const res = await aiService.getAIUsage(id)
-        if (res.success && res.data) {
-            setUsage(id, res.data)
+        const login = user?.login ?? ''
+        const usage = await aiService.getAIUsage(id, login)
+        if (usage) {
+            setUsage(id, usage)
         }
         removeSyncing(id)
     }
@@ -170,8 +171,9 @@ export default function AICenter(): React.JSX.Element {
                     onClose={() => setOpenModalId(null)}
                     onSaved={async () => {
                         setOpenModalId(null)
-                        const keysRes = await aiService.loadAllAIKeys()
-                        if (keysRes.success && keysRes.data) setBulkConfigured(keysRes.data)
+                        const login = user?.login ?? ''
+                        const keysMap = await aiService.loadAllAIKeys(login)
+                        setBulkConfigured(keysMap)
                     }}
                     currentLogin={user?.login ?? ''}
                     isConfigured={!!configuredProviders[modalProvider.id]}

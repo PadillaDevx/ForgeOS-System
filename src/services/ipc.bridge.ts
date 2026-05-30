@@ -11,6 +11,7 @@ import type { WorkSession } from '../types/session.types'
 import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
 import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount } from '../types/project.types'
+import type { AIProviderMeta, UsageData } from './ai/ai-types'
 import type {
     ValidationPhase,
     ValidationPhaseWithProgress,
@@ -607,4 +608,43 @@ export function getProjectDailyForMonth(
     ym: string
 ): Promise<IpcResponse<DayCount[]>> {
     return getApi().getProjectDailyForMonth(projectId, ym) as Promise<IpcResponse<DayCount[]>>
+}
+
+// ─── AI ──────────────────────────────────────────────────────────────────────
+
+/**
+ * Obtiene el catálogo completo de proveedores de IA (activos y stubs).
+ */
+export async function getAIProviders(): Promise<IpcResponse<AIProviderMeta[]>> {
+    return getApi().getAIProviders() as Promise<IpcResponse<AIProviderMeta[]>>
+}
+
+/**
+ * Obtiene los datos de uso de un proveedor de IA para el perfil indicado.
+ * La API key nunca cruza al renderer — solo se pasa el login del usuario.
+ */
+export async function getAIUsage(id: string, login: string): Promise<IpcResponse<UsageData>> {
+    return getApi().getAIUsage(id, login) as Promise<IpcResponse<UsageData>>
+}
+
+/**
+ * Guarda de forma segura una API key para el proveedor y perfil indicados.
+ */
+export async function saveAIKey(providerId: string, apiKey: string, login: string): Promise<IpcResponse<void>> {
+    return getApi().saveAIKey(providerId, apiKey, login) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Elimina la API key de un proveedor para el perfil indicado.
+ */
+export async function deleteAIKey(providerId: string, login: string): Promise<IpcResponse<void>> {
+    return getApi().deleteAIKey(providerId, login) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Devuelve un mapa de flags indicando qué proveedores tienen API key configurada.
+ * Las keys reales nunca cruzan el bridge IPC.
+ */
+export async function loadAllAIKeys(login: string): Promise<IpcResponse<Record<string, boolean>>> {
+    return getApi().loadAllAIKeys(login) as Promise<IpcResponse<Record<string, boolean>>>
 }
