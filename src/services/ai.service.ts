@@ -60,6 +60,15 @@ export async function deleteAIKey(providerId: string): Promise<IpcResponse<void>
 }
 
 /**
+ * Devuelve la API key descifrada del proveedor, o null si no existe.
+ * Usar solo para operaciones temporales (ej. sincronización); no almacenar en store.
+ * @param providerId - Identificador único del proveedor.
+ */
+export async function loadAIKey(providerId: string): Promise<IpcResponse<string | null>> {
+    return ipc.loadAIKey(providerId)
+}
+
+/**
  * Devuelve un mapa de flags indicando qué proveedores tienen API key configurada.
  * Nunca devuelve las claves en sí — solo presencia/ausencia.
  * @returns Mapa `{ [providerId]: true }` para los proveedores configurados.

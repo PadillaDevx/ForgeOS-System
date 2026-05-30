@@ -384,15 +384,15 @@ Implement an "AI Command Center" section in the sidebar with a plugin-based arch
   - [x] Create `src/services/ai.service.ts`
   - [x] Create `src/store/ai.store.ts`
   - [x] Run TypeScript build check — sin errores en código del proyecto (3 errores pre-existentes en node_modules por conflicto @types/node ↔ electron.d.ts, no relacionados)
-  - [ ] Commit
+  - [x] Commit
 
 ### Feature 4: UI Layer — AICenter Page, Provider Cards & Config Modal
 
-  - [ ] Create `src/pages/AI/AICenter.tsx`
-  - [ ] Create `src/pages/AI/components/AIProviderCard.tsx`
-  - [ ] Create `src/pages/AI/components/AIProviderStubCard.tsx`
-  - [ ] Create `src/pages/AI/components/AIConfigModal.tsx`
-  - [ ] Run TypeScript build check
+  - [x] Create `src/pages/AI/AICenter.tsx`
+  - [x] Create `src/pages/AI/components/AIProviderCard.tsx`
+  - [x] Create `src/pages/AI/components/AIProviderStubCard.tsx`
+  - [x] Create `src/pages/AI/components/AIConfigModal.tsx`
+  - [x] Run TypeScript build check — sin errores en archivos de proyecto (2 errores pre-existentes en node_modules por conflicto @types/node ↔ electron.d.ts)
   - [ ] Commit
 
 ### Feature 5: i18n, Routes, Sidebar & App Routing
