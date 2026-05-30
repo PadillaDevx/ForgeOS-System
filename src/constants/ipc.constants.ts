@@ -95,15 +95,6 @@ export const IPC_CHANNELS = {
     VALIDATION_TEMPLATES_SAVE_FROM_PROJECT: 'validation-templates:save-from-project',
     VALIDATION_TEMPLATES_APPLY: 'validation-templates:apply',
 
-    // AI Providers
-    AI_GET_PROVIDERS: 'ai:get-providers',
-    AI_GET_USAGE: 'ai:get-usage',
-    AI_TEST_CONNECTION: 'ai:test-connection',
-    AI_SAVE_KEY: 'ai:save-key',
-    AI_LOAD_KEY: 'ai:load-key',
-    AI_DELETE_KEY: 'ai:delete-key',
-    AI_LOAD_ALL_KEYS: 'ai:load-all-keys',
-
     // Project Notes
     PROJECT_NOTES_LIST: 'project-notes:list',
     PROJECT_NOTES_CREATE: 'project-notes:create',

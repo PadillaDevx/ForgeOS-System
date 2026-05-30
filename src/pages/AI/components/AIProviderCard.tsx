@@ -8,8 +8,7 @@
  */
 
 import React from 'react'
-import type { AIProviderMeta } from '../../../store/ai.store'
-import type { UsageData } from '../../../services/ai/ai-provider.interface'
+import type { AIProviderMeta, UsageData } from '../../../services/ai.service'
 import { Badge } from '../../../components/ui/Badge'
 import { useTranslation } from '../../../hooks/useTranslation'
 

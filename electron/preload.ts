@@ -99,15 +99,6 @@ export interface ElectronAPI {
     validationTemplatesSaveFromProject: (projectId: string, name: string, description?: string) => Promise<unknown>
     validationTemplatesApply: (projectId: string, templateId: string, mode: 'append' | 'replace') => Promise<unknown>
 
-    // AI Providers
-    getAIProviders: () => Promise<unknown>
-    getAIUsage: (id: string) => Promise<unknown>
-    testAIConnection: (id: string, apiKey: string) => Promise<unknown>
-    saveAIKey: (providerId: string, apiKey: string) => Promise<unknown>
-    loadAIKey: (providerId: string) => Promise<unknown>
-    deleteAIKey: (providerId: string) => Promise<unknown>
-    loadAllAIKeys: () => Promise<unknown>
-
     // Project Notes
     projectNotesList: (projectId: string) => Promise<unknown>
     projectNotesCreate: (projectId: string, input: unknown) => Promise<unknown>
@@ -217,15 +208,6 @@ const api: ElectronAPI = {
         ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_SAVE_FROM_PROJECT, projectId, name, description),
     validationTemplatesApply: (projectId, templateId, mode) =>
         ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_APPLY, projectId, templateId, mode),
-
-    // AI Providers
-    getAIProviders: () => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_PROVIDERS),
-    getAIUsage: (id) => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_USAGE, id),
-    testAIConnection: (id, apiKey) => ipcRenderer.invoke(IPC_CHANNELS.AI_TEST_CONNECTION, id, apiKey),
-    saveAIKey: (providerId, apiKey) => ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_KEY, providerId, apiKey),
-    loadAIKey: (providerId) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_KEY, providerId),
-    deleteAIKey: (providerId) => ipcRenderer.invoke(IPC_CHANNELS.AI_DELETE_KEY, providerId),
-    loadAllAIKeys: () => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_ALL_KEYS),
 
     // Project Notes
     projectNotesList: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_NOTES_LIST, projectId),

@@ -1,78 +1,74 @@
 /**
  * ai.service.ts
  *
- * Servicio de gestión de proveedores de IA en el renderer.
- * Expone funciones nombradas que delegan en ipc.bridge.ts.
- * Es el único punto de acceso del renderer a los canales IPC de IA —
- * ningún componente ni página debe llamar al bridge directamente.
+ * STUBS TEMPORALES — pendientes de implementación.
+ *
+ * El backend de proveedores de IA fue eliminado tras un rediseño de alcance.
+ * Estas funciones existen únicamente para que la UI siga compilando y
+ * renderizando sin crashear. No realizan ninguna llamada IPC ni I/O.
+ *
+ * Cuando se reimplemente el backend, restaurar las llamadas a `ipc.bridge.ts`
+ * y eliminar este aviso.
  */
 
 import type { IpcResponse } from '../types/ipc.types'
-import type { UsageData } from './ai/ai-provider.interface'
-import * as ipc from './ipc.bridge'
-
-/** Metadatos de proveedor tal como los devuelve el proceso principal. */
-export type AIProviderMeta = { id: string; name: string; isStub: boolean; officialDashboardUrl?: string }
 
 /**
- * Obtiene el catálogo estático de proveedores de IA registrados.
- * @returns Lista de metadatos de proveedores (sin claves ni datos sensibles).
+ * Datos de uso de un proveedor de IA.
+ * Definido localmente porque `ai-provider.interface.ts` fue eliminado.
  */
+export interface UsageData {
+    providerName: string
+    percentageUsed: number
+    used: number
+    limit: number
+    remaining: number
+    unit: 'tokens' | 'requests' | 'usd'
+    resetDate?: string
+    estimatedCost?: number
+    lastSync: string
+    error?: string
+}
+
+/** Metadatos de un proveedor de IA expuestos al renderer. */
+export interface AIProviderMeta {
+    id: string
+    name: string
+    isStub: boolean
+    officialDashboardUrl?: string
+}
+
+/** Stub: devuelve un catálogo vacío de proveedores. */
 export async function getAIProviders(): Promise<IpcResponse<AIProviderMeta[]>> {
-    return ipc.getAIProviders()
+    return { success: true, data: [] }
 }
 
-/**
- * Obtiene los datos de uso actuales del proveedor indicado.
- * El proceso principal resuelve la API key almacenada internamente.
- * @param id - Identificador único del proveedor.
- */
-export async function getAIUsage(id: string): Promise<IpcResponse<UsageData>> {
-    return ipc.getAIUsage(id)
+/** Stub: el backend de uso no está implementado. */
+export async function getAIUsage(_id: string): Promise<IpcResponse<UsageData>> {
+    return { success: false, error: 'Not implemented yet' }
 }
 
-/**
- * Prueba la conexión con la API key proporcionada sin guardarla.
- * @param id     - Identificador único del proveedor.
- * @param apiKey - Clave API a verificar.
- * @returns `true` si la clave es válida, `false` si fue rechazada.
- */
-export async function testAIConnection(id: string, apiKey: string): Promise<IpcResponse<boolean>> {
-    return ipc.testAIConnection(id, apiKey)
+/** Stub: la verificación de conexión no está implementada. */
+export async function testAIConnection(_id: string, _apiKey: string): Promise<IpcResponse<boolean>> {
+    return { success: false, error: 'Not implemented yet' }
 }
 
-/**
- * Guarda o actualiza la API key del proveedor para el perfil activo.
- * La clave se cifra con safeStorage en el proceso principal.
- * @param providerId - Identificador único del proveedor.
- * @param apiKey     - Clave API a almacenar.
- */
-export async function saveAIKey(providerId: string, apiKey: string): Promise<IpcResponse<void>> {
-    return ipc.saveAIKey(providerId, apiKey)
+/** Stub: el guardado de API keys no está implementado. */
+export async function saveAIKey(_providerId: string, _apiKey: string): Promise<IpcResponse<void>> {
+    return { success: false, error: 'Not implemented yet' }
 }
 
-/**
- * Elimina la API key del proveedor indicado para el perfil activo.
- * @param providerId - Identificador único del proveedor.
- */
-export async function deleteAIKey(providerId: string): Promise<IpcResponse<void>> {
-    return ipc.deleteAIKey(providerId)
+/** Stub: la lectura de una API key concreta devuelve siempre `null`. */
+export async function loadAIKey(_providerId: string): Promise<IpcResponse<string | null>> {
+    return { success: true, data: null }
 }
 
-/**
- * Devuelve la API key descifrada del proveedor, o null si no existe.
- * Usar solo para operaciones temporales (ej. sincronización); no almacenar en store.
- * @param providerId - Identificador único del proveedor.
- */
-export async function loadAIKey(providerId: string): Promise<IpcResponse<string | null>> {
-    return ipc.loadAIKey(providerId)
+/** Stub: el borrado de API keys no está implementado. */
+export async function deleteAIKey(_providerId: string): Promise<IpcResponse<void>> {
+    return { success: false, error: 'Not implemented yet' }
 }
 
-/**
- * Devuelve un mapa de flags indicando qué proveedores tienen API key configurada.
- * Nunca devuelve las claves en sí — solo presencia/ausencia.
- * @returns Mapa `{ [providerId]: true }` para los proveedores configurados.
- */
+/** Stub: no hay proveedores configurados — devuelve un mapa vacío. */
 export async function loadAllAIKeys(): Promise<IpcResponse<Record<string, boolean>>> {
-    return ipc.loadAllAIKeys()
+    return { success: true, data: {} }
 }

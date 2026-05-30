@@ -8,22 +8,9 @@
  */
 
 import { create } from 'zustand'
-import type { UsageData } from '../services/ai/ai-provider.interface'
+import type { UsageData, AIProviderMeta } from '../services/ai.service'
 
-/**
- * Metadatos de un proveedor de IA expuestos al renderer.
- * No contiene claves ni información sensible.
- */
-export interface AIProviderMeta {
-    /** Identificador único del proveedor (minúsculas, sin espacios). */
-    id: string
-    /** Nombre visible del proveedor. */
-    name: string
-    /** Indica si el proveedor es un stub (sin API real disponible aún). */
-    isStub: boolean
-    /** URL del panel oficial del proveedor, para stubs. */
-    officialDashboardUrl?: string
-}
+export type { AIProviderMeta } from '../services/ai.service'
 
 interface AIState {
     /** Catálogo de proveedores registrados. */
