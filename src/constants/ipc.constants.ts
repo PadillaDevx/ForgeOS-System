@@ -94,6 +94,29 @@ export const IPC_CHANNELS = {
     VALIDATION_TEMPLATES_DELETE: 'validation-templates:delete',
     VALIDATION_TEMPLATES_SAVE_FROM_PROJECT: 'validation-templates:save-from-project',
     VALIDATION_TEMPLATES_APPLY: 'validation-templates:apply',
+
+    // Project Notes
+    PROJECT_NOTES_LIST: 'project-notes:list',
+    PROJECT_NOTES_CREATE: 'project-notes:create',
+    PROJECT_NOTES_UPDATE: 'project-notes:update',
+    PROJECT_NOTES_DELETE: 'project-notes:delete',
+
+    // Project History
+    PROJECTS_GET_MONTHLY_HISTORY: 'projects:get-monthly-history',
+    PROJECTS_GET_DAILY_FOR_MONTH: 'projects:get-daily-for-month',
+
+    // GitHub Notifications
+    GITHUB_GET_NOTIFICATIONS: 'github:get-notifications',
+    GITHUB_MARK_ALL_NOTIFICATIONS_READ: 'github:mark-all-notifications-read',
+
+    // AI Command Center
+    AI_GET_PROVIDERS: 'ai:get-providers',
+    AI_GET_USAGE: 'ai:get-usage',
+    AI_SAVE_KEY: 'ai:save-key',
+    AI_DELETE_KEY: 'ai:delete-key',
+    AI_LOAD_ALL_KEYS: 'ai:load-all-keys',
+    AI_SAVE_PROVIDER_CONFIG: 'ai:save-provider-config',
+    AI_LOAD_PROVIDER_CONFIG: 'ai:load-provider-config',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

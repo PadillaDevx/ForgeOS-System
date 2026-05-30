@@ -8,6 +8,7 @@
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "noFallthroughCasesInSwitch": true,
+        "skipLibCheck": true,
         "resolveJsonModule": true,
         "outDir": "dist",
         "baseUrl": ".",

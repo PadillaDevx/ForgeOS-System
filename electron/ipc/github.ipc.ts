@@ -237,6 +237,71 @@ async function handleGetUser(): Promise<IpcResponse<GitHubUser>> {
 }
 
 /**
+ * Fetches unread GitHub notifications for the authenticated user.
+ */
+async function handleGetNotifications(): Promise<IpcResponse<import('../../src/types/github.types').GitHubNotification[]>> {
+    try {
+        const token = getSessionToken()
+        if (!token) {
+            return { success: false, error: 'Not authenticated.' }
+        }
+
+        const octokit = createOctokit(token)
+        const response = await octokit.activity.listNotificationsForAuthenticatedUser({
+            all: false,
+            per_page: 30,
+        })
+
+        const notifications = response.data.map((n) => ({
+            id: n.id,
+            subject: {
+                title: n.subject.title,
+                type: n.subject.type as import('../../src/types/github.types').GitHubNotification['subject']['type'],
+                url: n.subject.url ?? null,
+                latest_comment_url: n.subject.latest_comment_url ?? null,
+            },
+            repository: {
+                full_name: n.repository.full_name,
+                html_url: n.repository.html_url,
+            },
+            reason: n.reason,
+            unread: n.unread,
+            updated_at: n.updated_at,
+            url: n.url,
+        }))
+
+        return { success: true, data: notifications }
+    } catch (error) {
+        return {
+            success: false,
+            error: error instanceof Error ? error.message : 'Unknown error fetching notifications',
+        }
+    }
+}
+
+/**
+ * Marks all notifications as read for the authenticated user.
+ */
+async function handleMarkAllNotificationsRead(): Promise<IpcResponse<void>> {
+    try {
+        const token = getSessionToken()
+        if (!token) {
+            return { success: false, error: 'Not authenticated.' }
+        }
+
+        const octokit = createOctokit(token)
+        await octokit.activity.markNotificationsAsRead()
+
+        return { success: true, data: undefined }
+    } catch (error) {
+        return {
+            success: false,
+            error: error instanceof Error ? error.message : 'Unknown error marking notifications',
+        }
+    }
+}
+
+/**
  * Registra los handlers IPC de la API REST de GitHub en el proceso principal.
  */
 export function registerGithubHandlers(): void {
@@ -245,6 +310,10 @@ export function registerGithubHandlers(): void {
         handleGetIssues(owner, repo)
     )
     ipcMain.handle(IPC_CHANNELS.GITHUB_GET_USER, () => handleGetUser())
+    ipcMain.handle(IPC_CHANNELS.GITHUB_GET_NOTIFICATIONS, () => handleGetNotifications())
+    ipcMain.handle(IPC_CHANNELS.GITHUB_MARK_ALL_NOTIFICATIONS_READ, () =>
+        handleMarkAllNotificationsRead()
+    )
 }
 
 // ─── EOF ──────────────────────────────────────────────────────────────────────

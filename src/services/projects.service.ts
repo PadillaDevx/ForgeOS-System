@@ -10,7 +10,7 @@
 
 import * as ipc from './ipc.bridge'
 import type { IpcResponse } from '../types/ipc.types'
-import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics } from '../types/project.types'
+import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount } from '../types/project.types'
 
 /**
  * Obtiene todos los proyectos enriquecidos con el progreso de validación.
@@ -84,4 +84,59 @@ export function deleteProject(id: string): Promise<IpcResponse<void>> {
  */
 export function getProjectMetrics(projectId: string): Promise<IpcResponse<ProjectMetrics>> {
     return ipc.getProjectMetrics(projectId)
+}
+
+// ─── Project Notes ─────────────────────────────────────────────────────────────
+
+/**
+ * Lista todas las notas técnicas de un proyecto.
+ */
+export function projectNotesList(projectId: string): Promise<IpcResponse<ProjectNote[]>> {
+    return ipc.projectNotesList(projectId)
+}
+
+/**
+ * Crea una nueva nota en un proyecto.
+ */
+export function projectNotesCreate(
+    projectId: string,
+    input: { title?: string; content?: string }
+): Promise<IpcResponse<ProjectNote>> {
+    return ipc.projectNotesCreate(projectId, input)
+}
+
+/**
+ * Actualiza el título y/o contenido de una nota existente.
+ */
+export function projectNotesUpdate(
+    id: string,
+    input: { title?: string; content?: string }
+): Promise<IpcResponse<ProjectNote>> {
+    return ipc.projectNotesUpdate(id, input)
+}
+
+/**
+ * Elimina permanentemente una nota de proyecto.
+ */
+export function projectNotesDelete(id: string): Promise<IpcResponse<void>> {
+    return ipc.projectNotesDelete(id)
+}
+
+// ─── Project History ──────────────────────────────────────────────────────────
+
+/**
+ * Devuelve el historial mensual de actividad de un proyecto.
+ */
+export function getProjectMonthlyHistory(projectId: string): Promise<IpcResponse<MonthlyProgress[]>> {
+    return ipc.getProjectMonthlyHistory(projectId)
+}
+
+/**
+ * Devuelve el conteo de actividad por día para un mes específico.
+ */
+export function getProjectDailyForMonth(
+    projectId: string,
+    ym: string
+): Promise<IpcResponse<DayCount[]>> {
+    return ipc.getProjectDailyForMonth(projectId, ym)
 }

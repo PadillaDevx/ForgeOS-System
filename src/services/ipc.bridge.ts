@@ -8,9 +8,10 @@
 import type { ElectronAPI } from '../../electron/preload'
 import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession } from '../types/session.types'
-import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard } from '../types/github.types'
+import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard, GitHubNotification } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
-import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics } from '../types/project.types'
+import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount } from '../types/project.types'
+import type { AIProviderMeta, UsageData } from './ai/ai-types'
 import type {
     ValidationPhase,
     ValidationPhaseWithProgress,
@@ -120,6 +121,20 @@ export async function deleteProfile(login: string): Promise<IpcResponse<void>> {
  */
 export async function getGitHubUser(): Promise<IpcResponse<GitHubUser>> {
     return getApi().getGitHubUser() as Promise<IpcResponse<GitHubUser>>
+}
+
+/**
+ * Fetches unread GitHub notifications for the authenticated user.
+ */
+export async function getGitHubNotifications(): Promise<IpcResponse<GitHubNotification[]>> {
+    return getApi().getGitHubNotifications() as Promise<IpcResponse<GitHubNotification[]>>
+}
+
+/**
+ * Marks all GitHub notifications as read.
+ */
+export async function markAllGitHubNotificationsRead(): Promise<IpcResponse<void>> {
+    return getApi().markAllGitHubNotificationsRead() as Promise<IpcResponse<void>>
 }
 
 // ─── Work Sessions ────────────────────────────────────────────────────────────
@@ -552,4 +567,122 @@ export function validationTemplatesApply(
     return getApi().validationTemplatesApply(projectId, templateId, mode) as Promise<
         IpcResponse<{ createdPhases: number; createdItems: number }>
     >
+}
+
+// ─── Project Notes ─────────────────────────────────────────────────────────────
+
+/**
+ * Lista todas las notas de un proyecto.
+ */
+export function projectNotesList(projectId: string): Promise<IpcResponse<ProjectNote[]>> {
+    return getApi().projectNotesList(projectId) as Promise<IpcResponse<ProjectNote[]>>
+}
+
+/**
+ * Crea una nueva nota en un proyecto.
+ */
+export function projectNotesCreate(
+    projectId: string,
+    input: { title?: string; content?: string }
+): Promise<IpcResponse<ProjectNote>> {
+    return getApi().projectNotesCreate(projectId, input) as Promise<IpcResponse<ProjectNote>>
+}
+
+/**
+ * Actualiza el título y/o contenido de una nota existente.
+ */
+export function projectNotesUpdate(
+    id: string,
+    input: { title?: string; content?: string }
+): Promise<IpcResponse<ProjectNote>> {
+    return getApi().projectNotesUpdate(id, input) as Promise<IpcResponse<ProjectNote>>
+}
+
+/**
+ * Elimina permanentemente una nota de proyecto.
+ */
+export function projectNotesDelete(id: string): Promise<IpcResponse<void>> {
+    return getApi().projectNotesDelete(id) as Promise<IpcResponse<void>>
+}
+
+// ─── Project History ──────────────────────────────────────────────────────────
+
+/**
+ * Devuelve el historial mensual de actividad de un proyecto.
+ */
+export function getProjectMonthlyHistory(projectId: string): Promise<IpcResponse<MonthlyProgress[]>> {
+    return getApi().getProjectMonthlyHistory(projectId) as Promise<IpcResponse<MonthlyProgress[]>>
+}
+
+/**
+ * Devuelve el conteo de actividad por día para un mes específico.
+ */
+export function getProjectDailyForMonth(
+    projectId: string,
+    ym: string
+): Promise<IpcResponse<DayCount[]>> {
+    return getApi().getProjectDailyForMonth(projectId, ym) as Promise<IpcResponse<DayCount[]>>
+}
+
+// ─── AI ──────────────────────────────────────────────────────────────────────
+
+/**
+ * Obtiene el catálogo completo de proveedores de IA (activos y stubs).
+ */
+export async function getAIProviders(): Promise<IpcResponse<AIProviderMeta[]>> {
+    return getApi().getAIProviders() as Promise<IpcResponse<AIProviderMeta[]>>
+}
+
+/**
+ * Obtiene los datos de uso de un proveedor de IA para el perfil indicado.
+ * La API key nunca cruza al renderer — solo se pasa el login del usuario.
+ */
+export async function getAIUsage(id: string, login: string): Promise<IpcResponse<UsageData>> {
+    return getApi().getAIUsage(id, login) as Promise<IpcResponse<UsageData>>
+}
+
+/**
+ * Guarda de forma segura una API key para el proveedor y perfil indicados.
+ */
+export async function saveAIKey(providerId: string, apiKey: string, login: string): Promise<IpcResponse<void>> {
+    return getApi().saveAIKey(providerId, apiKey, login) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Elimina la API key de un proveedor para el perfil indicado.
+ */
+export async function deleteAIKey(providerId: string, login: string): Promise<IpcResponse<void>> {
+    return getApi().deleteAIKey(providerId, login) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Devuelve un mapa de flags indicando qué proveedores tienen API key configurada.
+ * Las keys reales nunca cruzan el bridge IPC.
+ */
+export async function loadAllAIKeys(login: string): Promise<IpcResponse<Record<string, boolean>>> {
+    return getApi().loadAllAIKeys(login) as Promise<IpcResponse<Record<string, boolean>>>
+}
+
+/** Tipo de configuración extra por proveedor. */
+export type ProviderConfig = { monthlyBudgetUsd?: number }
+
+/**
+ * Guarda la configuración extra de un proveedor (ej. presupuesto mensual) para el perfil indicado.
+ */
+export function saveProviderConfig(
+    providerId: string,
+    config: ProviderConfig,
+    login: string,
+): Promise<IpcResponse<void>> {
+    return getApi().saveProviderConfig(providerId, config, login) as Promise<IpcResponse<void>>
+}
+
+/**
+ * Carga la configuración extra de todos los proveedores para el perfil indicado.
+ * Devuelve un mapa vacío si no hay configuración guardada.
+ */
+export function loadProviderConfig(
+    login: string,
+): Promise<IpcResponse<Record<string, ProviderConfig>>> {
+    return getApi().loadProviderConfig(login) as Promise<IpcResponse<Record<string, ProviderConfig>>>
 }

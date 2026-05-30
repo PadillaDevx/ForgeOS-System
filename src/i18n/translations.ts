@@ -263,6 +263,51 @@ export type TranslationKey =
     | 'session.timerLabel'
     | 'session.startSession'
     | 'session.endValidate'
+    // Nav AI
+    | 'nav.ai'
+    // AI Command Center
+    | 'ai.title'
+    | 'ai.subtitle'
+    | 'ai.syncAll'
+    | 'ai.configure'
+    | 'ai.sync'
+    | 'ai.connected'
+    | 'ai.disconnected'
+    | 'ai.connectionError'
+    | 'ai.comingSoon'
+    | 'ai.viewDashboard'
+    | 'ai.activeProviders'
+    | 'ai.comingSoonProviders'
+    | 'ai.configModal.title'
+    | 'ai.configModal.apiKey'
+    | 'ai.configModal.apiKeyPlaceholder'
+    | 'ai.configModal.save'
+    | 'ai.configModal.delete'
+    | 'ai.provider.minimax.description'
+    | 'ai.provider.copilot.description'
+    | 'ai.provider.codex.description'
+    | 'ai.provider.claudeCode.description'
+    | 'ai.usage.used'
+    | 'ai.usage.limit'
+    | 'ai.usage.remaining'
+    | 'ai.usage.resetDate'
+    | 'ai.usage.estimatedCost'
+    | 'ai.usage.lastSync'
+    | 'ai.usage.noData'
+    | 'ai.usage.notConfigured'
+    | 'ai.provider.openai.description'
+    | 'ai.configModal.monthlyBudget'
+    | 'ai.configModal.monthlyBudgetPlaceholder'
+    | 'ai.configModal.monthlyBudgetHint'
+    | 'ai.usage.currentCost'
+    | 'ai.usage.monthlyBudget'
+    | 'ai.usage.totalTokens'
+    // Notifications
+    | 'notifications.title'
+    | 'notifications.empty'
+    | 'notifications.markAllRead'
+    | 'notifications.loading'
+    | 'notifications.viewOnGitHub'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -492,10 +537,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'validation.replaceMode': 'Reemplazar todo',
         'topbar.searchPlaceholder': 'Buscar…',
         'nav.dashboard': 'Dashboard',
-        'dashboard.greetingMorning': 'Buenos días, artesano.',
-        'dashboard.greetingAfternoon': 'Buenas tardes, artesano.',
-        'dashboard.greetingEvening': 'Buenas noches, artesano.',
-        'dashboard.subtitle': 'Tu taller digital está listo para la precisión de hoy.',
+        'dashboard.greetingMorning': 'Buenos días,',
+        'dashboard.greetingAfternoon': 'Buenas tardes,',
+        'dashboard.greetingEvening': 'Buenas noches,',
+        'dashboard.subtitle': '¿Qué vamos a construir hoy? Tu código te espera.',
         'dashboard.timeToday': 'Tiempo hoy',
         'dashboard.completedSessions': 'Sesiones completadas',
         'dashboard.focusScore': 'Focus score',
@@ -519,6 +564,50 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'session.timerLabel': 'Tiempo de sesión',
         'session.startSession': 'Iniciar sesión',
         'session.endValidate': 'Finalizar y validar',
+        // AI Command Center
+        'nav.ai': 'IA',
+        'ai.title': 'Centro de IA',
+        'ai.subtitle': 'Monitorea el uso de tus proveedores de IA',
+        'ai.syncAll': 'Sincronizar todo',
+        'ai.configure': 'Configurar',
+        'ai.sync': 'Sincronizar',
+        'ai.connected': 'Conectado',
+        'ai.disconnected': 'Desconectado',
+        'ai.connectionError': 'Error de conexión',
+        'ai.comingSoon': 'Próximamente',
+        'ai.viewDashboard': 'Abrir dashboard oficial',
+        'ai.activeProviders': 'Proveedores activos',
+        'ai.comingSoonProviders': 'Próximamente',
+        'ai.configModal.title': 'Configurar proveedor',
+        'ai.configModal.apiKey': 'API Key',
+        'ai.configModal.apiKeyPlaceholder': 'Pega tu API key aquí',
+        'ai.configModal.save': 'Guardar',
+        'ai.configModal.delete': 'Eliminar key',
+        'ai.provider.minimax.description': 'Plataforma de modelos de lenguaje con plan de tokens',
+        'ai.provider.copilot.description': 'Premium requests de GitHub Copilot',
+        'ai.provider.codex.description': 'Asistente de programación de OpenAI',
+        'ai.provider.claudeCode.description': 'Asistente CLI de Anthropic para programación',
+        'ai.usage.used': 'Usado',
+        'ai.usage.limit': 'Límite',
+        'ai.usage.remaining': 'Restante',
+        'ai.usage.resetDate': 'Reinicio',
+        'ai.usage.estimatedCost': 'Costo estimado',
+        'ai.usage.lastSync': 'Última sync',
+        'ai.usage.noData': 'Sin datos — sincroniza para ver el uso',
+        'ai.usage.notConfigured': 'Configura tu API key para empezar',
+        'ai.provider.openai.description': 'Solo disponible para cuentas empresariales de OpenAI',
+        'ai.configModal.monthlyBudget': 'Presupuesto mensual (USD)',
+        'ai.configModal.monthlyBudgetPlaceholder': 'ej. 10',
+        'ai.configModal.monthlyBudgetHint': 'ForgeOS calcula el % de uso comparando los costos reales con este límite',
+        'ai.usage.currentCost': 'Costo actual',
+        'ai.usage.monthlyBudget': 'Presupuesto',
+        'ai.usage.totalTokens': 'Tokens',
+        // Notifications
+        'notifications.title': 'Notificaciones',
+        'notifications.empty': 'Todo al día — no hay notificaciones nuevas.',
+        'notifications.markAllRead': 'Marcar todas como leídas',
+        'notifications.loading': 'Cargando notificaciones…',
+        'notifications.viewOnGitHub': 'Ver en GitHub',
     },
     en: {
         // Auth
@@ -747,10 +836,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'validation.replaceMode': 'Replace all',
         'topbar.searchPlaceholder': 'Search…',
         'nav.dashboard': 'Dashboard',
-        'dashboard.greetingMorning': 'Good morning, craftsman.',
-        'dashboard.greetingAfternoon': 'Good afternoon, craftsman.',
-        'dashboard.greetingEvening': 'Good evening, craftsman.',
-        'dashboard.subtitle': 'Your digital workshop is ready for today’s precision.',
+        'dashboard.greetingMorning': 'Good morning,',
+        'dashboard.greetingAfternoon': 'Good afternoon,',
+        'dashboard.greetingEvening': 'Good evening,',
+        'dashboard.subtitle': "What are we building today? Your code is waiting.",
         'dashboard.timeToday': 'Time today',
         'dashboard.completedSessions': 'Completed sessions',
         'dashboard.focusScore': 'Focus score',
@@ -774,5 +863,49 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'session.timerLabel': 'Session time',
         'session.startSession': 'Start session',
         'session.endValidate': 'End & validate',
+        // AI Command Center
+        'nav.ai': 'AI',
+        'ai.title': 'AI Command Center',
+        'ai.subtitle': 'Monitor your AI provider usage',
+        'ai.syncAll': 'Sync all',
+        'ai.configure': 'Configure',
+        'ai.sync': 'Sync',
+        'ai.connected': 'Connected',
+        'ai.disconnected': 'Disconnected',
+        'ai.connectionError': 'Connection error',
+        'ai.comingSoon': 'Coming soon',
+        'ai.viewDashboard': 'Open official dashboard',
+        'ai.activeProviders': 'Active providers',
+        'ai.comingSoonProviders': 'Coming soon',
+        'ai.configModal.title': 'Configure provider',
+        'ai.configModal.apiKey': 'API Key',
+        'ai.configModal.apiKeyPlaceholder': 'Paste your API key here',
+        'ai.configModal.save': 'Save',
+        'ai.configModal.delete': 'Delete key',
+        'ai.provider.minimax.description': 'Language model platform with token plan',
+        'ai.provider.copilot.description': 'GitHub Copilot premium requests',
+        'ai.provider.codex.description': 'OpenAI coding assistant (ChatGPT Codex)',
+        'ai.provider.claudeCode.description': 'Anthropic CLI coding assistant',
+        'ai.usage.used': 'Used',
+        'ai.usage.limit': 'Limit',
+        'ai.usage.remaining': 'Remaining',
+        'ai.usage.resetDate': 'Reset date',
+        'ai.usage.estimatedCost': 'Estimated cost',
+        'ai.usage.lastSync': 'Last sync',
+        'ai.usage.noData': 'No data — sync to see usage',
+        'ai.usage.notConfigured': 'Configure your API key to get started',
+        'ai.provider.openai.description': 'Only available for OpenAI business accounts',
+        'ai.configModal.monthlyBudget': 'Monthly budget (USD)',
+        'ai.configModal.monthlyBudgetPlaceholder': 'e.g. 10',
+        'ai.configModal.monthlyBudgetHint': 'ForgeOS calculates usage % by comparing real costs against this limit',
+        'ai.usage.currentCost': 'Current cost',
+        'ai.usage.monthlyBudget': 'Budget',
+        'ai.usage.totalTokens': 'Tokens',
+        // Notifications
+        'notifications.title': 'Notifications',
+        'notifications.empty': 'All caught up — no new notifications.',
+        'notifications.markAllRead': 'Mark all as read',
+        'notifications.loading': 'Loading notifications…',
+        'notifications.viewOnGitHub': 'View on GitHub',
     },
 }

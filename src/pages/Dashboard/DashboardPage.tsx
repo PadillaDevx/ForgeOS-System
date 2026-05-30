@@ -49,8 +49,8 @@ export default function DashboardPage(): React.JSX.Element {
                 <section className="flex items-start justify-between gap-stack-md">
                     <div>
                         <h1 className="text-headline-lg font-headline-lg text-on-surface">
-                            {greeting}
-                            {user?.name ?? user?.login ? <span className="text-on-surface-variant"> </span> : null}
+                            {greeting}{' '}
+                            <span className="text-primary">{user?.name ?? user?.login ?? ''}</span>
                         </h1>
                         <p className="mt-1 text-body-md text-on-surface-variant">{t('dashboard.subtitle')}</p>
                     </div>

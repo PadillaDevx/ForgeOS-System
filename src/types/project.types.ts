@@ -58,3 +58,41 @@ export interface CreateProjectInput {
     tags?: string[]
     repoName?: string
 }
+
+/** Nota técnica asociada a un proyecto (bug, idea, recordatorio). */
+export interface ProjectNote {
+    id: string
+    project_id: string
+    title: string
+    content: string
+    created_at: string
+    updated_at: string
+}
+
+/** Datos de entrada para crear una nota de proyecto. */
+export interface CreateNoteInput {
+    title?: string
+    content?: string
+}
+
+/** Datos de entrada para actualizar una nota de proyecto. */
+export interface UpdateNoteInput {
+    title?: string
+    content?: string
+}
+
+/** Progreso mensual de actividad de un proyecto (para el historial). */
+export interface MonthlyProgress {
+    /** Mes en formato 'YYYY-MM'. */
+    month: string
+    /** Número de actividades registradas en el mes. */
+    count: number
+}
+
+/** Conteo de actividad por día (para el desglose semanal). */
+export interface DayCount {
+    /** Fecha en formato 'YYYY-MM-DD'. */
+    day: string
+    /** Número de actividades registradas en el día. */
+    count: number
+}

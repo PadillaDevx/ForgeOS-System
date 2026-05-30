@@ -54,6 +54,8 @@ export interface ElectronAPI {
     getRepos: () => Promise<unknown>
     getIssues: (owner: string, repo: string) => Promise<unknown>
     getGitHubUser: () => Promise<unknown>
+    getGitHubNotifications: () => Promise<unknown>
+    markAllGitHubNotificationsRead: () => Promise<unknown>
     getGitHubProjects: () => Promise<unknown>
     createGitHubProject: (title: string, description?: string) => Promise<unknown>
     closeGitHubProject: (projectId: string) => Promise<unknown>
@@ -98,6 +100,25 @@ export interface ElectronAPI {
     validationTemplatesDelete: (templateId: string) => Promise<unknown>
     validationTemplatesSaveFromProject: (projectId: string, name: string, description?: string) => Promise<unknown>
     validationTemplatesApply: (projectId: string, templateId: string, mode: 'append' | 'replace') => Promise<unknown>
+
+    // Project Notes
+    projectNotesList: (projectId: string) => Promise<unknown>
+    projectNotesCreate: (projectId: string, input: unknown) => Promise<unknown>
+    projectNotesUpdate: (id: string, input: unknown) => Promise<unknown>
+    projectNotesDelete: (id: string) => Promise<unknown>
+
+    // Project History
+    getProjectMonthlyHistory: (projectId: string) => Promise<unknown>
+    getProjectDailyForMonth: (projectId: string, ym: string) => Promise<unknown>
+
+    // AI Command Center
+    getAIProviders: () => Promise<unknown>
+    getAIUsage: (id: string, login: string) => Promise<unknown>
+    saveAIKey: (providerId: string, apiKey: string, login: string) => Promise<unknown>
+    deleteAIKey: (providerId: string, login: string) => Promise<unknown>
+    loadAllAIKeys: (login: string) => Promise<unknown>
+    saveProviderConfig: (providerId: string, config: { monthlyBudgetUsd?: number }, login: string) => Promise<unknown>
+    loadProviderConfig: (login: string) => Promise<unknown>
 }
 
 const api: ElectronAPI = {
@@ -143,6 +164,8 @@ const api: ElectronAPI = {
     getRepos: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_REPOS),
     getIssues: (owner, repo) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_ISSUES, owner, repo),
     getGitHubUser: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_USER),
+    getGitHubNotifications: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_NOTIFICATIONS),
+    markAllGitHubNotificationsRead: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_MARK_ALL_NOTIFICATIONS_READ),
     getGitHubProjects: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_PROJECTS),
     createGitHubProject: (title: string, description?: string) =>
         ipcRenderer.invoke(IPC_CHANNELS.GITHUB_CREATE_PROJECT, title, description),
@@ -198,6 +221,26 @@ const api: ElectronAPI = {
         ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_SAVE_FROM_PROJECT, projectId, name, description),
     validationTemplatesApply: (projectId, templateId, mode) =>
         ipcRenderer.invoke(IPC_CHANNELS.VALIDATION_TEMPLATES_APPLY, projectId, templateId, mode),
+
+    // Project Notes
+    projectNotesList: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_NOTES_LIST, projectId),
+    projectNotesCreate: (projectId, input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_NOTES_CREATE, projectId, input),
+    projectNotesUpdate: (id, input) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_NOTES_UPDATE, id, input),
+    projectNotesDelete: (id) => ipcRenderer.invoke(IPC_CHANNELS.PROJECT_NOTES_DELETE, id),
+
+    // Project History
+    getProjectMonthlyHistory: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_MONTHLY_HISTORY, projectId),
+    getProjectDailyForMonth: (projectId, ym) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_DAILY_FOR_MONTH, projectId, ym),
+
+    // AI Command Center
+    getAIProviders: () => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_PROVIDERS),
+    getAIUsage: (id, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_USAGE, id, login),
+    saveAIKey: (providerId, apiKey, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_KEY, providerId, apiKey, login),
+    deleteAIKey: (providerId, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_DELETE_KEY, providerId, login),
+    loadAllAIKeys: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_ALL_KEYS, login),
+    saveProviderConfig: (providerId, config, login) =>
+        ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_PROVIDER_CONFIG, providerId, config, login),
+    loadProviderConfig: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_PROVIDER_CONFIG, login),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)
