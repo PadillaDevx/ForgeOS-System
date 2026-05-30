@@ -11,6 +11,7 @@ import React from 'react'
 import type { AIProviderMeta } from '../../../store/ai.store'
 import type { UsageData } from '../../../services/ai/ai-provider.interface'
 import { Badge } from '../../../components/ui/Badge'
+import { useTranslation } from '../../../hooks/useTranslation'
 
 /** Color de acento por ID de proveedor (marca). */
 const PROVIDER_COLOR: Record<string, string> = {
@@ -51,18 +52,19 @@ export function AIProviderCard({
     onSync,
     onConfigure,
 }: AIProviderCardProps): React.JSX.Element {
+    const { t } = useTranslation()
     const accentColor = PROVIDER_COLOR[provider.id] ?? '#6366f1'
     const pct = usage?.percentageUsed ?? 0
 
     // Variante del badge de estado
     let badgeVariant: 'green' | 'red' | 'gray' = 'gray'
-    let badgeLabel = 'Desconectado'
+    let badgeLabel = t('ai.disconnected')
     if (isConfigured && usage && !usage.error) {
         badgeVariant = 'green'
-        badgeLabel = 'Conectado'
+        badgeLabel = t('ai.connected')
     } else if (isConfigured && usage?.error) {
         badgeVariant = 'red'
-        badgeLabel = 'Error'
+        badgeLabel = t('ai.connectionError')
     }
 
     return (
@@ -147,15 +149,15 @@ export function AIProviderCard({
 
                                 {/* Detalle de uso */}
                                 <div className="space-y-0.5 text-code-sm font-code-sm text-on-surface-variant">
-                                    <p>Restante: {usage.remaining.toLocaleString()} {usage.unit}</p>
+                                    <p>{t('ai.usage.remaining')}: {usage.remaining.toLocaleString()} {usage.unit}</p>
                                     {usage.resetDate && (
-                                        <p>Reinicio: {new Date(usage.resetDate).toLocaleDateString()}</p>
+                                        <p>{t('ai.usage.resetDate')}: {new Date(usage.resetDate).toLocaleDateString()}</p>
                                     )}
                                     {usage.unit === 'usd' && usage.estimatedCost !== undefined && (
-                                        <p>Costo estimado: ${usage.estimatedCost.toFixed(4)}</p>
+                                        <p>{t('ai.usage.estimatedCost')}: ${usage.estimatedCost.toFixed(4)}</p>
                                     )}
                                     <p className="text-on-surface-variant/60">
-                                        Última sync: {new Date(usage.lastSync).toLocaleString()}
+                                        {t('ai.usage.lastSync')}: {new Date(usage.lastSync).toLocaleString()}
                                     </p>
                                 </div>
                             </>
@@ -171,7 +173,7 @@ export function AIProviderCard({
                             <span className={`material-symbols-outlined text-[14px] ${isSyncing ? 'animate-spin' : ''}`}>
                                 sync
                             </span>
-                            {isSyncing ? 'Sincronizando…' : 'Sincronizar'}
+                            {isSyncing ? 'Sincronizando…' : t('ai.sync')}
                         </button>
                     </>
                 )}

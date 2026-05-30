@@ -263,6 +263,37 @@ export type TranslationKey =
     | 'session.timerLabel'
     | 'session.startSession'
     | 'session.endValidate'
+    // Nav AI
+    | 'nav.ai'
+    // AI Command Center
+    | 'ai.title'
+    | 'ai.subtitle'
+    | 'ai.syncAll'
+    | 'ai.configure'
+    | 'ai.sync'
+    | 'ai.connected'
+    | 'ai.disconnected'
+    | 'ai.connectionError'
+    | 'ai.comingSoon'
+    | 'ai.viewDashboard'
+    | 'ai.activeProviders'
+    | 'ai.comingSoonProviders'
+    | 'ai.configModal.title'
+    | 'ai.configModal.apiKey'
+    | 'ai.configModal.apiKeyPlaceholder'
+    | 'ai.configModal.testConnection'
+    | 'ai.configModal.save'
+    | 'ai.configModal.delete'
+    | 'ai.configModal.connectionSuccess'
+    | 'ai.configModal.connectionFailed'
+    | 'ai.usage.used'
+    | 'ai.usage.limit'
+    | 'ai.usage.remaining'
+    | 'ai.usage.resetDate'
+    | 'ai.usage.estimatedCost'
+    | 'ai.usage.lastSync'
+    | 'ai.usage.noData'
+    | 'ai.usage.notConfigured'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -519,6 +550,36 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'session.timerLabel': 'Tiempo de sesión',
         'session.startSession': 'Iniciar sesión',
         'session.endValidate': 'Finalizar y validar',
+        // AI Command Center
+        'nav.ai': 'IA',
+        'ai.title': 'Centro de IA',
+        'ai.subtitle': 'Monitorea el uso de tus proveedores de IA',
+        'ai.syncAll': 'Sincronizar todo',
+        'ai.configure': 'Configurar',
+        'ai.sync': 'Sincronizar',
+        'ai.connected': 'Conectado',
+        'ai.disconnected': 'Desconectado',
+        'ai.connectionError': 'Error de conexión',
+        'ai.comingSoon': 'Próximamente',
+        'ai.viewDashboard': 'Ver uso oficial',
+        'ai.activeProviders': 'Proveedores activos',
+        'ai.comingSoonProviders': 'Próximamente',
+        'ai.configModal.title': 'Configurar proveedor',
+        'ai.configModal.apiKey': 'API Key',
+        'ai.configModal.apiKeyPlaceholder': 'Pega tu API key aquí',
+        'ai.configModal.testConnection': 'Probar conexión',
+        'ai.configModal.save': 'Guardar',
+        'ai.configModal.delete': 'Eliminar key',
+        'ai.configModal.connectionSuccess': 'Conexión exitosa',
+        'ai.configModal.connectionFailed': 'Error de conexión',
+        'ai.usage.used': 'Usado',
+        'ai.usage.limit': 'Límite',
+        'ai.usage.remaining': 'Restante',
+        'ai.usage.resetDate': 'Reinicio',
+        'ai.usage.estimatedCost': 'Costo estimado',
+        'ai.usage.lastSync': 'Última sync',
+        'ai.usage.noData': 'Sin datos — sincroniza para ver el uso',
+        'ai.usage.notConfigured': 'Configura tu API key para empezar',
     },
     en: {
         // Auth
@@ -774,5 +835,35 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'session.timerLabel': 'Session time',
         'session.startSession': 'Start session',
         'session.endValidate': 'End & validate',
+        // AI Command Center
+        'nav.ai': 'AI',
+        'ai.title': 'AI Command Center',
+        'ai.subtitle': 'Monitor your AI provider usage',
+        'ai.syncAll': 'Sync all',
+        'ai.configure': 'Configure',
+        'ai.sync': 'Sync',
+        'ai.connected': 'Connected',
+        'ai.disconnected': 'Disconnected',
+        'ai.connectionError': 'Connection error',
+        'ai.comingSoon': 'Coming soon',
+        'ai.viewDashboard': 'View official dashboard',
+        'ai.activeProviders': 'Active providers',
+        'ai.comingSoonProviders': 'Coming soon',
+        'ai.configModal.title': 'Configure provider',
+        'ai.configModal.apiKey': 'API Key',
+        'ai.configModal.apiKeyPlaceholder': 'Paste your API key here',
+        'ai.configModal.testConnection': 'Test connection',
+        'ai.configModal.save': 'Save',
+        'ai.configModal.delete': 'Delete key',
+        'ai.configModal.connectionSuccess': 'Connection successful',
+        'ai.configModal.connectionFailed': 'Connection failed',
+        'ai.usage.used': 'Used',
+        'ai.usage.limit': 'Limit',
+        'ai.usage.remaining': 'Remaining',
+        'ai.usage.resetDate': 'Reset date',
+        'ai.usage.estimatedCost': 'Estimated cost',
+        'ai.usage.lastSync': 'Last sync',
+        'ai.usage.noData': 'No data — sync to see usage',
+        'ai.usage.notConfigured': 'Configure your API key to get started',
     },
 }

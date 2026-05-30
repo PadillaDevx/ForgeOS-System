@@ -393,15 +393,16 @@ Implement an "AI Command Center" section in the sidebar with a plugin-based arch
   - [x] Create `src/pages/AI/components/AIProviderStubCard.tsx`
   - [x] Create `src/pages/AI/components/AIConfigModal.tsx`
   - [x] Run TypeScript build check — sin errores en archivos de proyecto (2 errores pre-existentes en node_modules por conflicto @types/node ↔ electron.d.ts)
-  - [ ] Commit
+  - [x] Commit
 
 ### Feature 5: i18n, Routes, Sidebar & App Routing
 
-  - [ ] Add `ai.*` translation keys to `src/i18n/translations.ts`
-  - [ ] Add `AI: '/ai'` to `src/constants/routes.constants.ts`
-  - [ ] Add AI nav item to `src/components/Layout/Sidebar.tsx`
-  - [ ] Add AI route to `src/App.tsx`
-  - [ ] Run TypeScript build check
+  - [x] Add `ai.*` translation keys to `src/i18n/translations.ts`
+  - [x] Add `AI: '/ai'` to `src/constants/routes.constants.ts`
+  - [x] Add AI nav item to `src/components/Layout/Sidebar.tsx`
+  - [x] Add AI route to `src/App.tsx`
+  - [x] Update UI components (AICenter, AIProviderCard, AIProviderStubCard, AIConfigModal) to use `t('ai.*')` keys
+  - [x] Run TypeScript build check — sin errores
   - [ ] Commit
 
 ### Feature 6: Documentation — docs/ai-providers.md

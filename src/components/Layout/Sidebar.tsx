@@ -23,6 +23,7 @@ const NAV_ITEMS: NavItem[] = [
     { labelKey: 'nav.repos', path: ROUTES.REPOS, icon: 'account_tree' },
     { labelKey: 'nav.session', path: ROUTES.SESSION, icon: 'timer' },
     { labelKey: 'nav.metrics', path: ROUTES.METRICS, icon: 'insights' },
+    { labelKey: 'nav.ai', path: ROUTES.AI, icon: 'smart_toy' },
     { labelKey: 'nav.history', path: ROUTES.HISTORY, icon: 'history' },
 ]
 

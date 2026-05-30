@@ -11,6 +11,7 @@ import React from 'react'
 import type { AIProviderMeta } from '../../../store/ai.store'
 import { Badge } from '../../../components/ui/Badge'
 import { openExternal } from '../../../services/github.service'
+import { useTranslation } from '../../../hooks/useTranslation'
 
 /** Descripción corta por ID de proveedor stub. */
 const STUB_DESCRIPTION: Record<string, string> = {
@@ -35,6 +36,7 @@ interface AIProviderStubCardProps {
  * AIProviderStubCard — tarjeta de proveedor no disponible aún.
  */
 export function AIProviderStubCard({ provider }: AIProviderStubCardProps): React.JSX.Element {
+    const { t } = useTranslation()
     const accentColor = STUB_COLOR[provider.id] ?? '#6b7280'
     const description = STUB_DESCRIPTION[provider.id] ?? 'Proveedor de IA próximamente disponible.'
 
@@ -61,7 +63,7 @@ export function AIProviderStubCard({ provider }: AIProviderStubCardProps): React
                             {provider.name}
                         </span>
                     </div>
-                    <Badge variant="gray">Próximamente</Badge>
+                    <Badge variant="gray">{t('ai.comingSoon')}</Badge>
                 </div>
 
                 {/* Descripción */}
@@ -77,7 +79,7 @@ export function AIProviderStubCard({ provider }: AIProviderStubCardProps): React
                         className="flex items-center gap-1 self-start text-body-sm text-on-surface-variant hover:text-on-surface transition-colors focus:outline-none"
                     >
                         <span className="material-symbols-outlined text-[14px]">open_in_new</span>
-                        Ver uso oficial
+                        {t('ai.viewDashboard')}
                     </button>
                 )}
             </div>

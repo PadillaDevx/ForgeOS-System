@@ -21,6 +21,7 @@ import ProjectsPage from './pages/Projects/ProjectsPage'
 import ProjectDetailPage from './pages/Projects/ProjectDetailPage'
 import GitHubProjectPage from './pages/GitHubProject/GitHubProjectPage'
 import DashboardPage from './pages/Dashboard/DashboardPage'
+import AICenter from './pages/AI/AICenter'
 
 /**
  * Restaura la sesión de autenticación a partir del token almacenado al montar la app.
@@ -99,6 +100,7 @@ function AppRoutes(): React.JSX.Element {
                 <Route path={ROUTES.PROJECT_DETAIL} element={<ProjectDetailPage />} />
                 <Route path={ROUTES.PROJECT_DETAIL_TAB} element={<ProjectDetailPage />} />
                 <Route path={ROUTES.GITHUB_PROJECT} element={<GitHubProjectPage />} />
+                <Route path={ROUTES.AI} element={<AICenter />} />
             </Route>
             <Route path="*" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
         </Routes>

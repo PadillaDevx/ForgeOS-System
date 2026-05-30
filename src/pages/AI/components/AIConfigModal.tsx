@@ -9,6 +9,7 @@
 import React, { useState, useEffect } from 'react'
 import * as aiService from '../../../services/ai.service'
 import { useAIStore } from '../../../store/ai.store'
+import { useTranslation } from '../../../hooks/useTranslation'
 
 interface AIConfigModalProps {
     /** Identificador único del proveedor. */
@@ -38,6 +39,7 @@ export function AIConfigModal({
     onSaved,
     isConfigured,
 }: AIConfigModalProps): React.JSX.Element | null {
+    const { t } = useTranslation()
     const { setBulkConfigured } = useAIStore()
 
     /** Valor del campo de API key. */
@@ -127,7 +129,7 @@ export function AIConfigModal({
                 {/* Encabezado */}
                 <div className="flex items-center justify-between">
                     <h2 className="text-title-md font-semibold text-on-surface">
-                        Configurar {providerName}
+                        {t('ai.configure')} {providerName}
                     </h2>
                     <button
                         type="button"
@@ -152,7 +154,7 @@ export function AIConfigModal({
                         htmlFor="ai-api-key"
                         className="text-label-sm font-label-sm text-on-surface-variant"
                     >
-                        API Key
+                        {t('ai.configModal.apiKey')}
                     </label>
                     <div className="relative">
                         <input
@@ -160,7 +162,7 @@ export function AIConfigModal({
                             type={showKey ? 'text' : 'password'}
                             value={apiKeyInput}
                             onChange={(e) => { setApiKeyInput(e.target.value); setTestResult(null) }}
-                            placeholder="sk-••••••••••••••••"
+                            placeholder={t('ai.configModal.apiKeyPlaceholder')}
                             className="w-full rounded-lg bg-surface-container px-3 py-2 pr-10 text-body-sm text-on-surface placeholder:text-on-surface-variant/40 border border-on-surface-variant/20 focus:outline-none focus:border-primary/60"
                         />
                         <button
@@ -180,13 +182,13 @@ export function AIConfigModal({
                 {testResult === 'success' && (
                     <p className="text-body-sm text-green-400 flex items-center gap-1">
                         <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                        Conexión exitosa
+                        {t('ai.configModal.connectionSuccess')}
                     </p>
                 )}
                 {testResult === 'error' && (
                     <p className="text-body-sm text-error flex items-center gap-1">
                         <span className="material-symbols-outlined text-[16px]">error</span>
-                        {errorMsg ?? 'Clave inválida'}
+                        {errorMsg ?? t('ai.configModal.connectionFailed')}
                     </p>
                 )}
                 {errorMsg && testResult === null && (
@@ -203,7 +205,7 @@ export function AIConfigModal({
                             onClick={handleDelete}
                             className="text-body-sm text-error hover:underline disabled:opacity-50 focus:outline-none"
                         >
-                            Eliminar key
+                            {t('ai.configModal.delete')}
                         </button>
                     )}
                     {!isConfigured && <span />}
@@ -216,7 +218,7 @@ export function AIConfigModal({
                             onClick={handleTest}
                             className="rounded-lg px-3 py-1.5 text-body-sm border border-on-surface-variant/30 text-on-surface-variant hover:border-on-surface-variant/60 hover:text-on-surface disabled:opacity-50 transition-colors focus:outline-none"
                         >
-                            {isTestLoading ? 'Probando…' : 'Probar conexión'}
+                            {isTestLoading ? 'Probando…' : t('ai.configModal.testConnection')}
                         </button>
 
                         {/* Guardar */}
@@ -226,7 +228,7 @@ export function AIConfigModal({
                             onClick={handleSave}
                             className="rounded-lg bg-primary px-4 py-1.5 text-body-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none"
                         >
-                            {isSaving ? 'Guardando…' : 'Guardar'}
+                            {isSaving ? 'Guardando…' : t('ai.configModal.save')}
                         </button>
                     </div>
                 </div>
