@@ -104,6 +104,13 @@ export const IPC_CHANNELS = {
     // Project History
     PROJECTS_GET_MONTHLY_HISTORY: 'projects:get-monthly-history',
     PROJECTS_GET_DAILY_FOR_MONTH: 'projects:get-daily-for-month',
+
+    // AI Command Center
+    AI_GET_PROVIDERS: 'ai:get-providers',
+    AI_GET_USAGE: 'ai:get-usage',
+    AI_SAVE_KEY: 'ai:save-key',
+    AI_DELETE_KEY: 'ai:delete-key',
+    AI_LOAD_ALL_KEYS: 'ai:load-all-keys',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

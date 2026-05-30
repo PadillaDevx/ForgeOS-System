@@ -108,6 +108,13 @@ export interface ElectronAPI {
     // Project History
     getProjectMonthlyHistory: (projectId: string) => Promise<unknown>
     getProjectDailyForMonth: (projectId: string, ym: string) => Promise<unknown>
+
+    // AI Command Center
+    getAIProviders: () => Promise<unknown>
+    getAIUsage: (id: string, login: string) => Promise<unknown>
+    saveAIKey: (providerId: string, apiKey: string, login: string) => Promise<unknown>
+    deleteAIKey: (providerId: string, login: string) => Promise<unknown>
+    loadAllAIKeys: (login: string) => Promise<unknown>
 }
 
 const api: ElectronAPI = {
@@ -218,6 +225,13 @@ const api: ElectronAPI = {
     // Project History
     getProjectMonthlyHistory: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_MONTHLY_HISTORY, projectId),
     getProjectDailyForMonth: (projectId, ym) => ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_GET_DAILY_FOR_MONTH, projectId, ym),
+
+    // AI Command Center
+    getAIProviders: () => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_PROVIDERS),
+    getAIUsage: (id, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_USAGE, id, login),
+    saveAIKey: (providerId, apiKey, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_KEY, providerId, apiKey, login),
+    deleteAIKey: (providerId, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_DELETE_KEY, providerId, login),
+    loadAllAIKeys: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_ALL_KEYS, login),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)
