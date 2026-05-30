@@ -48,8 +48,8 @@ Fix UI components to match the new service signatures and use catalog data for c
 ### Feature 5: i18n & Documentation
 Add provider description translation keys and create architecture documentation.
 
-  - [ ] Add 4 new provider description keys to `src/i18n/translations.ts` — update both `TranslationKey` union type and both language objects (es/en): `ai.provider.minimax.description`, `ai.provider.copilot.description`, `ai.provider.codex.description`, `ai.provider.claudeCode.description`. Spanish/English values as specified in the DETAILED_PLAN.
-  - [ ] Optionally remove unused keys from the `TranslationKey` union and translation objects if they are no longer referenced anywhere: `ai.configModal.testConnection`, `ai.configModal.connectionSuccess`, `ai.configModal.connectionFailed`. Search for usages first with grep before removing.
-  - [ ] Create `docs/ai-providers.md` in English with: Architecture section (catalog pattern + IPC flow), Active providers section (MiniMax — how to get API key from minimax.io), Coming soon section (Copilot/Codex/Claude Code — why no public API), Adding a new provider guide (step-by-step: catalog entry + fetch file + handler case), Security section (safeStorage encryption, per-profile files, keys never reach renderer).
-  - [ ] Run final TypeScript build check (`npx tsc --noEmit`). Verify 0 errors end-to-end.
+  - [x] Add 4 new provider description keys to `src/i18n/translations.ts` — update both `TranslationKey` union type and both language objects (es/en): `ai.provider.minimax.description`, `ai.provider.copilot.description`, `ai.provider.codex.description`, `ai.provider.claudeCode.description`. Spanish/English values as specified in the DETAILED_PLAN.
+  - [x] Optionally remove unused keys from the `TranslationKey` union and translation objects if they are no longer referenced anywhere: `ai.configModal.testConnection`, `ai.configModal.connectionSuccess`, `ai.configModal.connectionFailed`. Search for usages first with grep before removing.
+  - [x] Create `docs/ai-providers.md` in English with: Architecture section (catalog pattern + IPC flow), Active providers section (MiniMax — how to get API key from minimax.io), Coming soon section (Copilot/Codex/Claude Code — why no public API), Adding a new provider guide (step-by-step: catalog entry + fetch file + handler case), Security section (safeStorage encryption, per-profile files, keys never reach renderer).
+  - [x] Run final TypeScript build check (`npx tsc --noEmit`). Verify 0 errors end-to-end.
   - [ ] Commit

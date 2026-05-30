@@ -281,11 +281,12 @@ export type TranslationKey =
     | 'ai.configModal.title'
     | 'ai.configModal.apiKey'
     | 'ai.configModal.apiKeyPlaceholder'
-    | 'ai.configModal.testConnection'
     | 'ai.configModal.save'
     | 'ai.configModal.delete'
-    | 'ai.configModal.connectionSuccess'
-    | 'ai.configModal.connectionFailed'
+    | 'ai.provider.minimax.description'
+    | 'ai.provider.copilot.description'
+    | 'ai.provider.codex.description'
+    | 'ai.provider.claudeCode.description'
     | 'ai.usage.used'
     | 'ai.usage.limit'
     | 'ai.usage.remaining'
@@ -567,11 +568,12 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.configModal.title': 'Configurar proveedor',
         'ai.configModal.apiKey': 'API Key',
         'ai.configModal.apiKeyPlaceholder': 'Pega tu API key aquí',
-        'ai.configModal.testConnection': 'Probar conexión',
         'ai.configModal.save': 'Guardar',
         'ai.configModal.delete': 'Eliminar key',
-        'ai.configModal.connectionSuccess': 'Conexión exitosa',
-        'ai.configModal.connectionFailed': 'Error de conexión',
+        'ai.provider.minimax.description': 'Plataforma de modelos de lenguaje con plan de tokens',
+        'ai.provider.copilot.description': 'Premium requests de GitHub Copilot',
+        'ai.provider.codex.description': 'Asistente de programación de OpenAI',
+        'ai.provider.claudeCode.description': 'Asistente CLI de Anthropic para programación',
         'ai.usage.used': 'Usado',
         'ai.usage.limit': 'Límite',
         'ai.usage.remaining': 'Restante',
@@ -852,11 +854,12 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.configModal.title': 'Configure provider',
         'ai.configModal.apiKey': 'API Key',
         'ai.configModal.apiKeyPlaceholder': 'Paste your API key here',
-        'ai.configModal.testConnection': 'Test connection',
         'ai.configModal.save': 'Save',
         'ai.configModal.delete': 'Delete key',
-        'ai.configModal.connectionSuccess': 'Connection successful',
-        'ai.configModal.connectionFailed': 'Connection failed',
+        'ai.provider.minimax.description': 'Language model platform with token plan',
+        'ai.provider.copilot.description': 'GitHub Copilot premium requests',
+        'ai.provider.codex.description': 'OpenAI coding assistant (ChatGPT Codex)',
+        'ai.provider.claudeCode.description': 'Anthropic CLI coding assistant',
         'ai.usage.used': 'Used',
         'ai.usage.limit': 'Limit',
         'ai.usage.remaining': 'Remaining',
