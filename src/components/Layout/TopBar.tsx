@@ -112,29 +112,82 @@ export default function TopBar({
             </div>
 
             {/* Right side actions */}
-            <div className="flex-1 flex items-center justify-end gap-1">
+            <div className="flex-1 flex items-center justify-end gap-2">
                 {/* Language toggle */}
-                <button
-                    type="button"
-                    onClick={toggleLanguage}
-                    title={language === 'es' ? 'Switch to English' : 'Cambiar a Español'}
-                    className="px-3 py-1.5 rounded-full text-label-caps font-label-caps text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-colors"
+                <div
+                    role="radiogroup"
+                    aria-label="Language"
+                    className="inline-flex items-center h-7 rounded-full bg-surface-container-high border border-outline-variant/15 px-1 hover:border-outline-variant/25 active:scale-[0.97] transition-all duration-[220ms] ease-out"
                 >
-                    {language === 'es' ? 'EN / ES' : 'ES / EN'}
-                </button>
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={language === 'en'}
+                        onClick={() => language !== 'en' && toggleLanguage()}
+                        title="English"
+                        className={[
+                            'h-5 px-2.5 rounded-full text-label-caps font-label-caps transition-all duration-[220ms] ease-out',
+                            language === 'en'
+                                ? 'bg-primary text-on-primary shadow-sm scale-100'
+                                : 'text-on-surface-variant hover:text-on-surface scale-95 hover:scale-100',
+                        ].join(' ')}
+                    >
+                        EN
+                    </button>
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={language === 'es'}
+                        onClick={() => language !== 'es' && toggleLanguage()}
+                        title="Español"
+                        className={[
+                            'h-5 px-2.5 rounded-full text-label-caps font-label-caps transition-all duration-[220ms] ease-out',
+                            language === 'es'
+                                ? 'bg-primary text-on-primary shadow-sm scale-100'
+                                : 'text-on-surface-variant hover:text-on-surface scale-95 hover:scale-100',
+                        ].join(' ')}
+                    >
+                        ES
+                    </button>
+                </div>
 
                 {/* Theme toggle */}
-                <button
-                    type="button"
-                    onClick={toggleTheme}
-                    title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-                    aria-label="Toggle theme"
-                    className="w-9 h-9 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-colors"
+                <div
+                    role="radiogroup"
+                    aria-label="Theme"
+                    className="inline-flex items-center h-7 rounded-full bg-surface-container-high border border-outline-variant/15 px-1 hover:border-outline-variant/25 active:scale-[0.97] transition-all duration-[220ms] ease-out"
                 >
-                    <span className="material-symbols-outlined text-[20px]">
-                        {theme === 'dark' ? 'dark_mode' : 'light_mode'}
-                    </span>
-                </button>
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={theme === 'light'}
+                        onClick={() => theme !== 'light' && toggleTheme()}
+                        title="Light mode"
+                        className={[
+                            'w-12 h-5 rounded-full flex items-center justify-center gap-1.5 transition-all duration-[220ms] ease-out',
+                            theme === 'light'
+                                ? 'bg-primary text-on-primary shadow-sm scale-100'
+                                : 'text-on-surface-variant hover:text-on-surface scale-95 hover:scale-100',
+                        ].join(' ')}
+                    >
+                        <span className="material-symbols-outlined text-[12px] leading-none">light_mode</span>
+                    </button>
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={theme === 'dark'}
+                        onClick={() => theme !== 'dark' && toggleTheme()}
+                        title="Dark mode"
+                        className={[
+                            'w-12 h-5 rounded-full flex items-center justify-center gap-1.5 transition-all duration-[220ms] ease-out',
+                            theme === 'dark'
+                                ? 'bg-primary text-on-primary shadow-sm scale-100'
+                                : 'text-on-surface-variant hover:text-on-surface scale-95 hover:scale-100',
+                        ].join(' ')}
+                    >
+                        <span className="material-symbols-outlined text-[12px] leading-none">dark_mode</span>
+                    </button>
+                </div>
 
                 {/* Notifications */}
                 <div ref={notifRef} className="relative">
@@ -206,10 +259,10 @@ export default function TopBar({
                                                 >
                                                     <span className={`material-symbols-outlined text-[18px] mt-0.5 shrink-0 ${n.unread ? 'text-primary' : 'text-on-surface-variant'}`}>
                                                         {n.subject.type === 'PullRequest' ? 'merge' :
-                                                         n.subject.type === 'Release' ? 'new_releases' :
-                                                         n.subject.type === 'Commit' ? 'commit' :
-                                                         n.subject.type === 'RepositoryInvitation' ? 'person_add' :
-                                                         'error_outline'}
+                                                            n.subject.type === 'Release' ? 'new_releases' :
+                                                                n.subject.type === 'Commit' ? 'commit' :
+                                                                    n.subject.type === 'RepositoryInvitation' ? 'person_add' :
+                                                                        'error_outline'}
                                                     </span>
                                                     <div className="min-w-0 flex-1">
                                                         <p className={`text-body-sm truncate ${n.unread ? 'text-on-surface font-medium' : 'text-on-surface-variant'}`}>
