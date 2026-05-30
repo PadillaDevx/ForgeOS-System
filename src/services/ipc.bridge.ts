@@ -8,7 +8,7 @@
 import type { ElectronAPI } from '../../electron/preload'
 import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession } from '../types/session.types'
-import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard } from '../types/github.types'
+import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard, GitHubNotification } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
 import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount } from '../types/project.types'
 import type { AIProviderMeta, UsageData } from './ai/ai-types'
@@ -121,6 +121,20 @@ export async function deleteProfile(login: string): Promise<IpcResponse<void>> {
  */
 export async function getGitHubUser(): Promise<IpcResponse<GitHubUser>> {
     return getApi().getGitHubUser() as Promise<IpcResponse<GitHubUser>>
+}
+
+/**
+ * Fetches unread GitHub notifications for the authenticated user.
+ */
+export async function getGitHubNotifications(): Promise<IpcResponse<GitHubNotification[]>> {
+    return getApi().getGitHubNotifications() as Promise<IpcResponse<GitHubNotification[]>>
+}
+
+/**
+ * Marks all GitHub notifications as read.
+ */
+export async function markAllGitHubNotificationsRead(): Promise<IpcResponse<void>> {
+    return getApi().markAllGitHubNotificationsRead() as Promise<IpcResponse<void>>
 }
 
 // ─── Work Sessions ────────────────────────────────────────────────────────────

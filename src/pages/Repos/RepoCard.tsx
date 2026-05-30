@@ -24,10 +24,12 @@ export function RepoCard({ repo, onSelect }: RepoCardProps): React.JSX.Element {
     const status = getRepoStatus(repo)
     return (
         <div className="tonal-surface group rounded-xl transition-all duration-300 hover:border-primary/30">
-            <button
-                type="button"
+            <div
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelect(repo)}
-                className="w-full p-stack-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-xl"
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelect(repo) }}
+                className="w-full p-stack-md text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-xl"
             >
                 <div className="flex items-center justify-between gap-3 mb-stack-sm">
                     <div className="flex items-center gap-stack-sm min-w-0">
@@ -92,7 +94,7 @@ export function RepoCard({ repo, onSelect }: RepoCardProps): React.JSX.Element {
                         </button>
                     </span>
                 </div>
-            </button>
+            </div>
         </div>
     )
 }

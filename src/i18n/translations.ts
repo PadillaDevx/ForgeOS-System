@@ -302,6 +302,12 @@ export type TranslationKey =
     | 'ai.usage.currentCost'
     | 'ai.usage.monthlyBudget'
     | 'ai.usage.totalTokens'
+    // Notifications
+    | 'notifications.title'
+    | 'notifications.empty'
+    | 'notifications.markAllRead'
+    | 'notifications.loading'
+    | 'notifications.viewOnGitHub'
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {
     es: {
@@ -531,10 +537,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'validation.replaceMode': 'Reemplazar todo',
         'topbar.searchPlaceholder': 'Buscar…',
         'nav.dashboard': 'Dashboard',
-        'dashboard.greetingMorning': 'Buenos días, artesano.',
-        'dashboard.greetingAfternoon': 'Buenas tardes, artesano.',
-        'dashboard.greetingEvening': 'Buenas noches, artesano.',
-        'dashboard.subtitle': 'Tu taller digital está listo para la precisión de hoy.',
+        'dashboard.greetingMorning': 'Buenos días,',
+        'dashboard.greetingAfternoon': 'Buenas tardes,',
+        'dashboard.greetingEvening': 'Buenas noches,',
+        'dashboard.subtitle': '¿Qué vamos a construir hoy? Tu código te espera.',
         'dashboard.timeToday': 'Tiempo hoy',
         'dashboard.completedSessions': 'Sesiones completadas',
         'dashboard.focusScore': 'Focus score',
@@ -596,6 +602,12 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.currentCost': 'Costo actual',
         'ai.usage.monthlyBudget': 'Presupuesto',
         'ai.usage.totalTokens': 'Tokens',
+        // Notifications
+        'notifications.title': 'Notificaciones',
+        'notifications.empty': 'Todo al día — no hay notificaciones nuevas.',
+        'notifications.markAllRead': 'Marcar todas como leídas',
+        'notifications.loading': 'Cargando notificaciones…',
+        'notifications.viewOnGitHub': 'Ver en GitHub',
     },
     en: {
         // Auth
@@ -824,10 +836,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'validation.replaceMode': 'Replace all',
         'topbar.searchPlaceholder': 'Search…',
         'nav.dashboard': 'Dashboard',
-        'dashboard.greetingMorning': 'Good morning, craftsman.',
-        'dashboard.greetingAfternoon': 'Good afternoon, craftsman.',
-        'dashboard.greetingEvening': 'Good evening, craftsman.',
-        'dashboard.subtitle': 'Your digital workshop is ready for today’s precision.',
+        'dashboard.greetingMorning': 'Good morning,',
+        'dashboard.greetingAfternoon': 'Good afternoon,',
+        'dashboard.greetingEvening': 'Good evening,',
+        'dashboard.subtitle': "What are we building today? Your code is waiting.",
         'dashboard.timeToday': 'Time today',
         'dashboard.completedSessions': 'Completed sessions',
         'dashboard.focusScore': 'Focus score',
@@ -889,5 +901,11 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.currentCost': 'Current cost',
         'ai.usage.monthlyBudget': 'Budget',
         'ai.usage.totalTokens': 'Tokens',
+        // Notifications
+        'notifications.title': 'Notifications',
+        'notifications.empty': 'All caught up — no new notifications.',
+        'notifications.markAllRead': 'Mark all as read',
+        'notifications.loading': 'Loading notifications…',
+        'notifications.viewOnGitHub': 'View on GitHub',
     },
 }

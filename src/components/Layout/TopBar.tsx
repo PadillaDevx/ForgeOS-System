@@ -5,7 +5,7 @@
  * notificaciones y avatar de usuario. Se muestra sobre todas las rutas autenticadas.
  */
 
-import React, { useState } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuthStore } from '../../store/auth.store'
 import { useLanguageStore } from '../../store/language.store'
 import { useThemeStore } from '../../store/theme.store'
@@ -13,6 +13,8 @@ import { useTranslation } from '../../hooks/useTranslation'
 import * as authService from '../../services/auth.service'
 import { useNavigate } from 'react-router-dom'
 import { ROUTES } from '../../constants/routes.constants'
+import type { GitHubNotification } from '../../types/github.types'
+import * as ipc from '../../services/ipc.bridge'
 
 interface TopBarProps {
     /** Optional placeholder text for the search input. */
@@ -37,6 +39,49 @@ export default function TopBar({
     const { t } = useTranslation()
     const navigate = useNavigate()
     const [menuOpen, setMenuOpen] = useState(false)
+    const [notifOpen, setNotifOpen] = useState(false)
+    const [notifications, setNotifications] = useState<GitHubNotification[]>([])
+    const [notifLoading, setNotifLoading] = useState(false)
+    const notifRef = useRef<HTMLDivElement>(null)
+
+    const fetchNotifications = useCallback(async () => {
+        setNotifLoading(true)
+        const result = await ipc.getGitHubNotifications()
+        if (result.success && result.data) setNotifications(result.data)
+        setNotifLoading(false)
+    }, [])
+
+    const handleMarkAllRead = useCallback(async () => {
+        await ipc.markAllGitHubNotificationsRead()
+        setNotifications([])
+    }, [])
+
+    const openNotifUrl = useCallback((n: GitHubNotification) => {
+        const raw = n.subject.url
+        let htmlUrl = n.repository.html_url
+        if (raw) {
+            const issue = raw.match(/api\.github\.com\/repos\/(.+?)\/issues\/(\d+)/)
+            const pr = raw.match(/api\.github\.com\/repos\/(.+?)\/pulls\/(\d+)/)
+            if (issue) htmlUrl = `https://github.com/${issue[1]}/issues/${issue[2]}`
+            else if (pr) htmlUrl = `https://github.com/${pr[1]}/pull/${pr[2]}`
+        }
+        void ipc.openExternal(htmlUrl)
+        setNotifOpen(false)
+    }, [])
+
+    // Close dropdown on outside click
+    useEffect(() => {
+        if (!notifOpen) return
+        const handler = (e: MouseEvent) => {
+            if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+                setNotifOpen(false)
+            }
+        }
+        document.addEventListener('mousedown', handler)
+        return () => document.removeEventListener('mousedown', handler)
+    }, [notifOpen])
+
+    const unreadCount = notifications.filter((n) => n.unread).length
 
     const placeholder = searchPlaceholder ?? t('topbar.searchPlaceholder')
 
@@ -92,17 +137,111 @@ export default function TopBar({
                 </button>
 
                 {/* Notifications */}
-                <button
-                    type="button"
-                    aria-label="Notifications"
-                    className="relative w-9 h-9 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-colors"
-                >
-                    <span className="material-symbols-outlined text-[20px]">notifications</span>
-                    <span
-                        aria-hidden="true"
-                        className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary ring-2 ring-surface"
-                    />
-                </button>
+                <div ref={notifRef} className="relative">
+                    <button
+                        type="button"
+                        aria-label="Notifications"
+                        onClick={() => {
+                            const next = !notifOpen
+                            setNotifOpen(next)
+                            if (next && notifications.length === 0) void fetchNotifications()
+                        }}
+                        className="relative w-9 h-9 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-colors"
+                    >
+                        <span className="material-symbols-outlined text-[20px]">notifications</span>
+                        {unreadCount > 0 && (
+                            <span
+                                aria-label={`${unreadCount} unread`}
+                                className="absolute top-1.5 right-1.5 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-primary ring-2 ring-surface text-[10px] font-semibold text-on-primary px-0.5"
+                            >
+                                {unreadCount > 9 ? '9+' : unreadCount}
+                            </span>
+                        )}
+                        {unreadCount === 0 && notifications.length > 0 && (
+                            <span aria-hidden="true" className="absolute top-2 right-2 w-2 h-2 rounded-full bg-outline-variant ring-2 ring-surface" />
+                        )}
+                        {unreadCount === 0 && notifications.length === 0 && !notifOpen && (
+                            <span aria-hidden="true" className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary ring-2 ring-surface" />
+                        )}
+                    </button>
+
+                    {notifOpen && (
+                        <div className="absolute right-0 top-11 z-40 w-80 rounded-xl border border-outline-variant/20 bg-surface-container shadow-xl overflow-hidden">
+                            {/* Header */}
+                            <div className="flex items-center justify-between px-4 py-3 border-b border-outline-variant/10">
+                                <span className="text-label-caps font-label-caps text-on-surface-variant uppercase tracking-wide">
+                                    {t('notifications.title')}
+                                </span>
+                                {notifications.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleMarkAllRead()}
+                                        className="text-label-sm text-primary hover:underline transition-colors"
+                                    >
+                                        {t('notifications.markAllRead')}
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Body */}
+                            <div className="max-h-80 overflow-y-auto">
+                                {notifLoading ? (
+                                    <div className="flex items-center justify-center py-8 text-on-surface-variant text-body-sm">
+                                        <span className="material-symbols-outlined text-[18px] animate-spin mr-2">progress_activity</span>
+                                        {t('notifications.loading')}
+                                    </div>
+                                ) : notifications.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center py-8 gap-2 text-on-surface-variant">
+                                        <span className="material-symbols-outlined text-[32px] opacity-40">notifications_none</span>
+                                        <span className="text-body-sm">{t('notifications.empty')}</span>
+                                    </div>
+                                ) : (
+                                    <ul>
+                                        {notifications.map((n) => (
+                                            <li key={n.id}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openNotifUrl(n)}
+                                                    className="w-full flex items-start gap-3 px-4 py-3 hover:bg-surface-container-highest transition-colors text-left"
+                                                >
+                                                    <span className={`material-symbols-outlined text-[18px] mt-0.5 shrink-0 ${n.unread ? 'text-primary' : 'text-on-surface-variant'}`}>
+                                                        {n.subject.type === 'PullRequest' ? 'merge' :
+                                                         n.subject.type === 'Release' ? 'new_releases' :
+                                                         n.subject.type === 'Commit' ? 'commit' :
+                                                         n.subject.type === 'RepositoryInvitation' ? 'person_add' :
+                                                         'error_outline'}
+                                                    </span>
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className={`text-body-sm truncate ${n.unread ? 'text-on-surface font-medium' : 'text-on-surface-variant'}`}>
+                                                            {n.subject.title}
+                                                        </p>
+                                                        <p className="text-label-sm text-on-surface-variant truncate mt-0.5">
+                                                            {n.repository.full_name}
+                                                        </p>
+                                                    </div>
+                                                    {n.unread && (
+                                                        <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1" />
+                                                    )}
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+
+                            {/* Footer */}
+                            <div className="border-t border-outline-variant/10 px-4 py-2">
+                                <button
+                                    type="button"
+                                    onClick={() => { void ipc.openExternal('https://github.com/notifications'); setNotifOpen(false) }}
+                                    className="w-full text-center text-label-sm text-on-surface-variant hover:text-primary transition-colors py-1"
+                                >
+                                    {t('notifications.viewOnGitHub')}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
 
                 {/* Avatar / menu */}
                 <div className="relative">

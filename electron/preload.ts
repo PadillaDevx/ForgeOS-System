@@ -54,6 +54,8 @@ export interface ElectronAPI {
     getRepos: () => Promise<unknown>
     getIssues: (owner: string, repo: string) => Promise<unknown>
     getGitHubUser: () => Promise<unknown>
+    getGitHubNotifications: () => Promise<unknown>
+    markAllGitHubNotificationsRead: () => Promise<unknown>
     getGitHubProjects: () => Promise<unknown>
     createGitHubProject: (title: string, description?: string) => Promise<unknown>
     closeGitHubProject: (projectId: string) => Promise<unknown>
@@ -162,6 +164,8 @@ const api: ElectronAPI = {
     getRepos: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_REPOS),
     getIssues: (owner, repo) => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_ISSUES, owner, repo),
     getGitHubUser: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_USER),
+    getGitHubNotifications: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_NOTIFICATIONS),
+    markAllGitHubNotificationsRead: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_MARK_ALL_NOTIFICATIONS_READ),
     getGitHubProjects: () => ipcRenderer.invoke(IPC_CHANNELS.GITHUB_GET_PROJECTS),
     createGitHubProject: (title: string, description?: string) =>
         ipcRenderer.invoke(IPC_CHANNELS.GITHUB_CREATE_PROJECT, title, description),

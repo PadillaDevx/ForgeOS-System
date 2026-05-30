@@ -78,6 +78,26 @@ export interface GitHubProjectItem {
     statusOptionId: string | null
 }
 
+// ─── GitHub Notifications ─────────────────────────────────────────────────────
+
+export interface GitHubNotification {
+    id: string
+    subject: {
+        title: string
+        type: 'Issue' | 'PullRequest' | 'Release' | 'Commit' | 'RepositoryInvitation' | 'CheckSuite'
+        url: string | null
+        latest_comment_url: string | null
+    }
+    repository: {
+        full_name: string
+        html_url: string
+    }
+    reason: string
+    unread: boolean
+    updated_at: string
+    url: string
+}
+
 export interface GitHubProjectStatusOption {
     id: string
     name: string

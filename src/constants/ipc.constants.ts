@@ -105,6 +105,10 @@ export const IPC_CHANNELS = {
     PROJECTS_GET_MONTHLY_HISTORY: 'projects:get-monthly-history',
     PROJECTS_GET_DAILY_FOR_MONTH: 'projects:get-daily-for-month',
 
+    // GitHub Notifications
+    GITHUB_GET_NOTIFICATIONS: 'github:get-notifications',
+    GITHUB_MARK_ALL_NOTIFICATIONS_READ: 'github:mark-all-notifications-read',
+
     // AI Command Center
     AI_GET_PROVIDERS: 'ai:get-providers',
     AI_GET_USAGE: 'ai:get-usage',
