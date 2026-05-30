@@ -22,6 +22,14 @@ export const AI_PROVIDERS_CATALOG: AIProviderMeta[] = [
         descriptionKey: 'ai.provider.minimax.description',
     },
     {
+        id: 'openai',
+        name: 'OpenAI',
+        isStub: false,
+        accentColor: '#10a37f',
+        descriptionKey: 'ai.provider.openai.description',
+        requiresBudget: true,
+    },
+    {
         id: 'copilot',
         name: 'GitHub Copilot',
         isStub: true,

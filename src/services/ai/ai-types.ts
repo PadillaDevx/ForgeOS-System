@@ -31,6 +31,10 @@ export interface UsageData {
     lastSync: string
     /** Mensaje de error si la consulta falló (no lanza excepción). */
     error?: string
+    /** Total de tokens usados en el período (para providers que trackean tokens + USD). */
+    totalTokens?: number
+    /** Presupuesto mensual configurado localmente por el usuario (en USD). */
+    monthlyBudgetUsd?: number
 }
 
 /**
@@ -51,6 +55,8 @@ export interface AIProviderMeta {
     accentColor: string
     /** Clave i18n con la descripción corta del proveedor. */
     descriptionKey: string
+    /** Si true, la UI mostrará un campo de presupuesto mensual en USD en el modal de configuración. */
+    requiresBudget?: boolean
 }
 
 /**

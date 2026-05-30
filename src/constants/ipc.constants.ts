@@ -111,6 +111,8 @@ export const IPC_CHANNELS = {
     AI_SAVE_KEY: 'ai:save-key',
     AI_DELETE_KEY: 'ai:delete-key',
     AI_LOAD_ALL_KEYS: 'ai:load-all-keys',
+    AI_SAVE_PROVIDER_CONFIG: 'ai:save-provider-config',
+    AI_LOAD_PROVIDER_CONFIG: 'ai:load-provider-config',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

@@ -115,6 +115,8 @@ export interface ElectronAPI {
     saveAIKey: (providerId: string, apiKey: string, login: string) => Promise<unknown>
     deleteAIKey: (providerId: string, login: string) => Promise<unknown>
     loadAllAIKeys: (login: string) => Promise<unknown>
+    saveProviderConfig: (providerId: string, config: { monthlyBudgetUsd?: number }, login: string) => Promise<unknown>
+    loadProviderConfig: (login: string) => Promise<unknown>
 }
 
 const api: ElectronAPI = {
@@ -232,6 +234,9 @@ const api: ElectronAPI = {
     saveAIKey: (providerId, apiKey, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_KEY, providerId, apiKey, login),
     deleteAIKey: (providerId, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_DELETE_KEY, providerId, login),
     loadAllAIKeys: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_ALL_KEYS, login),
+    saveProviderConfig: (providerId, config, login) =>
+        ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_PROVIDER_CONFIG, providerId, config, login),
+    loadProviderConfig: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_PROVIDER_CONFIG, login),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)
