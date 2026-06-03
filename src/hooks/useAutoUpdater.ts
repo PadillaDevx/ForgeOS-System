@@ -52,7 +52,7 @@ export function useAutoUpdater(): void {
             if (event.status === 'downloaded') {
                 const result = await Swal.fire({
                     icon: 'success',
-                    title: `ForgeOS v${event.version} lista`,
+                    title: `Forge OS v${event.version} lista`,
                     text: 'La actualización se instalará al reiniciar. ¿Reiniciar ahora?',
                     showCancelButton: true,
                     confirmButtonText: 'Reiniciar ahora',

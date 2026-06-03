@@ -64,7 +64,7 @@ export default function Sidebar(): React.JSX.Element {
                     </div>
                     <div className="flex flex-col leading-tight min-w-0">
                         <h1 className="text-base font-bold text-on-surface whitespace-nowrap tracking-tight">
-                            ForgeOS
+                            Forge OS
                         </h1>
                         <span className="text-[10px] uppercase tracking-[0.12em] text-on-surface-variant/70 whitespace-nowrap">
                             {t('sidebar.tagline')}

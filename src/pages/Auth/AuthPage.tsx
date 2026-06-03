@@ -46,7 +46,7 @@ export default function AuthPage(): React.JSX.Element {
                     <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-secondary-container">
                         <span className="material-symbols-outlined text-on-secondary-container text-[28px]">forest</span>
                     </div>
-                    <h1 className="text-headline-lg font-headline-lg text-primary">ForgeOS</h1>
+                    <h1 className="text-headline-lg font-headline-lg text-primary">Forge OS</h1>
                     <p className="mt-1 text-body-md text-on-surface-variant">{t('auth.subtitle')}</p>
                 </div>
 

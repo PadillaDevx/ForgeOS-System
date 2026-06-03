@@ -9,7 +9,7 @@
  */
 module.exports = {
     appId: 'com.forgeos.app',
-    productName: 'ForgeOS',
+    productName: 'Forge OS',
     asar: true,
     npmRebuild: false,
     directories: {
