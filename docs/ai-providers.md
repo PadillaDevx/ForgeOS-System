@@ -50,7 +50,7 @@ requires only one entry in that array plus a corresponding fetch file.
 | MiniMax | `minimax` | **Active** | https://www.minimax.io |
 | GitHub Copilot | `copilot` | Coming soon | https://github.com/settings/copilot/usage |
 | ChatGPT Codex | `codex` | Coming soon | https://chatgpt.com/codex |
-| Claude Code | `claude-code` | Coming soon | https://console.anthropic.com/settings/usage |
+| Claude | `claude` | Inferred | https://console.anthropic.com/settings/usage |
 
 ### Why are Copilot, Codex, and Claude Code "Coming soon"?
 

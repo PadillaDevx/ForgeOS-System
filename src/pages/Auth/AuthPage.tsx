@@ -13,6 +13,7 @@ import React, { useState } from 'react'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useAuthFlow } from './useAuthFlow'
 import { AuthHelpModal } from './AuthHelpModal'
+import * as githubService from '../../services/github.service'
 
 /**
  * AuthPage — punto de entrada para la autenticación con GitHub Device Flow.
@@ -98,7 +99,7 @@ export default function AuthPage(): React.JSX.Element {
                         <div className="text-center">
                             <p className="mb-4 text-body-md text-on-surface-variant">
                                 {t('auth.enterCode')}{' '}
-                                <button onClick={() => { window.open(deviceData.verification_uri, '_blank') }} className="text-primary underline cursor-pointer bg-transparent border-none p-0 text-body-md">
+                                <button onClick={() => { void githubService.openExternal(deviceData.verification_uri) }} className="text-primary underline cursor-pointer bg-transparent border-none p-0 text-body-md">
                                     {deviceData.verification_uri}
                                 </button>
                             </p>

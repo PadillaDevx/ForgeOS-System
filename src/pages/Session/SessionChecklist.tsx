@@ -43,8 +43,8 @@ export function SessionChecklist({
     return (
         <div className="tonal-surface rounded-xl p-stack-md">
             <div className="mb-stack-sm flex items-center justify-between">
-                <h2 className="text-label-caps font-label-caps text-on-surface-variant">
-                    CHECKLIST DE VALIDACIÓN TÉCNICA
+                <h2 className="text-label-caps font-label-caps text-on-surface-variant uppercase">
+                    {t('session.checklistTitle')}
                 </h2>
                 {totalCount > 0 && (
                     <span className="text-code-sm font-code-sm text-on-surface-variant">

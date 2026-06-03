@@ -5,7 +5,7 @@
  * app lifecycle events including auto-pausing active sessions on quit.
  */
 
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import * as path from 'path'
 import { initDatabase, closeDatabase } from './db/database'
 import { getActiveSession, updateSession } from './db/queries/sessions.queries'
@@ -18,6 +18,8 @@ import { registerShellHandlers } from './ipc/shell.ipc'
 import { registerValidationIpc } from './ipc/validation.ipc'
 import { registerValidationTemplatesIpc } from './ipc/validation-templates.ipc'
 import { registerAIHandlers } from './ipc/ai.ipc'
+import { initAutoUpdater, checkForUpdates, quitAndInstall } from './updater/updater'
+import { IPC_CHANNELS } from '../src/constants/ipc.constants'
 
 // Determine renderer URL based on environment
 const IS_DEV = process.env['NODE_ENV'] === 'development' || !app.isPackaged
@@ -36,6 +38,8 @@ function createWindow(): void {
         minHeight: 600,
         title: 'ForgeOS',
         backgroundColor: '#0e0e0e',
+        // Linux usa este icon en la ventana/taskbar (mac+win lo toman del paquete .app/.exe)
+        icon: path.join(__dirname, '../../icon/icon.png'),
         titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
         webPreferences: {
             preload: path.join(__dirname, '../preload/index.js'),
@@ -51,6 +55,20 @@ function createWindow(): void {
     } else {
         mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
     }
+
+    // Block any window.open / target=_blank popups from renderer; route http(s)
+    // through the system browser via shell.openExternal. Defense in depth.
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+        try {
+            const parsed = new URL(url)
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                void shell.openExternal(url)
+            }
+        } catch {
+            // Invalid URL: deny silently
+        }
+        return { action: 'deny' }
+    })
 
     mainWindow.on('closed', () => {
         mainWindow = null
@@ -100,7 +118,15 @@ app.whenReady().then(() => {
     registerValidationTemplatesIpc(ipcMain)
     registerAIHandlers()
 
+    // Auto-updater IPC handlers (no-op si !app.isPackaged)
+    ipcMain.handle(IPC_CHANNELS.UPDATER_CHECK, () => checkForUpdates())
+    ipcMain.handle(IPC_CHANNELS.UPDATER_QUIT_AND_INSTALL, () => quitAndInstall())
+
     createWindow()
+
+    if (mainWindow) {
+        initAutoUpdater(mainWindow)
+    }
 
     app.on('activate', () => {
         // On macOS re-create window when dock icon is clicked and no windows are open

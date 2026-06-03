@@ -12,52 +12,54 @@ import type { AIProviderMeta } from './ai-types'
  * Lista completa de proveedores de IA conocidos por la aplicación.
  * Los proveedores con `isStub: true` no tienen integración real y
  * muestran una tarjeta "Próximamente" con enlace a su dashboard oficial.
+ * 
+ * Providers con `providerType: 'inferred'` usan tracking pasivo para inferir
+ * el estado basándose en las respuestas reales de las llamadas.
  */
 export const AI_PROVIDERS_CATALOG: AIProviderMeta[] = [
-    // ── Providers activos (integración real) ──────────────────────────────────
+    // ── Providers activos con API real ──────────────────────────────────────
     {
         id: 'minimax',
         name: 'MiniMax',
         isStub: false,
         accentColor: '#7c3aed',
         descriptionKey: 'ai.provider.minimax.description',
+        providerType: 'real',
+        keySourceUrl: 'https://platform.minimax.io/user-center/payment/token-plan',
     },
 
-    // ── Providers stub (sin API individual — uso solo en cuentas empresa) ─────
-    // Para activar: implementar `electron/ipc/ai-providers/{id}.fetch.ts`
-    // y cambiar `isStub: false`.
+    // ── Providers activos con tracking pasivo (inferred) ─────────────────────
+    // Estos proveedores usan tracking pasivo: el estado se deduce de las
+    // respuestas reales, no de endpoints de métricas.
     {
-        id: 'openai',
-        name: 'OpenAI',
-        isStub: true,
-        officialDashboardUrl: 'https://platform.openai.com/usage',
-        accentColor: '#10a37f',
-        descriptionKey: 'ai.provider.openai.description',
-    },
-    {
-        id: 'copilot',
-        name: 'GitHub Copilot',
-        isStub: true,
-        officialDashboardUrl: 'https://github.com/settings/copilot/usage',
-        accentColor: '#0969da',
-        descriptionKey: 'ai.provider.copilot.description',
-    },
-    {
-        id: 'codex',
-        name: 'ChatGPT / Codex',
-        isStub: true,
-        officialDashboardUrl: 'https://chatgpt.com',
-        accentColor: '#10a37f',
-        descriptionKey: 'ai.provider.codex.description',
-    },
-    {
-        id: 'claude-code',
-        name: 'Claude Code',
-        isStub: true,
+        id: 'claude',
+        name: 'Claude',
+        isStub: false,
         officialDashboardUrl: 'https://console.anthropic.com/settings/usage',
         accentColor: '#d97706',
-        descriptionKey: 'ai.provider.claudeCode.description',
+        descriptionKey: 'ai.provider.claude.description',
+        providerType: 'inferred',
     },
+    {
+        id: 'chatgpt',
+        name: 'ChatGPT',
+        isStub: false,
+        officialDashboardUrl: 'https://chatgpt.com',
+        accentColor: '#10a37f',
+        descriptionKey: 'ai.provider.chatgpt.description',
+        providerType: 'inferred',
+    },
+    {
+        id: 'gemini',
+        name: 'Gemini',
+        isStub: false,
+        officialDashboardUrl: 'https://aistudio.google.com/',
+        accentColor: '#4285f4',
+        descriptionKey: 'ai.provider.gemini.description',
+        providerType: 'inferred',
+    },
+
+    // ── Providers stub (sin API de uso) ────────────────────────────────────────
 ]
 
 /**

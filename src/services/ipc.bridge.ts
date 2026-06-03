@@ -686,3 +686,33 @@ export function loadProviderConfig(
 ): Promise<IpcResponse<Record<string, ProviderConfig>>> {
     return getApi().loadProviderConfig(login) as Promise<IpcResponse<Record<string, ProviderConfig>>>
 }
+
+/**
+ * Obtiene la API key real de un proveedor para el perfil indicado.
+ * Solo debe usarse en flujos controlados (Chat PLAN) — nunca almacenar la respuesta.
+ * Retorna null si no hay key configurada.
+ */
+export async function getAIKey(providerId: string, login: string): Promise<IpcResponse<string | null>> {
+    return getApi().getAIKey(providerId, login) as Promise<IpcResponse<string | null>>
+}
+
+/**
+ * Consulta el estado de la cuenta Claude del perfil indicado.
+ * La llamada se ejecuta en el backend para evitar CORS.
+ */
+export async function getClaudeStatus(login: string): Promise<IpcResponse<import('./ai.service').ClaudeStatusResult>> {
+    return getApi().getClaudeStatus(login) as Promise<IpcResponse<import('./ai.service').ClaudeStatusResult>>
+}
+
+/**
+ * Realiza una llamada de chat a Claude a través del backend.
+ * Evita CORS al ejecutarse desde Electron main process.
+ */
+export async function claudeChat(request: {
+    model: string
+    max_tokens: number
+    system: string
+    messages: { role: 'user' | 'assistant'; content: string }[]
+}, login: string): Promise<IpcResponse<{ content: string; usage: { inputTokens: number; outputTokens: number } }>> {
+    return getApi().claudeChat(request, login) as Promise<IpcResponse<{ content: string; usage: { inputTokens: number; outputTokens: number } }>>
+}

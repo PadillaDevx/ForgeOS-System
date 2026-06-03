@@ -1,9 +1,24 @@
 /**
  * minimax.fetch.ts
  *
- * Integración con la API de MiniMax para consultar el uso de tokens del plan.
- * Endpoint: GET https://www.minimax.io/v1/token_plan/remains
- * Autenticación: Bearer token (API key del usuario).
+ * Integración con la API de MiniMax para consultar el uso del Token Plan.
+ *
+ * Endpoint oficial (fuente: MiniMax CLI oficial):
+ *   GET https://api.minimax.io/v1/api/openplatform/coding_plan/remains   (global)
+ *   GET https://api.minimaxi.com/v1/api/openplatform/coding_plan/remains  (China)
+ *
+ * Autenticación: Bearer <Subscription Key>
+ *   ⚠️  Se necesita la SUBSCRIPTION KEY, NO la API Key de pago por uso.
+ *   - Global: https://platform.minimax.io/user-center/payment/token-plan
+ *   - China:  https://platform.minimaxi.com/user-center/payment/token-plan
+ *
+ * Formato de respuesta (JSON):
+ *   { model_remains: [{ model_name, current_interval_total_count,
+ *     current_interval_usage_count (= remaining, misnamed),
+ *     current_interval_remaining_percent, ... }] }
+ *
+ * Para planes basados en tiempo (caso común): current_interval_total_count === 0,
+ * usar current_interval_remaining_percent en su lugar.
  *
  * Esta función NUNCA lanza excepción — cualquier error de red o HTTP se
  * captura y se devuelve como un UsageData con campos en cero y `error` poblado.
@@ -12,32 +27,51 @@
 import type { UsageData } from '../../../src/services/ai/ai-types'
 
 /**
- * Estructura de la respuesta JSON de MiniMax para el endpoint
- * `GET /v1/token_plan/remains`.
+ * Cuota de un modelo individual en la respuesta de MiniMax.
+ * Fuente: https://github.com/MiniMax-AI/cli/blob/main/src/types/api.ts
+ *
+ * NOTA: `current_interval_usage_count` está mal nombrado — el servidor devuelve
+ * el RESTANTE, no el usado. Ver bug conocido: MiniMax-AI/cli#68.
  */
-interface MiniMaxRemainsResponse {
-    /** Total de tokens del plan contratado. */
-    total_tokens: number
-    /** Tokens ya consumidos en el período actual. */
-    used_tokens: number
-    /** Tokens restantes disponibles. */
-    remain_tokens: number
+interface QuotaModelRemain {
+    model_name: string
+    /** Total de tokens del intervalo (0 para planes basados en tiempo). */
+    current_interval_total_count: number
+    /** Tokens RESTANTES del intervalo (mal nombrado como "usage"). */
+    current_interval_usage_count: number
+    /** Porcentaje restante (0-100). Solo en planes basados en tiempo. */
+    current_interval_remaining_percent?: number
+    current_weekly_total_count?: number
+    current_weekly_usage_count?: number
+    current_weekly_remaining_percent?: number
+    remains_time?: number
+    weekly_remains_time?: number
 }
 
-/** URL del endpoint de uso de MiniMax. */
-const MINIMAX_USAGE_URL = 'https://www.minimax.io/v1/token_plan/remains'
+interface MiniMaxQuotaResponse {
+    model_remains: QuotaModelRemain[]
+}
+
+/** URL del endpoint de cuota Token Plan para usuarios globales. */
+const MINIMAX_QUOTA_URL_GLOBAL = 'https://api.minimax.io/v1/api/openplatform/coding_plan/remains'
+
+/** URL alternativa para usuarios de China continental. */
+const MINIMAX_QUOTA_URL_CN = 'https://api.minimaxi.com/v1/api/openplatform/coding_plan/remains'
 
 /**
- * Consulta el uso de tokens del plan MiniMax para la API key proporcionada.
+ * Consulta el uso del Token Plan de MiniMax usando la Subscription Key.
  *
- * @param apiKey - API key del usuario en MiniMax (nunca llega desde el renderer,
- *   siempre se lee del archivo encriptado en el proceso principal).
+ * @param apiKey - Subscription Key del usuario en MiniMax (leída del archivo
+ *   encriptado en el proceso principal, nunca desde el renderer).
+ * @param region - 'global' (por defecto) o 'cn' para China continental.
  * @returns Objeto `UsageData` con los datos de uso, o con campos en cero y
  *   `error` descriptivo si la llamada falla (sin lanzar excepción).
  */
-export async function fetchMiniMaxUsage(apiKey: string): Promise<UsageData> {
+export async function fetchMiniMaxUsage(apiKey: string, region: 'global' | 'cn' = 'global'): Promise<UsageData> {
+    const url = region === 'cn' ? MINIMAX_QUOTA_URL_CN : MINIMAX_QUOTA_URL_GLOBAL
+
     try {
-        const response = await fetch(MINIMAX_USAGE_URL, {
+        const response = await fetch(url, {
             method: 'GET',
             headers: {
                 Authorization: `Bearer ${apiKey}`,
@@ -47,25 +81,55 @@ export async function fetchMiniMaxUsage(apiKey: string): Promise<UsageData> {
 
         if (!response.ok) {
             return buildErrorUsage(
-                `Error HTTP ${response.status}: ${response.statusText}. Verifica que la API key sea válida.`,
+                `Error HTTP ${response.status}: ${response.statusText}. ` +
+                `Verifica que estás usando la Subscription Key (no la API Key de pago por uso). ` +
+                `Encuéntrala en: https://platform.minimax.io/user-center/payment/token-plan`,
             )
         }
 
-        const data = (await response.json()) as MiniMaxRemainsResponse
+        const data = (await response.json()) as MiniMaxQuotaResponse
 
-        const limit = data.total_tokens ?? 0
-        const used = data.used_tokens ?? 0
-        const remaining = data.remain_tokens ?? 0
-        const percentageUsed = limit > 0 ? (used / limit) * 100 : 0
+        const modelRemains = data.model_remains ?? []
+        // Usar el modelo "general" (uso de texto/agente) o el primero disponible
+        const model = modelRemains.find((m) => m.model_name === 'general') ?? modelRemains[0]
 
-        return {
-            providerName: 'MiniMax',
-            percentageUsed,
-            used,
-            limit,
-            remaining,
-            unit: 'tokens',
-            lastSync: new Date().toISOString(),
+        if (!model) {
+            return buildErrorUsage('MiniMax no devolvió datos de cuota. Verifica que tu Subscription Key es válida.')
+        }
+
+        const totalCount = model.current_interval_total_count ?? 0
+        const isTimeBased = totalCount === 0
+
+        if (isTimeBased) {
+            // Planes basados en tiempo (caso más común): usar porcentaje restante
+            const remaining = model.current_interval_remaining_percent ?? 0
+            const used = Math.max(0, 100 - remaining)
+            const percentageUsed = used
+
+            return {
+                providerName: 'MiniMax',
+                percentageUsed,
+                used,
+                limit: 100,
+                remaining,
+                unit: '%',
+                lastSync: new Date().toISOString(),
+            }
+        } else {
+            // Planes basados en conteo: usage_count es en realidad el RESTANTE (bug de naming)
+            const remaining = model.current_interval_usage_count ?? 0
+            const used = totalCount - remaining
+            const percentageUsed = totalCount > 0 ? (used / totalCount) * 100 : 0
+
+            return {
+                providerName: 'MiniMax',
+                percentageUsed,
+                used,
+                limit: totalCount,
+                remaining,
+                unit: 'tokens',
+                lastSync: new Date().toISOString(),
+            }
         }
     } catch (error) {
         const message =

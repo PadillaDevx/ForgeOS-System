@@ -8,6 +8,7 @@
 
 import React from 'react'
 import type { MetricsData } from '../../types/session.types'
+import { useTranslation } from '../../hooks/useTranslation'
 
 /** Etiquetas de día indexadas por strftime('%w') de SQLite: 0=Dom … 6=Sáb */
 const DAY_LABELS: Record<number, string> = {
@@ -45,10 +46,11 @@ interface MetricsHeatmapProps {
  * Renderiza el mapa de calor de productividad con leyenda de días.
  */
 export function MetricsHeatmap({ heatmap, xLabels }: MetricsHeatmapProps): React.JSX.Element {
+    const { t } = useTranslation()
     return (
         <section className="tonal-surface rounded-xl p-stack-md">
-            <h3 className="text-label-caps font-label-caps text-on-surface-variant mb-stack-md">
-                MAPA DE PRODUCTIVIDAD
+            <h3 className="text-label-caps font-label-caps text-on-surface-variant mb-stack-md uppercase">
+                {t('metrics.productivityMap')}
             </h3>
             <div className="flex flex-col gap-1">
                 {heatmap.map((row, ri) => (

@@ -30,6 +30,16 @@ interface AIConfigModalProps {
     requiresBudget?: boolean
     /** Presupuesto mensual actualmente configurado (en USD). */
     currentBudgetUsd?: number
+    /** Tipo de proveedor — los 'inferred' no requieren API key. */
+    providerType?: 'inferred' | 'real'
+    /** URL del dashboard oficial del proveedor. */
+    officialDashboardUrl?: string
+    /**
+     * URL donde obtener la clave para este proveedor.
+     * Si se proporciona, se muestra un aviso bajo el input indicando dónde encontrarla.
+     * Útil para MiniMax (Subscription Key) vs. la página estándar de API Keys.
+     */
+    keySourceUrl?: string
 }
 
 /**
@@ -45,6 +55,9 @@ export function AIConfigModal({
     isConfigured,
     requiresBudget,
     currentBudgetUsd,
+    providerType,
+    officialDashboardUrl,
+    keySourceUrl,
 }: AIConfigModalProps): React.JSX.Element | null {
     const { t } = useTranslation()
     const { setBulkConfigured } = useAIStore()
@@ -142,100 +155,135 @@ export function AIConfigModal({
                 </div>
 
                 {/* Descripción */}
-                <p className="text-body-sm text-on-surface-variant">
-                    {isConfigured
-                        ? 'Ya tienes una API key guardada. Puedes reemplazarla o eliminarla.'
-                        : 'Introduce tu API key para conectar este proveedor.'}
-                </p>
-
-                {/* Campo de API key */}
-                <div className="space-y-1">
-                    <label
-                        htmlFor="ai-api-key"
-                        className="text-label-sm font-label-sm text-on-surface-variant"
-                    >
-                        {t('ai.configModal.apiKey')}
-                    </label>
-                    <div className="relative">
-                        <input
-                            id="ai-api-key"
-                            type={showKey ? 'text' : 'password'}
-                            value={apiKeyInput}
-                            onChange={(e) => { setApiKeyInput(e.target.value) }}
-                            placeholder={t('ai.configModal.apiKeyPlaceholder')}
-                            className="w-full rounded-lg bg-surface-container px-3 py-2 pr-10 text-body-sm text-on-surface placeholder:text-on-surface-variant/40 border border-on-surface-variant/20 focus:outline-none focus:border-primary/60"
-                        />
-                        <button
-                            type="button"
-                            aria-label={showKey ? 'Ocultar clave' : 'Mostrar clave'}
-                            onClick={() => setShowKey((v) => !v)}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface transition-colors focus:outline-none"
-                        >
-                            <span className="material-symbols-outlined text-[18px]">
-                                {showKey ? 'visibility_off' : 'visibility'}
+                <>
+                    {providerType === 'inferred' && (
+                        <div className="flex items-start justify-between gap-2 text-body-sm text-primary/80 bg-primary/10 rounded-lg px-3 py-2">
+                            <span className="flex items-center gap-1.5">
+                                <span className="material-symbols-outlined text-[16px]">tips_and_updates</span>
+                                Agrega tu API key para usarla en el Chat PLAN.
                             </span>
-                        </button>
-                    </div>
-                </div>
+                            {officialDashboardUrl && (
+                                <a
+                                    href={officialDashboardUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="shrink-0 inline-flex items-center gap-1 text-primary hover:underline"
+                                >
+                                    <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                                    Dashboard
+                                </a>
+                            )}
+                        </div>
+                    )}
+                    <p className="text-body-sm text-on-surface-variant">
+                        {isConfigured
+                            ? 'Ya tienes una API key guardada. Puedes reemplazarla o eliminarla.'
+                            : 'Introduce tu API key para conectar este proveedor.'}
+                    </p>
 
-                {/* Campo de presupuesto mensual (solo si requiresBudget) */}
-                {requiresBudget && (
+                    {/* Campo de API key */}
                     <div className="space-y-1">
                         <label
-                            htmlFor="ai-monthly-budget"
+                            htmlFor="ai-api-key"
                             className="text-label-sm font-label-sm text-on-surface-variant"
                         >
-                            {t('ai.configModal.monthlyBudget')}
+                            {t('ai.configModal.apiKey')}
                         </label>
                         <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-body-sm">$</span>
                             <input
-                                id="ai-monthly-budget"
-                                type="number"
-                                min="0"
-                                step="1"
-                                value={budgetInput}
-                                onChange={(e) => setBudgetInput(e.target.value)}
-                                placeholder={t('ai.configModal.monthlyBudgetPlaceholder')}
-                                className="w-full rounded-lg bg-surface-container px-3 py-2 pl-6 text-body-sm text-on-surface placeholder:text-on-surface-variant/40 border border-on-surface-variant/20 focus:outline-none focus:border-primary/60"
+                                id="ai-api-key"
+                                type={showKey ? 'text' : 'password'}
+                                value={apiKeyInput}
+                                onChange={(e) => { setApiKeyInput(e.target.value) }}
+                                placeholder={t('ai.configModal.apiKeyPlaceholder')}
+                                className="w-full rounded-lg bg-surface-container px-3 py-2 pr-10 text-body-sm text-on-surface placeholder:text-on-surface-variant/40 border border-on-surface-variant/20 focus:outline-none focus:border-primary/60"
                             />
+                            <button
+                                type="button"
+                                aria-label={showKey ? 'Ocultar clave' : 'Mostrar clave'}
+                                onClick={() => setShowKey((v) => !v)}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface transition-colors focus:outline-none"
+                            >
+                                <span className="material-symbols-outlined text-[18px]">
+                                    {showKey ? 'visibility_off' : 'visibility'}
+                                </span>
+                            </button>
                         </div>
-                        <p className="text-code-sm text-on-surface-variant/60">{t('ai.configModal.monthlyBudgetHint')}</p>
+                        {keySourceUrl && (
+                            <p className="text-code-sm text-on-surface-variant/70 mt-1 flex items-center gap-1">
+                                <span className="material-symbols-outlined text-[14px]">warning</span>
+                                {t('ai.configModal.keySourceHint')}{' '}
+                                <a
+                                    href={keySourceUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-primary hover:underline"
+                                >
+                                    {keySourceUrl}
+                                </a>
+                            </p>
+                        )}
                     </div>
-                )}
 
-                {/* Resultado de prueba */}
-                {errorMsg && (
-                    <p className="text-body-sm text-error">{errorMsg}</p>
-                )}
-
-                {/* Acciones */}
-                <div className="flex items-center justify-between gap-2 pt-1">
-                    {/* Eliminar clave (solo si está configurado) */}
-                    {isConfigured && (
-                        <button
-                            type="button"
-                            disabled={isSaving}
-                            onClick={handleDelete}
-                            className="text-body-sm text-error hover:underline disabled:opacity-50 focus:outline-none"
-                        >
-                            {t('ai.configModal.delete')}
-                        </button>
+                    {/* Campo de presupuesto mensual (solo si requiresBudget) */}
+                    {requiresBudget && (
+                        <div className="space-y-1">
+                            <label
+                                htmlFor="ai-monthly-budget"
+                                className="text-label-sm font-label-sm text-on-surface-variant"
+                            >
+                                {t('ai.configModal.monthlyBudget')}
+                            </label>
+                            <div className="relative">
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-body-sm">$</span>
+                                <input
+                                    id="ai-monthly-budget"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={budgetInput}
+                                    onChange={(e) => setBudgetInput(e.target.value)}
+                                    placeholder={t('ai.configModal.monthlyBudgetPlaceholder')}
+                                    className="w-full rounded-lg bg-surface-container px-3 py-2 pl-6 text-body-sm text-on-surface placeholder:text-on-surface-variant/40 border border-on-surface-variant/20 focus:outline-none focus:border-primary/60"
+                                />
+                            </div>
+                            <p className="text-code-sm text-on-surface-variant/60">{t('ai.configModal.monthlyBudgetHint')}</p>
+                        </div>
                     )}
-                    {!isConfigured && <span />}
 
-                    <div className="flex items-center gap-2">
-                        {/* Guardar */}
-                        <button
-                            type="button"
-                            disabled={!apiKeyInput.trim() || isSaving}
-                            onClick={handleSave}
-                            className="rounded-lg bg-primary px-4 py-1.5 text-body-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none"
-                        >
-                            {isSaving ? 'Guardando…' : t('ai.configModal.save')}
-                        </button>
+                    {/* Resultado de prueba */}
+                    {errorMsg && (
+                        <p className="text-body-sm text-error">{errorMsg}</p>
+                    )}
+
+                    {/* Acciones */}
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                        {/* Eliminar clave (solo si está configurado) */}
+                        {isConfigured && (
+                            <button
+                                type="button"
+                                disabled={isSaving}
+                                onClick={handleDelete}
+                                className="text-body-sm text-error hover:underline disabled:opacity-50 focus:outline-none"
+                            >
+                                {t('ai.configModal.delete')}
+                            </button>
+                        )}
+                        {!isConfigured && <span />}
+
+                        <div className="flex items-center gap-2">
+                            {/* Guardar */}
+                            <button
+                                type="button"
+                                disabled={!apiKeyInput.trim() || isSaving}
+                                onClick={handleSave}
+                                className="rounded-lg bg-primary px-4 py-1.5 text-body-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none"
+                            >
+                                {isSaving ? 'Guardando…' : t('ai.configModal.save')}
+                            </button>
+                        </div>
                     </div>
-                </div>
+                </>
             </div>
         </div>
     )
