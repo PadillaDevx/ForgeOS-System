@@ -133,6 +133,9 @@ export interface ElectronAPI {
     updaterQuitAndInstall: () => Promise<unknown>
     /** Suscribe a eventos del updater. Devuelve un unsubscribe. */
     onUpdaterEvent: (callback: (event: unknown) => void) => () => void
+
+    // App metadata
+    getAppVersion: () => Promise<string>
 }
 
 const api: ElectronAPI = {
@@ -267,6 +270,9 @@ const api: ElectronAPI = {
         ipcRenderer.on(IPC_CHANNELS.UPDATER_EVENT, listener)
         return () => ipcRenderer.removeListener(IPC_CHANNELS.UPDATER_EVENT, listener)
     },
+
+    // App metadata
+    getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_VERSION),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)

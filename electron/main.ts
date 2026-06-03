@@ -122,6 +122,9 @@ app.whenReady().then(() => {
     ipcMain.handle(IPC_CHANNELS.UPDATER_CHECK, () => checkForUpdates())
     ipcMain.handle(IPC_CHANNELS.UPDATER_QUIT_AND_INSTALL, () => quitAndInstall())
 
+    // App metadata
+    ipcMain.handle(IPC_CHANNELS.APP_GET_VERSION, () => app.getVersion())
+
     createWindow()
 
     if (mainWindow) {

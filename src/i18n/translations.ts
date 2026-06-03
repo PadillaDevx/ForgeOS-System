@@ -37,6 +37,22 @@ export type TranslationKey =
     | 'nav.metrics'
     | 'nav.logout'
     | 'nav.projects'
+    | 'nav.about'
+    // About
+    | 'about.title'
+    | 'about.tagline'
+    | 'about.version'
+    | 'about.builtBy'
+    | 'about.checkUpdates'
+    | 'about.checking'
+    | 'about.available'
+    | 'about.downloading'
+    | 'about.downloaded'
+    | 'about.upToDate'
+    | 'about.errorCheck'
+    | 'about.devNotice'
+    | 'about.restartNow'
+    | 'about.openRepo'
     // Repos
     | 'repos.title'
     | 'repos.search'
@@ -414,6 +430,21 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'nav.metrics': 'Métricas',
         'nav.logout': 'Cerrar sesión',
         'nav.projects': 'Proyectos',
+        'nav.about': 'Acerca de',
+        'about.title': 'Acerca de Forge OS',
+        'about.tagline': 'Trazabilidad personal para desarrolladores',
+        'about.version': 'Versión {{version}}',
+        'about.builtBy': 'Desarrollado por',
+        'about.checkUpdates': 'Buscar actualizaciones',
+        'about.checking': 'Buscando actualizaciones…',
+        'about.available': 'Actualización disponible (v{{version}}). Descargando…',
+        'about.downloading': 'Descargando… {{percent}}%',
+        'about.downloaded': 'v{{version}} lista. Reinicia para instalar.',
+        'about.upToDate': 'Estás en la última versión.',
+        'about.errorCheck': 'No se pudo comprobar: {{message}}',
+        'about.devNotice': 'El auto-update solo está activo en la app empaquetada.',
+        'about.restartNow': 'Reiniciar e instalar',
+        'about.openRepo': 'Ver releases en GitHub',
         // Repos
         'repos.title': 'Repositorios',
         'repos.search': 'Buscar repositorios…',
@@ -785,6 +816,21 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'nav.metrics': 'Metrics',
         'nav.logout': 'Log out',
         'nav.projects': 'Projects',
+        'nav.about': 'About',
+        'about.title': 'About Forge OS',
+        'about.tagline': 'Personal traceability for developers',
+        'about.version': 'Version {{version}}',
+        'about.builtBy': 'Built by',
+        'about.checkUpdates': 'Check for updates',
+        'about.checking': 'Checking for updates…',
+        'about.available': 'Update available (v{{version}}). Downloading…',
+        'about.downloading': 'Downloading… {{percent}}%',
+        'about.downloaded': 'v{{version}} ready. Restart to install.',
+        'about.upToDate': 'You are on the latest version.',
+        'about.errorCheck': 'Could not check: {{message}}',
+        'about.devNotice': 'Auto-update only runs in the packaged app.',
+        'about.restartNow': 'Restart and install',
+        'about.openRepo': 'View releases on GitHub',
         // Repos
         'repos.title': 'Repositories',
         'repos.search': 'Search repositories…',

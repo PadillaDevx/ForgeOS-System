@@ -25,6 +25,7 @@ const NAV_ITEMS: NavItem[] = [
     { labelKey: 'nav.metrics', path: ROUTES.METRICS, icon: 'insights' },
     { labelKey: 'nav.ai', path: ROUTES.AI, icon: 'smart_toy' },
     { labelKey: 'nav.history', path: ROUTES.HISTORY, icon: 'history' },
+    { labelKey: 'nav.about', path: ROUTES.ABOUT, icon: 'info' },
 ]
 
 // ─── Component ───────────────────────────────────────────────────────────────
