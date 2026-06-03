@@ -126,14 +126,14 @@ export function GitHubProjectsSection(): React.JSX.Element {
                         onClick={() => setShowClosed(false)}
                         className={`px-3 py-1.5 transition-colors ${!showClosed ? 'bg-primary/15 text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}
                     >
-                        {`Abiertos (${ghProjects.filter((p) => !p.closed).length})`}
+                        {`${t('projects.openTab')} (${ghProjects.filter((p) => !p.closed).length})`}
                     </button>
                     <button
                         type="button"
                         onClick={() => setShowClosed(true)}
                         className={`px-3 py-1.5 border-l border-outline-variant/30 transition-colors ${showClosed ? 'bg-primary/15 text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}
                     >
-                        {`Cerrados (${ghProjects.filter((p) => p.closed).length})`}
+                        {`${t('projects.closedTab')} (${ghProjects.filter((p) => p.closed).length})`}
                     </button>
                 </div>
                 <div className="flex items-center gap-2">
@@ -141,13 +141,13 @@ export function GitHubProjectsSection(): React.JSX.Element {
                         type="button"
                         onClick={() => void load()}
                         className="text-on-surface-variant hover:text-primary transition-colors p-1 rounded"
-                        title="Refresh"
+                        title={t('projects.refresh')}
                     >
                         <span className="material-symbols-outlined text-[20px]">refresh</span>
                     </button>
                     <Button variant="primary" size="sm" onClick={() => setShowCreate(true)} className="gap-1.5">
                         <PlusIcon size={13} />
-                        Nuevo proyecto de GitHub
+                        {t('projects.newGitHubProject')}
                     </Button>
                 </div>
             </div>
@@ -170,7 +170,7 @@ export function GitHubProjectsSection(): React.JSX.Element {
                 <div className="flex flex-col items-center gap-3 py-16 text-center">
                     <span className="material-symbols-outlined text-[48px] text-on-surface-variant/40">table_chart</span>
                     <p className="text-body-md text-on-surface-variant">
-                        {showClosed ? 'Sin proyectos cerrados' : 'Sin proyectos de GitHub abiertos'}
+                        {showClosed ? t('projects.emptyClosed') : t('projects.emptyOpen')}
                     </p>
                 </div>
             ) : (

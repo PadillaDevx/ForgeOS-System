@@ -22,6 +22,7 @@ import ProjectDetailPage from './pages/Projects/ProjectDetailPage'
 import GitHubProjectPage from './pages/GitHubProject/GitHubProjectPage'
 import DashboardPage from './pages/Dashboard/DashboardPage'
 import AICenter from './pages/AI/AICenter'
+import { useAutoUpdater } from './hooks/useAutoUpdater'
 
 /**
  * Restaura la sesión de autenticación a partir del token almacenado al montar la app.
@@ -111,6 +112,7 @@ function AppRoutes(): React.JSX.Element {
  * App — root component wrapping everything in BrowserRouter and Suspense.
  */
 export default function App(): React.JSX.Element {
+    useAutoUpdater()
     return (
         <BrowserRouter>
             <React.Suspense

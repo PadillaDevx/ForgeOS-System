@@ -112,11 +112,19 @@ export const IPC_CHANNELS = {
     // AI Command Center
     AI_GET_PROVIDERS: 'ai:get-providers',
     AI_GET_USAGE: 'ai:get-usage',
+    AI_GET_KEY: 'ai:get-key',
+    AI_GET_CLAUDE_STATUS: 'ai:get-claude-status',
+    AI_CLAUDE_CHAT: 'ai:claude-chat',
     AI_SAVE_KEY: 'ai:save-key',
     AI_DELETE_KEY: 'ai:delete-key',
     AI_LOAD_ALL_KEYS: 'ai:load-all-keys',
     AI_SAVE_PROVIDER_CONFIG: 'ai:save-provider-config',
     AI_LOAD_PROVIDER_CONFIG: 'ai:load-provider-config',
+
+    // Auto-updater
+    UPDATER_EVENT: 'updater:event',
+    UPDATER_CHECK: 'updater:check',
+    UPDATER_QUIT_AND_INSTALL: 'updater:quit-and-install',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

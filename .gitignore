@@ -14,3 +14,9 @@ tools_response.json
 
 # Archivos de datos sueltos no pertenecientes al código fuente
 hematodx_checklist.json
+
+# Plan de integración local (no parte del código fuente)
+plan/PLAN.md
+
+# Backups locales de iconos originales
+icon/_backup/

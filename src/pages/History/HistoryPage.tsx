@@ -10,21 +10,20 @@ import { useNavigate } from 'react-router-dom'
 import { SessionCard } from '../../components/ui/SessionCard'
 import * as metricsService from '../../services/metrics.service'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useLanguageStore } from '../../store/language.store'
+import { getLocale } from '../../utils/locale.utils'
 import { ROUTES } from '../../constants/routes.constants'
 import { ForgeAlert } from '../../services/swal'
 import type { WorkSession } from '../../types/session.types'
 
 /**
  * Agrupa las sesiones por su fecha de inicio (día calendario).
- *
- * @param sessions - Lista de sesiones a agrupar.
- * @returns Mapa de fecha legible → sesiones de ese día.
  */
-function groupSessionsByDate(sessions: WorkSession[]): Map<string, WorkSession[]> {
+function groupSessionsByDate(sessions: WorkSession[], locale: string): Map<string, WorkSession[]> {
     const groups = new Map<string, WorkSession[]>()
 
     for (const session of sessions) {
-        const date = new Date(session.started_at).toLocaleDateString(undefined, {
+        const date = new Date(session.started_at).toLocaleDateString(locale, {
             weekday: 'long',
             month: 'long',
             day: 'numeric',
@@ -39,14 +38,14 @@ function groupSessionsByDate(sessions: WorkSession[]): Map<string, WorkSession[]
 /**
  * Formatea milisegundos totales a una cadena resumen "Xh Xm total".
  */
-function formatTotalTime(ms: number): string {
+function formatTotalTime(ms: number, totalLabel: string): string {
     const totalMinutes = Math.floor(ms / 60000)
     const hours = Math.floor(totalMinutes / 60)
     const minutes = totalMinutes % 60
 
-    if (hours === 0) return `${minutes}m total`
-    if (minutes === 0) return `${hours}h total`
-    return `${hours}h ${minutes}m total`
+    if (hours === 0) return `${minutes}m ${totalLabel}`
+    if (minutes === 0) return `${hours}h ${totalLabel}`
+    return `${hours}h ${minutes}m ${totalLabel}`
 }
 
 /**
@@ -60,6 +59,8 @@ export default function HistoryPage(): React.JSX.Element {
     const [selectedRepo, setSelectedRepo] = useState<string>('all')
     const [clearing, setClearing] = useState(false)
     const { t } = useTranslation()
+    const { language } = useLanguageStore()
+    const locale = getLocale(language)
 
     /** Recarga la lista de sesiones desde la base de datos. */
     const reload = async (): Promise<void> => {
@@ -73,10 +74,10 @@ export default function HistoryPage(): React.JSX.Element {
                 )
                 setSessions(sorted)
             } else {
-                setError(result.error ?? 'No se pudieron cargar las sesiones')
+                setError(result.error ?? t('history.loadError'))
             }
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Error inesperado al cargar las sesiones')
+            setError(err instanceof Error ? err.message : t('history.loadError'))
         } finally {
             setIsLoading(false)
         }
@@ -106,8 +107,8 @@ export default function HistoryPage(): React.JSX.Element {
     )
 
     const groupedSessions = useMemo(
-        () => groupSessionsByDate(filteredSessions),
-        [filteredSessions],
+        () => groupSessionsByDate(filteredSessions, locale),
+        [filteredSessions, locale],
     )
 
     const handleSessionClick = (session: WorkSession): void => {
@@ -174,7 +175,7 @@ export default function HistoryPage(): React.JSX.Element {
                             <span className="text-code-sm font-code-sm text-on-surface-variant">
                                 {filteredSessions.length}{' '}
                                 {filteredSessions.length === 1 ? t('history.session') : t('history.sessions')}
-                                {totalTime > 0 && ` · ${formatTotalTime(totalTime)}`}
+                                {totalTime > 0 && ` · ${formatTotalTime(totalTime, t('common.total'))}`}
                             </span>
                         )}
                         {sessions.length > 0 && (

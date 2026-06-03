@@ -38,8 +38,8 @@ export function SessionNotes({ value, onChange, onSave }: SessionNotesProps): Re
 
     return (
         <div className="tonal-surface rounded-xl p-stack-md">
-            <h2 className="mb-stack-sm text-label-caps font-label-caps text-on-surface-variant">
-                NOTAS RÁPIDAS DE DESARROLLO
+            <h2 className="mb-stack-sm text-label-caps font-label-caps text-on-surface-variant uppercase">
+                {t('session.notesTitle')}
             </h2>
             <textarea
                 value={value}
@@ -48,8 +48,8 @@ export function SessionNotes({ value, onChange, onSave }: SessionNotesProps): Re
                 rows={6}
                 className="w-full resize-none rounded-lg border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary font-mono"
             />
-            <p className="mt-2 text-code-sm font-code-sm text-on-surface-variant">
-                LÍNEA {Math.max(1, value.split('\n').length)} · UTF-8 · MARKDOWN
+            <p className="mt-2 text-code-sm font-code-sm text-on-surface-variant uppercase">
+                {t('session.notesMetaLine')} {Math.max(1, value.split('\n').length)} · {t('session.notesMetaEncoding')} · {t('session.notesMetaFormat')}
             </p>
         </div>
     )

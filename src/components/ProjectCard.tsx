@@ -48,10 +48,17 @@ export function ProjectCard({ project, onClick, onDelete }: ProjectCardProps): R
     const statusLabel = t(`projects.status.${project.status}` as Parameters<typeof t>[0])
 
     return (
-        <button
-            type="button"
+        <div
+            role="button"
+            tabIndex={0}
             onClick={onClick}
-            className="tonal-surface group/card relative w-full rounded-xl text-left transition-all hover:border-primary/30 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onClick()
+                }
+            }}
+            className="tonal-surface group/card relative w-full cursor-pointer rounded-xl text-left transition-all hover:border-primary/30 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
         >
             {/* Colored left accent bar */}
             <span
@@ -136,6 +143,6 @@ export function ProjectCard({ project, onClick, onDelete }: ProjectCardProps): R
                     <span className="shrink-0 text-code-sm font-code-sm text-on-surface-variant">0h</span>
                 </div>
             </div>
-        </button>
+        </div>
     )
 }

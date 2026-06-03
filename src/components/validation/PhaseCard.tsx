@@ -78,7 +78,7 @@ export function PhaseCard({
                             aria-label="Dismiss error"
                             className="ml-2 shrink-0 hover:text-red-300 focus:outline-none"
                         >
-                            ✕
+                            <span className="material-symbols-outlined text-[14px] align-middle">close</span>
                         </button>
                     </div>
                 )}

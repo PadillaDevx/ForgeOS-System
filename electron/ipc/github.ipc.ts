@@ -9,69 +9,22 @@
 import { ipcMain } from 'electron'
 import { Octokit } from '@octokit/rest'
 import { IPC_CHANNELS } from '../../src/constants/ipc.constants'
-import { getDb } from '../db/database'
 import type { IpcResponse } from '../../src/types/ipc.types'
 import type { GitHubRepo, GitHubIssue, GitHubUser } from '../../src/types/github.types'
 import { getSessionToken, setSessionToken } from './session-token'
+import {
+    upsertRepoCache,
+    getRepoCache,
+    clearRepoCache,
+    upsertIssueCache,
+    getIssueCache,
+} from './github-cache'
 
 /**
  * Creates an authenticated Octokit instance using the stored token.
  */
 function createOctokit(token: string): Octokit {
     return new Octokit({ auth: token })
-}
-
-/**
- * Upserts a repository into the local cache.
- */
-function upsertRepoCache(repo: GitHubRepo): void {
-    const db = getDb()
-    db.prepare(`
-    INSERT OR REPLACE INTO repo_cache (full_name, data, cached_at)
-    VALUES (@full_name, @data, @cached_at)
-  `).run({
-        full_name: repo.full_name,
-        data: JSON.stringify(repo),
-        cached_at: new Date().toISOString(),
-    })
-}
-
-/**
- * Retrieves all cached repositories.
- */
-function getRepoCache(): GitHubRepo[] {
-    const db = getDb()
-    const rows = db.prepare('SELECT data FROM repo_cache ORDER BY cached_at DESC').all() as {
-        data: string
-    }[]
-    return rows.map((r) => JSON.parse(r.data) as GitHubRepo)
-}
-
-/**
- * Upserts an issue into the local cache.
- */
-function upsertIssueCache(issue: GitHubIssue): void {
-    const db = getDb()
-    db.prepare(`
-    INSERT OR REPLACE INTO issue_cache (id, repo_name, data, cached_at)
-    VALUES (@id, @repo_name, @data, @cached_at)
-  `).run({
-        id: String(issue.id),
-        repo_name: issue.repository_full_name,
-        data: JSON.stringify(issue),
-        cached_at: new Date().toISOString(),
-    })
-}
-
-/**
- * Retrieves cached issues for a repository.
- */
-function getIssueCache(repoName: string): GitHubIssue[] {
-    const db = getDb()
-    const rows = db
-        .prepare('SELECT data FROM issue_cache WHERE repo_name = ? ORDER BY cached_at DESC')
-        .all(repoName) as { data: string }[]
-    return rows.map((r) => JSON.parse(r.data) as GitHubIssue)
 }
 
 /**
@@ -111,8 +64,7 @@ async function handleGetRepos(): Promise<IpcResponse<GitHubRepo[]>> {
         }))
 
         // Clear stale cache so we always reflect the current account/scope state.
-        const db = getDb()
-        db.prepare('DELETE FROM repo_cache').run()
+        clearRepoCache()
         for (const repo of repos) {
             upsertRepoCache(repo)
         }

@@ -64,9 +64,21 @@ export default defineConfig({
     renderer: {
         root: '.',
         build: {
+            // El bundle crece con SweetAlert + recharts + d3; subir el aviso evita ruido en build
+            chunkSizeWarningLimit: 1500,
             rollupOptions: {
                 input: {
                     index: resolve(__dirname, 'index.html'),
+                },
+                output: {
+                    // Code-splitting manual: separar libs grandes para mejorar caché y arranque
+                    manualChunks: {
+                        'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+                        'state-vendor': ['zustand'],
+                        'charts-vendor': ['recharts'],
+                        'swal-vendor': ['sweetalert2'],
+                        'dnd-vendor': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
+                    },
                 },
             },
         },

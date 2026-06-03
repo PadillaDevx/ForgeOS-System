@@ -11,14 +11,11 @@ export type TranslationKey =
     | 'auth.subtitle'
     | 'auth.connect'
     | 'auth.connecting'
-    | 'auth.waitingCode'
-    | 'auth.openGitHub'
     | 'auth.copyCode'
     | 'auth.copied'
     | 'auth.cancel'
     | 'auth.error'
     | 'auth.retry'
-    | 'auth.howToConnect'
     | 'auth.timeout'
     | 'auth.helpTitle'
     | 'auth.helpClose'
@@ -45,7 +42,6 @@ export type TranslationKey =
     | 'repos.search'
     | 'repos.empty'
     | 'repos.loading'
-    | 'repos.error'
     // Issues
     | 'issues.title'
     | 'issues.back'
@@ -111,6 +107,7 @@ export type TranslationKey =
     | 'common.retry'
     | 'common.noData'
     | 'common.total'
+    | 'common.close'
     // Projects
     | 'projects.title'
     | 'projects.newProject'
@@ -179,8 +176,6 @@ export type TranslationKey =
     | 'projects.noSessionsHint'
     | 'projects.totalTime'
     | 'projects.startSession'
-    | 'projects.comingSoon'
-    | 'projects.comingSoonHint'
     | 'projects.sessionsLoadError'
     // Validation
     | 'validation.status.pending'
@@ -284,9 +279,12 @@ export type TranslationKey =
     | 'ai.configModal.save'
     | 'ai.configModal.delete'
     | 'ai.provider.minimax.description'
-    | 'ai.provider.copilot.description'
     | 'ai.provider.codex.description'
-    | 'ai.provider.claudeCode.description'
+    | 'ai.provider.claude.description'
+    | 'ai.provider.chatgpt.description'
+    | 'ai.provider.gemini.description'
+    | 'ai.configModal.inferredInfo'
+    | 'ai.configModal.keySourceHint'
     | 'ai.usage.used'
     | 'ai.usage.limit'
     | 'ai.usage.remaining'
@@ -302,6 +300,80 @@ export type TranslationKey =
     | 'ai.usage.currentCost'
     | 'ai.usage.monthlyBudget'
     | 'ai.usage.totalTokens'
+    // AI Provider Status
+    | 'ai.status.available'
+    | 'ai.status.saturated'
+    | 'ai.status.error'
+    | 'ai.status.unverified'
+    | 'ai.addApiKey'
+    | 'ai.lastResponse'
+    | 'ai.lastError'
+    | 'ai.availableAgain'
+    | 'ai.syncing'
+    | 'ai.viewMore'
+    | 'ai.reset'
+    | 'ai.resetTooltip'
+    | 'ai.spent'
+    | 'ai.of'
+    | 'ai.request'
+    | 'ai.requests'
+    | 'ai.tokensIn'
+    | 'ai.tokensOut'
+    | 'ai.totalSuffix'
+    | 'ai.verify'
+    | 'ai.verifying'
+    | 'ai.statusDetail.unknown'
+    | 'ai.statusDetail.successCount'
+    | 'ai.statusDetail.failureCount'
+    | 'session.checklistTitle'
+    | 'session.notesTitle'
+    | 'session.notesMetaLine'
+    | 'session.notesMetaEncoding'
+    | 'session.notesMetaFormat'
+    | 'metrics.idleAlertTitle'
+    | 'metrics.idleAlertDescription'
+    | 'metrics.repoDistribution'
+    | 'metrics.productivityMap'
+    | 'metrics.minutesPerDay'
+    | 'metrics.productive'
+    | 'metrics.minutesSeries'
+    | 'history.loadError'
+    | 'projects.openTab'
+    | 'projects.closedTab'
+    | 'projects.newGitHubProject'
+    | 'projects.emptyOpen'
+    | 'projects.emptyClosed'
+    | 'projects.refresh'
+    | 'chat.newConversation'
+    | 'chat.emptyConversations'
+    | 'chat.deleteConfirm'
+    | 'chat.delete'
+    | 'chat.relativeNow'
+    | 'chat.relativeYesterday'
+    | 'chat.generatePlan'
+    | 'chat.generatePlanQuestion'
+    | 'chat.generatePlanTooltip'
+    | 'chat.cancel'
+    | 'chat.inputPlaceholder'
+    | 'chat.inputHintBase'
+    | 'chat.inputHintSuffix'
+    | 'chat.send'
+    | 'chat.sendTooltip'
+    | 'sidebar.tagline'
+    | 'common.expand'
+    | 'common.collapse'
+    | 'common.workspace'
+    // AI Status Detail Modal
+    | 'ai.statusDetail.title'
+    | 'ai.statusDetail.currentStatus'
+    | 'ai.statusDetail.availableAt'
+    | 'ai.statusDetail.activity'
+    | 'ai.statusDetail.lastSuccess'
+    | 'ai.statusDetail.lastFailure'
+    | 'ai.statusDetail.never'
+    | 'ai.statusDetail.requests'
+    | 'ai.statusDetail.totalRequests'
+    | 'ai.statusDetail.history'
     // Notifications
     | 'notifications.title'
     | 'notifications.empty'
@@ -316,14 +388,11 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'auth.subtitle': 'Conecta tu cuenta de GitHub para comenzar',
         'auth.connect': 'Conectar con GitHub',
         'auth.connecting': 'Conectando…',
-        'auth.waitingCode': 'Ingresa el código en GitHub',
-        'auth.openGitHub': 'Abrir github.com/login/device',
         'auth.copyCode': 'Copiar código',
         'auth.copied': '¡Copiado!',
         'auth.cancel': 'Cancelar',
         'auth.error': 'Error de autenticación',
         'auth.retry': 'Reintentar',
-        'auth.howToConnect': '¿Cómo conectar mi GitHub?',
         'auth.timeout': 'El código expiró. Por favor, intenta de nuevo.',
         'auth.helpTitle': 'Cómo conectar tu GitHub',
         'auth.helpClose': 'Entendido',
@@ -350,7 +419,6 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'repos.search': 'Buscar repositorios…',
         'repos.empty': 'No se encontraron repositorios',
         'repos.loading': 'Cargando repositorios…',
-        'repos.error': 'Error al cargar repositorios',
         // Issues
         'issues.title': 'Issues',
         'issues.back': 'Volver',
@@ -416,6 +484,7 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'common.retry': 'Reintentar',
         'common.noData': 'Sin datos',
         'common.total': 'total',
+        'common.close': 'Cerrar',
         // Projects
         'projects.title': 'Proyectos',
         'projects.newProject': 'Nuevo proyecto',
@@ -484,8 +553,6 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.noSessionsHint': 'Las sesiones de trabajo vinculadas a este proyecto aparecerán aquí.',
         'projects.totalTime': 'Tiempo total',
         'projects.startSession': 'Iniciar sesión',
-        'projects.comingSoon': 'Próximamente',
-        'projects.comingSoonHint': 'La pestaña de Validación estará disponible en la Feature 5.',
         'projects.sessionsLoadError': 'Error al cargar sesiones',
         // Validation
         'validation.status.pending': 'Pendiente',
@@ -551,7 +618,7 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'dashboard.viewAllIssues': 'Ver todos los issues',
         'dashboard.noErrors': 'Sin errores',
         'dashboard.todayCount': 'hoy',
-        'dashboard.startSession': 'Start session',
+        'dashboard.startSession': 'Iniciar sesión',
         'dashboard.priority.high': 'Alta',
         'dashboard.priority.medium': 'Media',
         'dashboard.priority.low': 'Baja',
@@ -584,9 +651,12 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.configModal.save': 'Guardar',
         'ai.configModal.delete': 'Eliminar key',
         'ai.provider.minimax.description': 'Plataforma de modelos de lenguaje con plan de tokens',
-        'ai.provider.copilot.description': 'Premium requests de GitHub Copilot',
         'ai.provider.codex.description': 'Asistente de programación de OpenAI',
-        'ai.provider.claudeCode.description': 'Asistente CLI de Anthropic para programación',
+        'ai.provider.claude.description': 'Modelo de lenguaje de Anthropic',
+        'ai.provider.chatgpt.description': 'Modelo de lenguaje de OpenAI para conversación y asistencia',
+        'ai.provider.gemini.description': 'Modelo de lenguaje multimodal de Google',
+        'ai.configModal.inferredInfo': 'Este proveedor no requiere API key. ForgeOS actualiza su estado automáticamente cuando realizas llamadas a través de herramientas como Claude, ChatGPT o Gemini.',
+        'ai.configModal.keySourceHint': 'Esta clave se obtiene en:',
         'ai.usage.used': 'Usado',
         'ai.usage.limit': 'Límite',
         'ai.usage.remaining': 'Restante',
@@ -602,6 +672,80 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.currentCost': 'Costo actual',
         'ai.usage.monthlyBudget': 'Presupuesto',
         'ai.usage.totalTokens': 'Tokens',
+        // AI Provider Status
+        'ai.status.available': 'Disponible',
+        'ai.status.saturated': 'Saturado',
+        'ai.status.error': 'Error',
+        'ai.status.unverified': 'Sin verificar',
+        'ai.addApiKey': 'Añadir API key',
+        'ai.lastResponse': 'Última respuesta',
+        'ai.lastError': 'Último error',
+        'ai.availableAgain': 'Disponible nuevamente',
+        'ai.syncing': 'Sincronizando…',
+        'ai.viewMore': 'Ver más',
+        'ai.reset': 'Resetear',
+        'ai.resetTooltip': 'Resetear gasto acumulado',
+        'ai.spent': 'gastado',
+        'ai.of': 'de',
+        'ai.request': 'solicitud',
+        'ai.requests': 'solicitudes',
+        'ai.tokensIn': 'entrada',
+        'ai.tokensOut': 'salida',
+        'ai.totalSuffix': 'total',
+        'ai.verify': 'Verificar',
+        'ai.verifying': 'Verificando…',
+        'ai.statusDetail.unknown': 'Desconocido',
+        'ai.statusDetail.successCount': 'exitosas',
+        'ai.statusDetail.failureCount': 'fallidas',
+        'session.checklistTitle': 'Checklist de validación técnica',
+        'session.notesTitle': 'Notas rápidas de desarrollo',
+        'session.notesMetaLine': 'Línea',
+        'session.notesMetaEncoding': 'UTF-8',
+        'session.notesMetaFormat': 'Markdown',
+        'metrics.idleAlertTitle': 'Detección de tiempo improductivo',
+        'metrics.idleAlertDescription': 'Revisa tus sesiones de baja intensidad para optimizar tu flujo.',
+        'metrics.repoDistribution': 'Distribución por repositorio',
+        'metrics.productivityMap': 'Mapa de productividad',
+        'metrics.minutesPerDay': 'minutos/día',
+        'metrics.productive': 'Productivo',
+        'metrics.minutesSeries': 'Minutos',
+        'history.loadError': 'No se pudieron cargar las sesiones',
+        'projects.openTab': 'Abiertos',
+        'projects.closedTab': 'Cerrados',
+        'projects.newGitHubProject': 'Nuevo proyecto de GitHub',
+        'projects.emptyOpen': 'Sin proyectos de GitHub abiertos',
+        'projects.emptyClosed': 'Sin proyectos cerrados',
+        'projects.refresh': 'Actualizar',
+        'chat.newConversation': 'Nueva conversación',
+        'chat.emptyConversations': 'Sin conversaciones aún',
+        'chat.deleteConfirm': 'Confirmar eliminar',
+        'chat.delete': 'Eliminar',
+        'chat.relativeNow': 'Ahora',
+        'chat.relativeYesterday': 'Ayer',
+        'chat.generatePlan': 'Generar PLAN',
+        'chat.generatePlanQuestion': '¿Qué IA debe sintetizar la conversación en un PLAN.md?',
+        'chat.generatePlanTooltip': 'Generar PLAN a partir de la conversación',
+        'chat.cancel': 'Cancelar',
+        'chat.inputPlaceholder': 'Menciona una IA con @ para que responda…',
+        'chat.inputHintBase': 'Escribe',
+        'chat.inputHintSuffix': 'Enter para enviar, Shift+Enter para nueva línea',
+        'chat.send': 'Enviar',
+        'chat.sendTooltip': 'Enviar (Enter)',
+        'sidebar.tagline': 'Tu taller digital',
+        'common.expand': 'Expandir',
+        'common.collapse': 'Colapsar',
+        'common.workspace': 'Espacio de trabajo',
+        // AI Status Detail Modal
+        'ai.statusDetail.title': 'Detalle',
+        'ai.statusDetail.currentStatus': 'Estado actual',
+        'ai.statusDetail.availableAt': 'Disponible a las',
+        'ai.statusDetail.activity': 'Actividad',
+        'ai.statusDetail.lastSuccess': 'Último éxito',
+        'ai.statusDetail.lastFailure': 'Último fallo',
+        'ai.statusDetail.never': 'Nunca',
+        'ai.statusDetail.requests': 'Solicitudes totales',
+        'ai.statusDetail.totalRequests': 'solicitudes',
+        'ai.statusDetail.history': 'Historial reciente',
         // Notifications
         'notifications.title': 'Notificaciones',
         'notifications.empty': 'Todo al día — no hay notificaciones nuevas.',
@@ -615,14 +759,11 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'auth.subtitle': 'Connect your GitHub account to get started',
         'auth.connect': 'Connect with GitHub',
         'auth.connecting': 'Connecting…',
-        'auth.waitingCode': 'Enter the code on GitHub',
-        'auth.openGitHub': 'Open github.com/login/device',
         'auth.copyCode': 'Copy code',
         'auth.copied': 'Copied!',
         'auth.cancel': 'Cancel',
         'auth.error': 'Authentication error',
         'auth.retry': 'Retry',
-        'auth.howToConnect': 'How to connect my GitHub?',
         'auth.timeout': 'The code expired. Please try again.',
         'auth.helpTitle': 'How to connect your GitHub',
         'auth.helpClose': 'Got it',
@@ -649,7 +790,6 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'repos.search': 'Search repositories…',
         'repos.empty': 'No repositories found',
         'repos.loading': 'Loading repositories…',
-        'repos.error': 'Error loading repositories',
         // Issues
         'issues.title': 'Issues',
         'issues.back': 'Back',
@@ -715,6 +855,7 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'common.retry': 'Retry',
         'common.noData': 'No data',
         'common.total': 'total',
+        'common.close': 'Close',
         // Projects
         'projects.title': 'Projects',
         'projects.newProject': 'New project',
@@ -783,8 +924,6 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.noSessionsHint': 'Work sessions linked to this project will appear here.',
         'projects.totalTime': 'Total time',
         'projects.startSession': 'Start session',
-        'projects.comingSoon': 'Coming soon',
-        'projects.comingSoonHint': 'The Validation tab will be available in Feature 5.',
         'projects.sessionsLoadError': 'Error loading sessions',
         // Validation
         'validation.status.pending': 'Pending',
@@ -883,9 +1022,12 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.configModal.save': 'Save',
         'ai.configModal.delete': 'Delete key',
         'ai.provider.minimax.description': 'Language model platform with token plan',
-        'ai.provider.copilot.description': 'GitHub Copilot premium requests',
         'ai.provider.codex.description': 'OpenAI coding assistant (ChatGPT Codex)',
-        'ai.provider.claudeCode.description': 'Anthropic CLI coding assistant',
+        'ai.provider.claude.description': 'Anthropic language model',
+        'ai.provider.chatgpt.description': 'OpenAI language model for conversation and assistance',
+        'ai.provider.gemini.description': 'Google multimodal language model',
+        'ai.configModal.inferredInfo': 'This provider does not require an API key. ForgeOS updates its status automatically when you make calls through tools like Claude, ChatGPT, or Gemini.',
+        'ai.configModal.keySourceHint': 'Get this key at:',
         'ai.usage.used': 'Used',
         'ai.usage.limit': 'Limit',
         'ai.usage.remaining': 'Remaining',
@@ -901,6 +1043,80 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.currentCost': 'Current cost',
         'ai.usage.monthlyBudget': 'Budget',
         'ai.usage.totalTokens': 'Tokens',
+        // AI Provider Status
+        'ai.status.available': 'Available',
+        'ai.status.saturated': 'Saturated',
+        'ai.status.error': 'Error',
+        'ai.status.unverified': 'Unverified',
+        'ai.addApiKey': 'Add API key',
+        'ai.lastResponse': 'Last response',
+        'ai.lastError': 'Last error',
+        'ai.availableAgain': 'Available again',
+        'ai.syncing': 'Syncing…',
+        'ai.viewMore': 'View more',
+        'ai.reset': 'Reset',
+        'ai.resetTooltip': 'Reset accumulated spending',
+        'ai.spent': 'spent',
+        'ai.of': 'of',
+        'ai.request': 'request',
+        'ai.requests': 'requests',
+        'ai.tokensIn': 'in',
+        'ai.tokensOut': 'out',
+        'ai.totalSuffix': 'total',
+        'ai.verify': 'Verify',
+        'ai.verifying': 'Verifying…',
+        'ai.statusDetail.unknown': 'Unknown',
+        'ai.statusDetail.successCount': 'successful',
+        'ai.statusDetail.failureCount': 'failed',
+        'session.checklistTitle': 'Technical validation checklist',
+        'session.notesTitle': 'Quick development notes',
+        'session.notesMetaLine': 'Line',
+        'session.notesMetaEncoding': 'UTF-8',
+        'session.notesMetaFormat': 'Markdown',
+        'metrics.idleAlertTitle': 'Idle time detection',
+        'metrics.idleAlertDescription': 'Review your low-intensity sessions to optimize your flow.',
+        'metrics.repoDistribution': 'Repository distribution',
+        'metrics.productivityMap': 'Productivity map',
+        'metrics.minutesPerDay': 'minutes/day',
+        'metrics.productive': 'Productive',
+        'metrics.minutesSeries': 'Minutes',
+        'history.loadError': 'Could not load sessions',
+        'projects.openTab': 'Open',
+        'projects.closedTab': 'Closed',
+        'projects.newGitHubProject': 'New GitHub project',
+        'projects.emptyOpen': 'No open GitHub projects',
+        'projects.emptyClosed': 'No closed projects',
+        'projects.refresh': 'Refresh',
+        'chat.newConversation': 'New conversation',
+        'chat.emptyConversations': 'No conversations yet',
+        'chat.deleteConfirm': 'Confirm delete',
+        'chat.delete': 'Delete',
+        'chat.relativeNow': 'Now',
+        'chat.relativeYesterday': 'Yesterday',
+        'chat.generatePlan': 'Generate PLAN',
+        'chat.generatePlanQuestion': 'Which AI should synthesize the conversation into a PLAN.md?',
+        'chat.generatePlanTooltip': 'Generate PLAN from the conversation',
+        'chat.cancel': 'Cancel',
+        'chat.inputPlaceholder': 'Mention an AI with @ so it replies…',
+        'chat.inputHintBase': 'Type',
+        'chat.inputHintSuffix': 'Enter to send, Shift+Enter for new line',
+        'chat.send': 'Send',
+        'chat.sendTooltip': 'Send (Enter)',
+        'sidebar.tagline': 'Your digital workshop',
+        'common.expand': 'Expand',
+        'common.collapse': 'Collapse',
+        'common.workspace': 'Workspace',
+        // AI Status Detail Modal
+        'ai.statusDetail.title': 'Detail',
+        'ai.statusDetail.currentStatus': 'Current status',
+        'ai.statusDetail.availableAt': 'Available at',
+        'ai.statusDetail.activity': 'Activity',
+        'ai.statusDetail.lastSuccess': 'Last success',
+        'ai.statusDetail.lastFailure': 'Last failure',
+        'ai.statusDetail.never': 'Never',
+        'ai.statusDetail.requests': 'Total requests',
+        'ai.statusDetail.totalRequests': 'requests',
+        'ai.statusDetail.history': 'Recent history',
         // Notifications
         'notifications.title': 'Notifications',
         'notifications.empty': 'All caught up — no new notifications.',

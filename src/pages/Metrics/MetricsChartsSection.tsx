@@ -36,24 +36,24 @@ export function MetricsChartsSection({
                     <h3 className="text-label-caps font-label-caps text-on-surface-variant">
                         {t('metrics.weeklyActivity').toUpperCase()}
                     </h3>
-                    <span className="text-code-sm font-code-sm text-on-surface-variant">minutos/día</span>
+                    <span className="text-code-sm font-code-sm text-on-surface-variant">{t('metrics.minutesPerDay')}</span>
                 </div>
                 <AreaChart
                     xLabels={xLabels}
-                    series={[{ label: 'Minutos', color: '#adcebe', values: weeklyValues }]}
+                    series={[{ label: t('metrics.minutesSeries'), color: '#adcebe', values: weeklyValues }]}
                 />
             </div>
 
             <div className="tonal-surface rounded-xl p-stack-md flex flex-col items-center">
-                <h3 className="text-label-caps font-label-caps text-on-surface-variant mb-stack-md self-start">
-                    DISTRIBUCIÓN POR REPO
+                <h3 className="text-label-caps font-label-caps text-on-surface-variant mb-stack-md self-start uppercase">
+                    {t('metrics.repoDistribution')}
                 </h3>
                 {donutSegments.length > 0 ? (
                     <>
                         <DonutChart
                             segments={donutSegments}
                             centerLabel={`${productivePct}%`}
-                            centerSubLabel="Productivo"
+                            centerSubLabel={t('metrics.productive')}
                         />
                         <ul className="mt-stack-md w-full space-y-1.5">
                             {donutSegments.slice(0, 4).map((s) => (

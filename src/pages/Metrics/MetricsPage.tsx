@@ -5,10 +5,11 @@
  * a MetricsKpiRow, MetricsChartsSection y MetricsHeatmap.
  */
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useMemo } from 'react'
 import { type DonutSegment } from '../../components/ui/DonutChart'
 import * as metricsService from '../../services/metrics.service'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useAsync } from '../../hooks/useAsync'
 import type { MetricsData } from '../../types/session.types'
 import { MetricsKpiRow } from './MetricsKpiRow'
 import { MetricsChartsSection } from './MetricsChartsSection'
@@ -24,27 +25,12 @@ const X_LABELS = ['LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB', 'DOM']
  * MetricsPage — panel de analíticas de ForgeOS.
  */
 export default function MetricsPage(): React.JSX.Element {
-    const [metrics, setMetrics] = useState<MetricsData | null>(null)
-    const [isLoading, setIsLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
     const { t } = useTranslation()
-
-    useEffect(() => {
-        const load = async (): Promise<void> => {
-            setIsLoading(true)
-            setError(null)
-            try {
-                const result = await metricsService.getAllMetrics()
-                if (result.success && result.data) setMetrics(result.data)
-                else setError(result.error ?? 'Failed to load metrics')
-            } catch (err) {
-                setError(err instanceof Error ? err.message : 'Unexpected error loading metrics')
-            } finally {
-                setIsLoading(false)
-            }
-        }
-        void load()
-    }, [])
+    const { data: metrics, isLoading, error } = useAsync<MetricsData>(async () => {
+        const result = await metricsService.getAllMetrics()
+        if (result.success && result.data) return result.data
+        throw new Error(result.error ?? 'Failed to load metrics')
+    })
 
     const weeklyValues = useMemo(() => {
         if (!metrics) return [] as number[]
@@ -111,9 +97,9 @@ export default function MetricsPage(): React.JSX.Element {
                 <section className="tonal-surface rounded-xl p-stack-md flex items-start gap-stack-md border-l-2 border-tertiary">
                     <span className="material-symbols-outlined text-tertiary mt-0.5">info</span>
                     <div className="flex-1">
-                        <p className="text-body-md text-on-surface">Detección de tiempo improductivo</p>
+                        <p className="text-body-md text-on-surface">{t('metrics.idleAlertTitle')}</p>
                         <p className="mt-1 text-code-sm font-code-sm text-on-surface-variant">
-                            Revisa tus sesiones de baja intensidad para optimizar tu flujo.
+                            {t('metrics.idleAlertDescription')}
                         </p>
                     </div>
                 </section>

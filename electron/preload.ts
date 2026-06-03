@@ -114,11 +114,25 @@ export interface ElectronAPI {
     // AI Command Center
     getAIProviders: () => Promise<unknown>
     getAIUsage: (id: string, login: string) => Promise<unknown>
+    getAIKey: (providerId: string, login: string) => Promise<unknown>
     saveAIKey: (providerId: string, apiKey: string, login: string) => Promise<unknown>
     deleteAIKey: (providerId: string, login: string) => Promise<unknown>
     loadAllAIKeys: (login: string) => Promise<unknown>
     saveProviderConfig: (providerId: string, config: { monthlyBudgetUsd?: number }, login: string) => Promise<unknown>
     loadProviderConfig: (login: string) => Promise<unknown>
+    getClaudeStatus: (login: string) => Promise<unknown>
+    claudeChat: (request: {
+        model: string
+        max_tokens: number
+        system: string
+        messages: { role: 'user' | 'assistant'; content: string }[]
+    }, login: string) => Promise<unknown>
+
+    // Auto-updater
+    updaterCheck: () => Promise<unknown>
+    updaterQuitAndInstall: () => Promise<unknown>
+    /** Suscribe a eventos del updater. Devuelve un unsubscribe. */
+    onUpdaterEvent: (callback: (event: unknown) => void) => () => void
 }
 
 const api: ElectronAPI = {
@@ -235,12 +249,24 @@ const api: ElectronAPI = {
     // AI Command Center
     getAIProviders: () => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_PROVIDERS),
     getAIUsage: (id, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_USAGE, id, login),
+    getAIKey: (providerId, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_KEY, providerId, login),
     saveAIKey: (providerId, apiKey, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_KEY, providerId, apiKey, login),
     deleteAIKey: (providerId, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_DELETE_KEY, providerId, login),
     loadAllAIKeys: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_ALL_KEYS, login),
     saveProviderConfig: (providerId, config, login) =>
         ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_PROVIDER_CONFIG, providerId, config, login),
     loadProviderConfig: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_PROVIDER_CONFIG, login),
+    getClaudeStatus: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_CLAUDE_STATUS, login),
+    claudeChat: (request, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_CLAUDE_CHAT, request, login),
+
+    // Auto-updater
+    updaterCheck: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_CHECK),
+    updaterQuitAndInstall: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATER_QUIT_AND_INSTALL),
+    onUpdaterEvent: (callback) => {
+        const listener = (_e: unknown, payload: unknown): void => callback(payload)
+        ipcRenderer.on(IPC_CHANNELS.UPDATER_EVENT, listener)
+        return () => ipcRenderer.removeListener(IPC_CHANNELS.UPDATER_EVENT, listener)
+    },
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)

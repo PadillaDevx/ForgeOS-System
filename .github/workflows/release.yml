@@ -20,7 +20,7 @@ jobs:
         include:
           - os: macos-latest
             platform: mac
-            targets: ''
+            targets: '--x64 --arm64'
           - os: windows-latest
             platform: win
             targets: ''

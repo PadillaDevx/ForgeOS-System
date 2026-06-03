@@ -1,12 +1,16 @@
 /**
  * electron-builder configuration
  * Packaging and distribution settings for ForgeOS desktop app.
+ *
+ * Multi-platform targets:
+ *   - macOS: dmg + zip (zip es requerido por electron-updater para auto-update)
+ *   - Windows: nsis installer (genera latest.yml para auto-update)
+ *   - Linux: AppImage + deb (AppImage soporta auto-update)
  */
 module.exports = {
     appId: 'com.forgeos.app',
-    productName: 'ForgeOS',
+    productName: 'Forge OS',
     asar: true,
-    icon: 'icon/icon.png',
     npmRebuild: false,
     directories: {
         output: 'dist',
@@ -20,19 +24,36 @@ module.exports = {
         provider: 'github',
         owner: 'PadillaDevx',
         repo: 'ForgeOS-System',
+        releaseType: 'release',
     },
     mac: {
-        target: [{ target: 'dmg', arch: ['arm64'] }],
+        target: [
+            { target: 'dmg', arch: ['arm64', 'x64'] },
+            { target: 'zip', arch: ['arm64', 'x64'] },
+        ],
         category: 'public.app-category.developer-tools',
-        icon: 'icon/icon.png',
+        // icon auto-detectado desde ./build/icon.icns (default electron-builder)
+        // Firma ad-hoc local (sin Apple Developer ID); funciona para uso personal/conocidos
+        identity: null,
     },
     win: {
-        target: [{ target: 'nsis', arch: ['x64'] }],
-        icon: 'icon/icon.png',
+        target: [
+            { target: 'nsis', arch: ['x64'] },
+        ],
+        // icon auto-detectado desde ./build/icon.png
+    },
+    nsis: {
+        oneClick: false,
+        allowToChangeInstallationDirectory: true,
+        perMachine: false,
+        deleteAppDataOnUninstall: false,
     },
     linux: {
-        target: ['AppImage'],
-        icon: 'icon/icon.png',
+        target: [
+            { target: 'AppImage', arch: ['x64'] },
+            { target: 'deb', arch: ['x64'] },
+        ],
+        // icon auto-detectado desde ./build/icon.png
         category: 'Development',
     },
 }
