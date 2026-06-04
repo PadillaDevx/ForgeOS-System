@@ -128,6 +128,10 @@ export const IPC_CHANNELS = {
 
     // App metadata
     APP_GET_VERSION: 'app:get-version',
+
+    // File handler (text file upload for AI context)
+    FILE_READ_TEXT: 'file:read-text',
+    FILE_OPEN_DIALOG: 'file:open-dialog',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

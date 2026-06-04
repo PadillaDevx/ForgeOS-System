@@ -128,6 +128,10 @@ export interface ElectronAPI {
         messages: { role: 'user' | 'assistant'; content: string }[]
     }, login: string) => Promise<unknown>
 
+    // File handler (text file upload for AI context)
+    fileReadText: (filePath: string) => Promise<{ success: boolean; content?: string; error?: string }>
+    fileOpenDialog: () => Promise<{ canceled: boolean; filePaths: string[] }>
+
     // Auto-updater
     updaterCheck: () => Promise<unknown>
     updaterQuitAndInstall: () => Promise<unknown>
@@ -273,6 +277,10 @@ const api: ElectronAPI = {
 
     // App metadata
     getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_VERSION),
+
+    // File handler
+    fileReadText: (filePath) => ipcRenderer.invoke(IPC_CHANNELS.FILE_READ_TEXT, filePath),
+    fileOpenDialog: () => ipcRenderer.invoke(IPC_CHANNELS.FILE_OPEN_DIALOG),
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)
