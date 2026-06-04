@@ -18,6 +18,7 @@ import { registerShellHandlers } from './ipc/shell.ipc'
 import { registerValidationIpc } from './ipc/validation.ipc'
 import { registerValidationTemplatesIpc } from './ipc/validation-templates.ipc'
 import { registerAIHandlers } from './ipc/ai.ipc'
+import { registerFileHandlerIpc } from './ipc/file-handler.ipc'
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './updater/updater'
 import { IPC_CHANNELS } from '../src/constants/ipc.constants'
 
@@ -117,10 +118,14 @@ app.whenReady().then(() => {
     registerValidationIpc(ipcMain)
     registerValidationTemplatesIpc(ipcMain)
     registerAIHandlers()
+    registerFileHandlerIpc()
 
     // Auto-updater IPC handlers (no-op si !app.isPackaged)
     ipcMain.handle(IPC_CHANNELS.UPDATER_CHECK, () => checkForUpdates())
     ipcMain.handle(IPC_CHANNELS.UPDATER_QUIT_AND_INSTALL, () => quitAndInstall())
+
+    // App metadata
+    ipcMain.handle(IPC_CHANNELS.APP_GET_VERSION, () => app.getVersion())
 
     createWindow()
 

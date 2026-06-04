@@ -22,6 +22,7 @@ import ProjectDetailPage from './pages/Projects/ProjectDetailPage'
 import GitHubProjectPage from './pages/GitHubProject/GitHubProjectPage'
 import DashboardPage from './pages/Dashboard/DashboardPage'
 import AICenter from './pages/AI/AICenter'
+import AboutPage from './pages/About/AboutPage'
 import { useAutoUpdater } from './hooks/useAutoUpdater'
 
 /**
@@ -102,6 +103,7 @@ function AppRoutes(): React.JSX.Element {
                 <Route path={ROUTES.PROJECT_DETAIL_TAB} element={<ProjectDetailPage />} />
                 <Route path={ROUTES.GITHUB_PROJECT} element={<GitHubProjectPage />} />
                 <Route path={ROUTES.AI} element={<AICenter />} />
+                <Route path={ROUTES.ABOUT} element={<AboutPage />} />
             </Route>
             <Route path="*" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
         </Routes>

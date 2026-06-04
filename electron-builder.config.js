@@ -20,12 +20,25 @@ module.exports = {
         'out/preload/**',
         'out/renderer/**',
     ],
-    publish: {
-        provider: 'github',
-        owner: 'PadillaDevx',
-        repo: 'ForgeOS-System',
-        releaseType: 'release',
-    },
+    // Publish a DOS repos durante la transición:
+    //  - forgeos-releases: canal público nuevo (definitivo para auto-update)
+    //  - ForgeOS-System:   canal histórico, necesario para que las instalaciones
+    //                      previas a v2.2.1 detecten el "salto" y se actualicen.
+    // Después de confirmar que todos los clientes saltaron, dejar solo forgeos-releases.
+    publish: [
+        {
+            provider: 'github',
+            owner: 'PadillaDevx',
+            repo: 'forgeos-releases',
+            releaseType: 'release',
+        },
+        {
+            provider: 'github',
+            owner: 'PadillaDevx',
+            repo: 'ForgeOS-System',
+            releaseType: 'release',
+        },
+    ],
     mac: {
         target: [
             { target: 'dmg', arch: ['arm64', 'x64'] },

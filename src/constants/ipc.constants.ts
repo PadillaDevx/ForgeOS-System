@@ -125,6 +125,13 @@ export const IPC_CHANNELS = {
     UPDATER_EVENT: 'updater:event',
     UPDATER_CHECK: 'updater:check',
     UPDATER_QUIT_AND_INSTALL: 'updater:quit-and-install',
+
+    // App metadata
+    APP_GET_VERSION: 'app:get-version',
+
+    // File handler (text file upload for AI context)
+    FILE_READ_TEXT: 'file:read-text',
+    FILE_OPEN_DIALOG: 'file:open-dialog',
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

@@ -1,13 +1,18 @@
 /**
  * @file ChatInput.tsx
  *
- * Input de chat con detección de menciones @.
+ * Input de chat con detección de menciones @ y carga de archivos de texto.
  * Incluye botón de enviar y estado de disabled mientras hay loading.
  */
 
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import { parseMentions } from '../../../hooks/useChatPlan'
 import { useTranslation } from '../../../hooks/useTranslation'
+
+interface AttachedFile {
+    name: string
+    content: string
+}
 
 interface ChatInputProps {
     onSend: (text: string) => Promise<void>
@@ -17,19 +22,55 @@ interface ChatInputProps {
 export function ChatInput({ onSend, disabled }: ChatInputProps): React.JSX.Element {
     const [value, setValue] = useState('')
     const [sending, setSending] = useState(false)
+    const [attachedFiles, setAttachedFiles] = useState<AttachedFile[]>([])
+    const fileInputRef = useRef<HTMLInputElement>(null)
     const { t } = useTranslation()
 
     const mentions = parseMentions(value)
     const hasMentions = mentions.length > 0
 
+    async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+        const files = e.target.files
+        if (!files || files.length === 0) return
+
+        const newFiles: AttachedFile[] = []
+        for (const file of Array.from(files)) {
+            const result = await window.electronAPI.fileReadText(file.path)
+            if (result.success && result.content !== undefined) {
+                newFiles.push({ name: file.name, content: result.content })
+            }
+        }
+
+        if (newFiles.length > 0) {
+            setAttachedFiles((prev) => [...prev, ...newFiles])
+        }
+
+        // Reset file input so same file can be selected again
+        if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+
+    function removeFile(index: number) {
+        setAttachedFiles((prev) => prev.filter((_, i) => i !== index))
+    }
+
     async function handleSend() {
         const trimmed = value.trim()
-        if (!trimmed || disabled || sending) return
+        if (!trimmed && attachedFiles.length === 0) return
+        if (disabled || sending) return
 
         setSending(true)
         setValue('')
+        setAttachedFiles([])
         try {
-            await onSend(trimmed)
+            // Prepend file contents to message
+            let message = trimmed
+            if (attachedFiles.length > 0) {
+                const fileSection = attachedFiles
+                    .map((f) => `📎 **${f.name}**:\n\`\`\`\n${f.content}\n\`\`\``)
+                    .join('\n\n')
+                message = `${fileSection}\n\n${trimmed}`
+            }
+            await onSend(message)
         } finally {
             setSending(false)
         }
@@ -44,6 +85,29 @@ export function ChatInput({ onSend, disabled }: ChatInputProps): React.JSX.Eleme
 
     return (
         <div className="flex flex-col gap-1.5">
+            {/* Attached files preview */}
+            {attachedFiles.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                    {attachedFiles.map((f, i) => (
+                        <span
+                            key={i}
+                            className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg bg-surface-container-high text-on-surface-variant border border-outline-variant/50"
+                        >
+                            <span className="text-xs">📎</span>
+                            {f.name}
+                            <button
+                                onClick={() => removeFile(i)}
+                                className="ml-0.5 text-on-surface-variant/60 hover:text-error transition-colors"
+                                type="button"
+                            >
+                                ×
+                            </button>
+                        </span>
+                    ))}
+                </div>
+            )}
+
+            {/* Mention chips */}
             {hasMentions && (
                 <div className="flex gap-1.5 flex-wrap">
                     {mentions.map((m) => (
@@ -58,6 +122,27 @@ export function ChatInput({ onSend, disabled }: ChatInputProps): React.JSX.Eleme
             )}
 
             <div className="flex items-end gap-2 bg-surface-container-low rounded-2xl border border-outline-variant/50 focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/20 transition-all pl-4 pr-2 py-2">
+                {/* File attach button */}
+                <button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={disabled || sending}
+                    type="button"
+                    className="h-8 w-8 rounded-lg text-on-surface-variant flex items-center justify-center hover:bg-surface-container-high hover:text-primary transition-colors disabled:opacity-40 flex-shrink-0"
+                    title={t('chat.attachFile')}
+                >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
+                    </svg>
+                </button>
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".md,.markdown,.json,.js,.mjs,.cjs,.ts,.tsx,.jsx,.py,.rb,.go,.rs,.java,.kt,.swift,.html,.css,.scss,.less,.yaml,.yml,.toml,.ini,.conf,.cfg,.sh,.bash,.zsh,.txt,.log,.env,.gitignore,.dockerignore,.sql,.graphql,.gql,.xml,.svg,.vue,.svelte"
+                    multiple
+                    onChange={handleFileSelect}
+                    className="hidden"
+                />
+
                 <textarea
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
@@ -69,7 +154,7 @@ export function ChatInput({ onSend, disabled }: ChatInputProps): React.JSX.Eleme
                 />
                 <button
                     onClick={() => void handleSend()}
-                    disabled={!value.trim() || disabled || sending}
+                    disabled={(!value.trim() && attachedFiles.length === 0) || disabled || sending}
                     className="h-8 w-8 rounded-lg bg-primary text-on-primary flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors flex-shrink-0"
                     aria-label={t('chat.send')}
                     title={t('chat.sendTooltip')}
