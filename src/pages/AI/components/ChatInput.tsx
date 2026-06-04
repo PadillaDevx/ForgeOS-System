@@ -35,7 +35,8 @@ export function ChatInput({ onSend, disabled }: ChatInputProps): React.JSX.Eleme
 
         const newFiles: AttachedFile[] = []
         for (const file of Array.from(files)) {
-            const result = await window.electronAPI.fileReadText(file.path)
+            const filePath = (file as File & { path: string }).path
+            const result = await window.electronAPI.fileReadText(filePath)
             if (result.success && result.content !== undefined) {
                 newFiles.push({ name: file.name, content: result.content })
             }

@@ -375,6 +375,7 @@ export type TranslationKey =
     | 'chat.inputHintSuffix'
     | 'chat.send'
     | 'chat.sendTooltip'
+    | 'chat.attachFile'
     | 'sidebar.tagline'
     | 'common.expand'
     | 'common.collapse'
@@ -762,6 +763,7 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'chat.inputHintSuffix': 'Enter para enviar, Shift+Enter para nueva línea',
         'chat.send': 'Enviar',
         'chat.sendTooltip': 'Enviar (Enter)',
+        'chat.attachFile': 'Adjuntar archivo de texto',
         'sidebar.tagline': 'Tu taller digital',
         'common.expand': 'Expandir',
         'common.collapse': 'Colapsar',
@@ -1148,6 +1150,7 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'chat.inputHintSuffix': 'Enter to send, Shift+Enter for new line',
         'chat.send': 'Send',
         'chat.sendTooltip': 'Send (Enter)',
+        'chat.attachFile': 'Attach text file',
         'sidebar.tagline': 'Your digital workshop',
         'common.expand': 'Expand',
         'common.collapse': 'Collapse',
