@@ -26,7 +26,7 @@ const TEXT_EXTENSIONS = [
  * Registra los IPC handlers de file-handler.
  */
 export function registerFileHandlerIpc(): void {
-    ipcMain.handle('file:readText', async (_event, filePath: string): Promise<{ success: boolean; content?: string; error?: string }> => {
+    ipcMain.handle('file:read-text', async (_event, filePath: string): Promise<{ success: boolean; content?: string; error?: string }> => {
         try {
             const ext = path.extname(filePath).toLowerCase()
             if (!TEXT_EXTENSIONS.includes(ext)) {
