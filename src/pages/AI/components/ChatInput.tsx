@@ -12,6 +12,8 @@ import { useTranslation } from '../../../hooks/useTranslation'
 interface AttachedFile {
     name: string
     content: string
+    /** true mientras se lee el archivo del disco. */
+    loading?: boolean
 }
 
 interface ChatInputProps {
@@ -23,6 +25,7 @@ export function ChatInput({ onSend, disabled }: ChatInputProps): React.JSX.Eleme
     const [value, setValue] = useState('')
     const [sending, setSending] = useState(false)
     const [attachedFiles, setAttachedFiles] = useState<AttachedFile[]>([])
+    const [loadingFiles, setLoadingFiles] = useState(false)
     const fileInputRef = useRef<HTMLInputElement>(null)
     const { t } = useTranslation()
 
@@ -33,6 +36,8 @@ export function ChatInput({ onSend, disabled }: ChatInputProps): React.JSX.Eleme
         const files = e.target.files
         if (!files || files.length === 0) return
 
+        setLoadingFiles(true)
+
         const newFiles: AttachedFile[] = []
         for (const file of Array.from(files)) {
             const filePath = (file as File & { path: string }).path
@@ -42,9 +47,8 @@ export function ChatInput({ onSend, disabled }: ChatInputProps): React.JSX.Eleme
             }
         }
 
-        if (newFiles.length > 0) {
-            setAttachedFiles((prev) => [...prev, ...newFiles])
-        }
+        setAttachedFiles((prev) => [...prev, ...newFiles])
+        setLoadingFiles(false)
 
         // Reset file input so same file can be selected again
         if (fileInputRef.current) fileInputRef.current.value = ''
@@ -86,16 +90,28 @@ export function ChatInput({ onSend, disabled }: ChatInputProps): React.JSX.Eleme
 
     return (
         <div className="flex flex-col gap-1.5">
-            {/* Attached files preview */}
-            {attachedFiles.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
+            {/* Loading indicator when reading files */}
+            {loadingFiles && (
+                <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+                    <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                                    <span>{t('chat.loadingFile')}</span>
                     {attachedFiles.map((f, i) => (
                         <span
                             key={i}
-                            className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg bg-surface-container-high text-on-surface-variant border border-outline-variant/50"
+                            className="flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-lg bg-surface-container-high text-on-surface-variant border border-outline-variant/50"
                         >
-                            <span className="text-xs">📎</span>
-                            {f.name}
+                            {f.loading ? (
+                                <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24" fill="none">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                </svg>
+                            ) : (
+                                <span className="text-xs">📎</span>
+                            )}
+                            <span className={f.loading ? 'opacity-60' : ''}>{f.name}</span>
                             <button
                                 onClick={() => removeFile(i)}
                                 className="ml-0.5 text-on-surface-variant/60 hover:text-error transition-colors"
