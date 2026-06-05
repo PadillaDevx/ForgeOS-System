@@ -377,6 +377,15 @@ export type TranslationKey =
     | 'chat.sendTooltip'
     | 'chat.attachFile'
     | 'chat.loadingFile'
+    | 'chat.filesReady'
+    | 'chat.filesWithError'
+    | 'chat.fileStatusLoading'
+    | 'chat.fileStatusReady'
+    | 'chat.fileStatusError'
+    | 'chat.fileErrorGeneric'
+    | 'chat.removeFile'
+    | 'chat.noReadableFiles'
+    | 'chat.waitForFilesTooltip'
     | 'sidebar.tagline'
     | 'common.expand'
     | 'common.collapse'
@@ -766,6 +775,15 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'chat.sendTooltip': 'Enviar (Enter)',
         'chat.attachFile': 'Adjuntar archivo de texto',
         'chat.loadingFile': 'Cargando archivo…',
+        'chat.filesReady': 'archivos listos',
+        'chat.filesWithError': 'con error',
+        'chat.fileStatusLoading': 'Cargando',
+        'chat.fileStatusReady': 'Listo',
+        'chat.fileStatusError': 'Error',
+        'chat.fileErrorGeneric': 'No se pudo leer el archivo',
+        'chat.removeFile': 'Quitar archivo',
+        'chat.noReadableFiles': 'Ningún archivo adjunto se pudo leer. Quita los errores o adjunta otro archivo.',
+        'chat.waitForFilesTooltip': 'Espera a que terminen de cargarse los archivos',
         'sidebar.tagline': 'Tu taller digital',
         'common.expand': 'Expandir',
         'common.collapse': 'Colapsar',
@@ -1154,6 +1172,15 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'chat.sendTooltip': 'Send (Enter)',
         'chat.attachFile': 'Attach text file',
         'chat.loadingFile': 'Loading file…',
+        'chat.filesReady': 'files ready',
+        'chat.filesWithError': 'with errors',
+        'chat.fileStatusLoading': 'Loading',
+        'chat.fileStatusReady': 'Ready',
+        'chat.fileStatusError': 'Error',
+        'chat.fileErrorGeneric': 'Could not read the file',
+        'chat.removeFile': 'Remove file',
+        'chat.noReadableFiles': 'No attached file could be read. Remove the errors or attach another file.',
+        'chat.waitForFilesTooltip': 'Wait until the files finish loading',
         'sidebar.tagline': 'Your digital workshop',
         'common.expand': 'Expand',
         'common.collapse': 'Collapse',
