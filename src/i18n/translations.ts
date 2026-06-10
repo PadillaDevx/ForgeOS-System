@@ -316,6 +316,10 @@ export type TranslationKey =
     | 'ai.usage.currentCost'
     | 'ai.usage.monthlyBudget'
     | 'ai.usage.totalTokens'
+    | 'ai.usage.session5h'
+    | 'ai.usage.weekly'
+    | 'ai.usage.resetsIn'
+    | 'ai.usage.totalQuota'
     // AI Provider Status
     | 'ai.status.available'
     | 'ai.status.saturated'
@@ -714,6 +718,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.currentCost': 'Costo actual',
         'ai.usage.monthlyBudget': 'Presupuesto',
         'ai.usage.totalTokens': 'Tokens',
+        'ai.usage.session5h': 'Límite 5h',
+        'ai.usage.weekly': 'Límite semanal',
+        'ai.usage.resetsIn': 'Se reinicia en',
+        'ai.usage.totalQuota': 'Cupo total',
         // AI Provider Status
         'ai.status.available': 'Disponible',
         'ai.status.saturated': 'Saturado',
@@ -1111,6 +1119,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.currentCost': 'Current cost',
         'ai.usage.monthlyBudget': 'Budget',
         'ai.usage.totalTokens': 'Tokens',
+        'ai.usage.session5h': '5h limit',
+        'ai.usage.weekly': 'Weekly limit',
+        'ai.usage.resetsIn': 'Resets in',
+        'ai.usage.totalQuota': 'Total quota',
         // AI Provider Status
         'ai.status.available': 'Available',
         'ai.status.saturated': 'Saturated',
