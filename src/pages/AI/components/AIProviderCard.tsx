@@ -11,7 +11,7 @@ import type { AIProviderMeta, UsageData, ProviderState, ProviderStatus } from '.
 import { Badge } from '../../../components/ui/Badge'
 import { useTranslation } from '../../../hooks/useTranslation'
 import type { TranslationKey } from '../../../i18n/translations'
-import { formatRelativeTime, formatCooldownTime } from '../../../services/ai/ai-status.utils'
+import { formatRelativeTime, formatCooldownTime, formatResetTime } from '../../../services/ai/ai-status.utils'
 
 /** Color de barra de progreso según porcentaje usado. */
 function progressColor(pct: number): string {
@@ -192,26 +192,52 @@ export function AIProviderCard({
                         {/* Provider real (MiniMax) → mostrar métricas */}
                         {isRealProvider && usage && !usage.error && (
                             <>
-                                {/* Barra de progreso de uso */}
-                                <div>
-                                    <div className="mb-1 flex items-center justify-between">
-                                        <span className="text-code-sm font-code-sm text-on-surface-variant">
-                                            {usage.unit === 'usd'
-                                                ? `${formatUsd(usage.used)} / ${formatUsd(usage.limit)}`
-                                                : `${usage.used.toLocaleString()} / ${usage.limit.toLocaleString()} ${usage.unit}`
-                                            }
-                                        </span>
-                                        <span className="text-code-sm font-code-sm text-on-surface-variant">
-                                            {pct.toFixed(0)}%
-                                        </span>
+                                {/* Si la API expone reset 5h + semanal → estilo dashboard MiniMax */}
+                                {usage.resetInSeconds !== undefined || usage.weeklyPercentageUsed !== undefined ? (
+                                    <div className="space-y-3">
+                                        {/* Barra 5h */}
+                                        {usage.resetInSeconds !== undefined && (
+                                            <UsageBar
+                                                label={t('ai.usage.session5h')}
+                                                pct={pct}
+                                                resetLabel={t('ai.usage.resetsIn')}
+                                                resetValue={formatResetTime(usage.resetInSeconds)}
+                                                totalQuotaLabel={t('ai.usage.totalQuota')}
+                                            />
+                                        )}
+                                        {/* Barra semanal */}
+                                        {usage.weeklyPercentageUsed !== undefined && (
+                                            <UsageBar
+                                                label={t('ai.usage.weekly')}
+                                                pct={usage.weeklyPercentageUsed}
+                                                resetLabel={t('ai.usage.resetsIn')}
+                                                resetValue={formatResetTime(usage.weeklyResetInSeconds)}
+                                                totalQuotaLabel={t('ai.usage.totalQuota')}
+                                            />
+                                        )}
                                     </div>
-                                    <div className="h-1.5 w-full rounded-full bg-zinc-700/60">
-                                        <div
-                                            className="h-full rounded-full transition-all"
-                                            style={{ width: `${Math.min(pct, 100)}%`, backgroundColor: progressColor(pct) }}
-                                        />
+                                ) : (
+                                    /* Fallback: barra única clásica */
+                                    <div>
+                                        <div className="mb-1 flex items-center justify-between">
+                                            <span className="text-code-sm font-code-sm text-on-surface-variant">
+                                                {usage.unit === 'usd'
+                                                    ? `${formatUsd(usage.used)} / ${formatUsd(usage.limit)}`
+                                                    : `${usage.used.toLocaleString()} / ${usage.limit.toLocaleString()} ${usage.unit}`
+                                                }
+                                            </span>
+                                            <span className="text-code-sm font-code-sm text-on-surface-variant">
+                                                {pct.toFixed(0)}%
+                                            </span>
+                                        </div>
+                                        <div className="h-1.5 w-full rounded-full bg-zinc-700/60">
+                                            <div
+                                                className="h-full rounded-full transition-all"
+                                                style={{ width: `${Math.min(pct, 100)}%`, backgroundColor: progressColor(pct) }}
+                                            />
+                                        </div>
                                     </div>
-                                </div>
+                                )}
 
                                 {/* Detalle de uso */}
                                 <div className="space-y-0.5 text-code-sm font-code-sm text-on-surface-variant">
@@ -355,6 +381,55 @@ export function AIProviderCard({
                         </div>
                     </>
                 )}
+            </div>
+        </div>
+    )
+}
+
+/**
+ * UsageBar — barra horizontal estilo dashboard MiniMax.
+ * Layout:
+ *   [Label]                                [Total quota 100%]
+ *   [Resets in ...]                        [Used N%]
+ *   [================|            ]
+ */
+interface UsageBarProps {
+    label: string
+    pct: number
+    resetLabel: string
+    resetValue: string
+    totalQuotaLabel: string
+}
+
+function UsageBar({ label, pct, resetLabel, resetValue, totalQuotaLabel }: UsageBarProps): React.JSX.Element {
+    return (
+        <div>
+            <div className="mb-1 flex items-start justify-between gap-2">
+                <div className="flex flex-col">
+                    <span className="text-body-sm font-medium text-on-surface">{label}</span>
+                    {resetValue && (
+                        <span className="text-code-sm font-code-sm text-on-surface-variant">
+                            {resetLabel} {resetValue}
+                        </span>
+                    )}
+                </div>
+                <div className="flex flex-col items-end text-right">
+                    <span className="text-code-sm font-code-sm text-on-surface">
+                        {totalQuotaLabel} 100%
+                    </span>
+                    <span className="text-code-sm font-code-sm text-on-surface-variant">
+                        Used {pct.toFixed(0)}%
+                    </span>
+                </div>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-zinc-700/60">
+                <div
+                    className="h-full rounded-full transition-all"
+                    style={{
+                        width: `${Math.max(Math.min(pct, 100), pct > 0 ? 2 : 0)}%`,
+                        backgroundColor: progressColor(pct),
+                    }}
+                />
             </div>
         </div>
     )

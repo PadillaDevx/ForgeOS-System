@@ -7,6 +7,7 @@
 import { ipcMain } from 'electron'
 import * as fs from 'fs'
 import * as path from 'path'
+import { IPC_CHANNELS } from '../../src/constants/ipc.constants'
 
 /** Extensiones de texto permitidas para cargar en contexto de IA. */
 const TEXT_EXTENSIONS = [
@@ -26,7 +27,7 @@ const TEXT_EXTENSIONS = [
  * Registra los IPC handlers de file-handler.
  */
 export function registerFileHandlerIpc(): void {
-    ipcMain.handle('file:readText', async (_event, filePath: string): Promise<{ success: boolean; content?: string; error?: string }> => {
+    ipcMain.handle(IPC_CHANNELS.FILE_READ_TEXT, async (_event, filePath: string): Promise<{ success: boolean; content?: string; name?: string; size?: number; error?: string }> => {
         try {
             const ext = path.extname(filePath).toLowerCase()
             if (!TEXT_EXTENSIONS.includes(ext)) {
@@ -43,13 +44,18 @@ export function registerFileHandlerIpc(): void {
             }
 
             const content = fs.readFileSync(filePath, 'utf-8')
-            return { success: true, content }
+            return {
+                success: true,
+                content,
+                name: path.basename(filePath),
+                size: stat.size,
+            }
         } catch (err) {
             return { success: false, error: String(err) }
         }
     })
 
-    ipcMain.handle('file:openDialog', async (): Promise<{ canceled: boolean; filePaths: string[] }> => {
+    ipcMain.handle(IPC_CHANNELS.FILE_OPEN_DIALOG, async (): Promise<{ canceled: boolean; filePaths: string[] }> => {
         const { dialog } = await import('electron')
         const result = await dialog.showOpenDialog({
             properties: ['openFile', 'multiSelections'],

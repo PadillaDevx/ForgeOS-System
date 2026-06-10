@@ -198,3 +198,57 @@ export function formatCooldownTime(isoDate?: string): string {
     const date = new Date(isoDate)
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
+
+/**
+ * Formatea un tiempo restante hasta un reset, estilo "3 hr 27 min" / "4 days 7 hr"
+ * como en el dashboard oficial de MiniMax.
+ *
+ * Acepta el valor en **segundos** o **milisegundos** (se autodetecta):
+ *   - Si el valor es > 1 día en segundos (> 86.400), se interpreta como ms
+ *     y se divide entre 1000. Esto cubre ambos casos de MiniMax (5h = 18M ms,
+ *     7 días = 604.8M ms).
+ *
+ * @param value - segundos (o ms) hasta el reset.
+ * @param labels - etiquetas i18n para los plurales (opcional, fallback EN).
+ * @returns String listo para mostrar, o cadena vacía si no hay valor.
+ *          Si `value <= 0` devuelve "0 min".
+ */
+export function formatResetTime(
+    value?: number,
+    labels?: {
+        days?: { one: string; other: string }
+        hours?: { one: string; other: string }
+        minutes?: { one: string; other: string }
+    },
+): string {
+    if (value === undefined || value === null) return ''
+
+    // Auto-detección: si supera 1 día en segundos, es ms (la API de MiniMax
+    // emite ambos campos en milisegundos).
+    const seconds = value > 86_400 ? value / 1000 : value
+
+    if (seconds <= 0) return '0 min'
+
+    const daysLabel = labels?.days ?? { one: 'day', other: 'days' }
+    const hoursLabel = labels?.hours ?? { one: 'hr', other: 'hr' }
+    const minutesLabel = labels?.minutes ?? { one: 'min', other: 'min' }
+
+    const totalMinutes = Math.floor(seconds / 60)
+    const totalHours = Math.floor(totalMinutes / 60)
+    const days = Math.floor(totalHours / 24)
+    const hours = totalHours % 24
+    const minutes = totalMinutes % 60
+
+    const parts: string[] = []
+    if (days > 0) {
+        parts.push(`${days} ${days === 1 ? daysLabel.one : daysLabel.other}`)
+    }
+    if (hours > 0) {
+        parts.push(`${hours} ${hoursLabel.other}`)
+    }
+    if (parts.length === 0 || (days === 0 && minutes > 0)) {
+        if (days === 0) parts.push(`${minutes} ${minutesLabel.other}`)
+    }
+
+    return parts.join(' ')
+}

@@ -316,6 +316,10 @@ export type TranslationKey =
     | 'ai.usage.currentCost'
     | 'ai.usage.monthlyBudget'
     | 'ai.usage.totalTokens'
+    | 'ai.usage.session5h'
+    | 'ai.usage.weekly'
+    | 'ai.usage.resetsIn'
+    | 'ai.usage.totalQuota'
     // AI Provider Status
     | 'ai.status.available'
     | 'ai.status.saturated'
@@ -375,6 +379,17 @@ export type TranslationKey =
     | 'chat.inputHintSuffix'
     | 'chat.send'
     | 'chat.sendTooltip'
+    | 'chat.attachFile'
+    | 'chat.loadingFile'
+    | 'chat.filesReady'
+    | 'chat.filesWithError'
+    | 'chat.fileStatusLoading'
+    | 'chat.fileStatusReady'
+    | 'chat.fileStatusError'
+    | 'chat.fileErrorGeneric'
+    | 'chat.removeFile'
+    | 'chat.noReadableFiles'
+    | 'chat.waitForFilesTooltip'
     | 'sidebar.tagline'
     | 'common.expand'
     | 'common.collapse'
@@ -703,6 +718,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.currentCost': 'Costo actual',
         'ai.usage.monthlyBudget': 'Presupuesto',
         'ai.usage.totalTokens': 'Tokens',
+        'ai.usage.session5h': 'Límite 5h',
+        'ai.usage.weekly': 'Límite semanal',
+        'ai.usage.resetsIn': 'Se reinicia en',
+        'ai.usage.totalQuota': 'Cupo total',
         // AI Provider Status
         'ai.status.available': 'Disponible',
         'ai.status.saturated': 'Saturado',
@@ -762,6 +781,17 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'chat.inputHintSuffix': 'Enter para enviar, Shift+Enter para nueva línea',
         'chat.send': 'Enviar',
         'chat.sendTooltip': 'Enviar (Enter)',
+        'chat.attachFile': 'Adjuntar archivo de texto',
+        'chat.loadingFile': 'Cargando archivo…',
+        'chat.filesReady': 'archivos listos',
+        'chat.filesWithError': 'con error',
+        'chat.fileStatusLoading': 'Cargando',
+        'chat.fileStatusReady': 'Listo',
+        'chat.fileStatusError': 'Error',
+        'chat.fileErrorGeneric': 'No se pudo leer el archivo',
+        'chat.removeFile': 'Quitar archivo',
+        'chat.noReadableFiles': 'Ningún archivo adjunto se pudo leer. Quita los errores o adjunta otro archivo.',
+        'chat.waitForFilesTooltip': 'Espera a que terminen de cargarse los archivos',
         'sidebar.tagline': 'Tu taller digital',
         'common.expand': 'Expandir',
         'common.collapse': 'Colapsar',
@@ -1089,6 +1119,10 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.usage.currentCost': 'Current cost',
         'ai.usage.monthlyBudget': 'Budget',
         'ai.usage.totalTokens': 'Tokens',
+        'ai.usage.session5h': '5h limit',
+        'ai.usage.weekly': 'Weekly limit',
+        'ai.usage.resetsIn': 'Resets in',
+        'ai.usage.totalQuota': 'Total quota',
         // AI Provider Status
         'ai.status.available': 'Available',
         'ai.status.saturated': 'Saturated',
@@ -1148,6 +1182,17 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'chat.inputHintSuffix': 'Enter to send, Shift+Enter for new line',
         'chat.send': 'Send',
         'chat.sendTooltip': 'Send (Enter)',
+        'chat.attachFile': 'Attach text file',
+        'chat.loadingFile': 'Loading file…',
+        'chat.filesReady': 'files ready',
+        'chat.filesWithError': 'with errors',
+        'chat.fileStatusLoading': 'Loading',
+        'chat.fileStatusReady': 'Ready',
+        'chat.fileStatusError': 'Error',
+        'chat.fileErrorGeneric': 'Could not read the file',
+        'chat.removeFile': 'Remove file',
+        'chat.noReadableFiles': 'No attached file could be read. Remove the errors or attach another file.',
+        'chat.waitForFilesTooltip': 'Wait until the files finish loading',
         'sidebar.tagline': 'Your digital workshop',
         'common.expand': 'Expand',
         'common.collapse': 'Collapse',

@@ -61,8 +61,9 @@ const PARTICIPANT_THEME: Record<string, ParticipantTheme> = {
     },
 }
 
-function formatTime(date: Date): string {
-    return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+function formatTime(date: Date | string): string {
+    const d = typeof date === 'string' ? new Date(date) : date
+    return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 }
 
 function LoadingDots(): React.JSX.Element {

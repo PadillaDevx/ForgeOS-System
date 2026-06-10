@@ -129,7 +129,7 @@ export interface ElectronAPI {
     }, login: string) => Promise<unknown>
 
     // File handler (text file upload for AI context)
-    fileReadText: (filePath: string) => Promise<{ success: boolean; content?: string; error?: string }>
+    fileReadText: (filePath: string) => Promise<{ success: boolean; content?: string; name?: string; size?: number; error?: string }>
     fileOpenDialog: () => Promise<{ canceled: boolean; filePaths: string[] }>
 
     // Auto-updater

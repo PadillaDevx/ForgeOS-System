@@ -32,6 +32,10 @@ import type { UsageData } from '../../../src/services/ai/ai-types'
  *
  * NOTA: `current_interval_usage_count` está mal nombrado — el servidor devuelve
  * el RESTANTE, no el usado. Ver bug conocido: MiniMax-AI/cli#68.
+ *
+ * NOTA sobre `remains_time` y `weekly_remains_time`: la API los emite en
+ * **milisegundos** (no segundos). Típicamente ~18.000.000 (5h) y ~604.800.000 (7d).
+ * `formatResetTime` los autoconvierte a segundos antes de formatear.
  */
 interface QuotaModelRemain {
     model_name: string
@@ -44,7 +48,9 @@ interface QuotaModelRemain {
     current_weekly_total_count?: number
     current_weekly_usage_count?: number
     current_weekly_remaining_percent?: number
+    /** Ms restantes hasta el reinicio del período principal (5h). */
     remains_time?: number
+    /** Ms restantes hasta el reinicio del período semanal. */
     weekly_remains_time?: number
 }
 
@@ -106,6 +112,12 @@ export async function fetchMiniMaxUsage(apiKey: string, region: 'global' | 'cn' 
             const used = Math.max(0, 100 - remaining)
             const percentageUsed = used
 
+            // Período semanal (opcional, si la API lo expone)
+            const weeklyRemainingPct = model.current_weekly_remaining_percent
+            const weeklyPercentageUsed =
+                weeklyRemainingPct !== undefined ? Math.max(0, 100 - weeklyRemainingPct) : undefined
+            const weeklyRemaining = weeklyRemainingPct
+
             return {
                 providerName: 'MiniMax',
                 percentageUsed,
@@ -114,6 +126,10 @@ export async function fetchMiniMaxUsage(apiKey: string, region: 'global' | 'cn' 
                 remaining,
                 unit: '%',
                 lastSync: new Date().toISOString(),
+                resetInSeconds: model.remains_time,
+                weeklyResetInSeconds: model.weekly_remains_time,
+                weeklyPercentageUsed,
+                weeklyRemaining,
             }
         } else {
             // Planes basados en conteo: usage_count es en realidad el RESTANTE (bug de naming)
@@ -129,6 +145,8 @@ export async function fetchMiniMaxUsage(apiKey: string, region: 'global' | 'cn' 
                 remaining,
                 unit: 'tokens',
                 lastSync: new Date().toISOString(),
+                resetInSeconds: model.remains_time,
+                weeklyResetInSeconds: model.weekly_remains_time,
             }
         }
     } catch (error) {

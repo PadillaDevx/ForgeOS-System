@@ -133,6 +133,16 @@ export interface UsageData {
     monthlyBudgetUsd?: number
     /** Estado inferido del proveedor basado en el error. */
     inferredStatus?: ProviderStatus
+
+    // ─── Reset & ventanas múltiples (ej. MiniMax: límite 5h + semanal) ────────
+    /** Segundos restantes hasta que se reinicie el período principal (5h). */
+    resetInSeconds?: number
+    /** Segundos restantes hasta que se reinicie el período semanal. */
+    weeklyResetInSeconds?: number
+    /** Porcentaje usado en el período semanal (0-100). */
+    weeklyPercentageUsed?: number
+    /** Porcentaje restante en el período semanal (0-100). */
+    weeklyRemaining?: number
 }
 
 // ─── AIProviderMeta (existente) ───────────────────────────────────────────────
