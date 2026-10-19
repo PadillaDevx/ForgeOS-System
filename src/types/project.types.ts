@@ -59,12 +59,24 @@ export interface CreateProjectInput {
     repoName?: string
 }
 
-/** Nota técnica asociada a un proyecto (bug, idea, recordatorio). */
+/** Estado de workflow de una nota de proyecto. */
+export type NoteStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled'
+
+/** Ítem individual dentro del checklist de una nota. */
+export interface NoteChecklistItem {
+    id: string
+    text: string
+    checked: 0 | 1
+}
+
+/** Nota técnica asociada a un proyecto (bug, idea, recordatorio, proceso). */
 export interface ProjectNote {
     id: string
     project_id: string
     title: string
     content: string
+    status: NoteStatus
+    checklist: NoteChecklistItem[]
     created_at: string
     updated_at: string
 }
@@ -73,12 +85,16 @@ export interface ProjectNote {
 export interface CreateNoteInput {
     title?: string
     content?: string
+    status?: NoteStatus
+    checklist?: NoteChecklistItem[]
 }
 
 /** Datos de entrada para actualizar una nota de proyecto. */
 export interface UpdateNoteInput {
     title?: string
     content?: string
+    status?: NoteStatus
+    checklist?: NoteChecklistItem[]
 }
 
 /** Progreso mensual de actividad de un proyecto (para el historial). */

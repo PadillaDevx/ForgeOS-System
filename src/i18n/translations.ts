@@ -171,6 +171,7 @@ export type TranslationKey =
     | 'projects.tabs.issues'
     | 'projects.tabs.sessions'
     | 'projects.tabs.validation'
+    | 'projects.tabs.notes'
     | 'projects.notFound'
     | 'projects.notFoundHint'
     | 'projects.backToProjects'
@@ -578,6 +579,7 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.tabs.issues': 'Issues',
         'projects.tabs.sessions': 'Sesiones',
         'projects.tabs.validation': 'Validación',
+        'projects.tabs.notes': 'Notas',
         'projects.notFound': 'Proyecto no encontrado',
         'projects.notFoundHint': 'El proyecto que buscas no existe o fue eliminado.',
         'projects.backToProjects': 'Volver a proyectos',
@@ -979,6 +981,7 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'projects.tabs.issues': 'Issues',
         'projects.tabs.sessions': 'Sessions',
         'projects.tabs.validation': 'Validation',
+        'projects.tabs.notes': 'Notes',
         'projects.notFound': 'Project not found',
         'projects.notFoundHint': 'The project you are looking for does not exist or was deleted.',
         'projects.backToProjects': 'Back to projects',

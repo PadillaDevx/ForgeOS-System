@@ -12,6 +12,7 @@ import { GeneralTab } from '../tabs/GeneralTab'
 import { GitHubTab } from '../tabs/GitHubTab'
 import { IssuesTab } from '../tabs/IssuesTab'
 import { SessionsTab } from '../tabs/SessionsTab'
+import { NotesTab } from '../tabs/NotesTab'
 
 describe('ROUTES constants — Feature 3', () => {
     it('PROJECT_DETAIL route is defined with :id param', () => {
@@ -81,5 +82,15 @@ describe('SessionsTab component', () => {
 
     it('accepts one props argument', () => {
         expect(SessionsTab.length).toBe(1)
+    })
+})
+
+describe('NotesTab component', () => {
+    it('is exported as a function (React component)', () => {
+        expect(typeof NotesTab).toBe('function')
+    })
+
+    it('accepts one props argument', () => {
+        expect(NotesTab.length).toBe(1)
     })
 })

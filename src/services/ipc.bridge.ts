@@ -10,7 +10,7 @@ import type { IpcResponse } from '../types/ipc.types'
 import type { WorkSession } from '../types/session.types'
 import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard, GitHubNotification } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
-import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount } from '../types/project.types'
+import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount, CreateNoteInput, UpdateNoteInput } from '../types/project.types'
 import type { AIProviderMeta, UsageData } from './ai/ai-types'
 import type {
     ValidationPhase,
@@ -583,19 +583,19 @@ export function projectNotesList(projectId: string): Promise<IpcResponse<Project
  */
 export function projectNotesCreate(
     projectId: string,
-    input: { title?: string; content?: string }
+    input: CreateNoteInput
 ): Promise<IpcResponse<ProjectNote>> {
     return getApi().projectNotesCreate(projectId, input) as Promise<IpcResponse<ProjectNote>>
 }
 
 /**
- * Actualiza el título y/o contenido de una nota existente.
+ * Actualiza el título, contenido, estado y/o checklist de una nota existente.
  */
 export function projectNotesUpdate(
     id: string,
-    input: { title?: string; content?: string }
-): Promise<IpcResponse<ProjectNote>> {
-    return getApi().projectNotesUpdate(id, input) as Promise<IpcResponse<ProjectNote>>
+    input: UpdateNoteInput
+): Promise<IpcResponse<ProjectNote | null>> {
+    return getApi().projectNotesUpdate(id, input) as Promise<IpcResponse<ProjectNote | null>>
 }
 
 /**

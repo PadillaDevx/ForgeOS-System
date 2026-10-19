@@ -72,6 +72,12 @@ import {
     deleteItem,
     getValidationSummary,
 } from '../queries/validation.queries'
+import {
+    getProjectNotes,
+    createProjectNote,
+    updateProjectNote,
+    deleteProjectNote,
+} from '../queries/project-notes.queries'
 
 // Helper: create and migrate an in-memory database
 function createTestDatabase(): Database.Database {
@@ -565,6 +571,119 @@ describe('Database Queries', () => {
             `).run(id, now, now)
 
             expect(() => getProjectById(id)).toThrow()
+        })
+    })
+
+    // ─── project-notes.queries ───────────────────────────────────────────────
+
+    describe('project-notes.queries', () => {
+        let projectId: string
+
+        beforeEach(() => {
+            const project = createProject({ name: 'Notes Test Project' })
+            projectId = project.id
+        })
+
+        it('should create a note with default status pending and empty checklist', () => {
+            const note = createProjectNote(projectId, { title: 'Refactor API', content: 'Improve error handling' })
+
+            expect(note.id).toBeTruthy()
+            expect(note.project_id).toBe(projectId)
+            expect(note.title).toBe('Refactor API')
+            expect(note.content).toBe('Improve error handling')
+            expect(note.status).toBe('pending')
+            expect(note.checklist).toEqual([])
+            expect(note.created_at).toBeTruthy()
+            expect(note.updated_at).toBeTruthy()
+        })
+
+        it('should create a note with explicit status and checklist', () => {
+            const note = createProjectNote(projectId, {
+                title: 'Improve onboarding',
+                content: 'Multiple steps',
+                status: 'in_progress',
+                checklist: [
+                    { id: 'a', text: 'Audit copy', checked: 1 },
+                    { id: 'b', text: 'Add tooltips', checked: 0 },
+                ],
+            })
+
+            expect(note.status).toBe('in_progress')
+            expect(note.checklist).toHaveLength(2)
+            expect(note.checklist[0].checked).toBe(1)
+            expect(note.checklist[1].checked).toBe(0)
+        })
+
+        it('should list notes ordered by updated_at DESC and scoped to project', () => {
+            const projectB = createProject({ name: 'Other Project' })
+            // Insert with controlled timestamps so ordering is deterministic
+            const older = new Date(Date.now() - 1000).toISOString()
+            const newer = new Date().toISOString()
+            testDb.prepare(`
+                INSERT INTO project_notes (id, project_id, title, content, status, checklist, created_at, updated_at)
+                VALUES ('note-a', ?, 'A', '', 'pending', '[]', ?, ?)
+            `).run(projectId, older, older)
+            testDb.prepare(`
+                INSERT INTO project_notes (id, project_id, title, content, status, checklist, created_at, updated_at)
+                VALUES ('note-b', ?, 'B', '', 'pending', '[]', ?, ?)
+            `).run(projectId, newer, newer)
+            createProjectNote(projectB.id, { title: 'Cross-project' })
+
+            const notes = getProjectNotes(projectId)
+            expect(notes.length).toBe(2)
+            expect(notes[0].title).toBe('B')
+            expect(notes[1].title).toBe('A')
+            // Cross-project isolation
+            expect(getProjectNotes(projectB.id).map((n) => n.title)).toEqual(['Cross-project'])
+        })
+
+        it('should partially update title, content, status and checklist independently', () => {
+            const note = createProjectNote(projectId, { title: 'Old', content: 'Old content', status: 'pending' })
+
+            const titleOnly = updateProjectNote(note.id, { title: 'New' })
+            expect(titleOnly?.title).toBe('New')
+            expect(titleOnly?.content).toBe('Old content')
+            expect(titleOnly?.status).toBe('pending')
+
+            const statusOnly = updateProjectNote(note.id, { status: 'in_progress' })
+            expect(statusOnly?.status).toBe('in_progress')
+            expect(statusOnly?.title).toBe('New')
+
+            const checklist: { id: string; text: string; checked: 0 | 1 }[] = [
+                { id: 'x', text: 'Step 1', checked: 0 },
+            ]
+            const checklistOnly = updateProjectNote(note.id, { checklist })
+            expect(checklistOnly?.checklist).toEqual(checklist)
+            expect(checklistOnly?.status).toBe('in_progress')
+
+            const completed = updateProjectNote(note.id, { status: 'completed' })
+            expect(completed?.status).toBe('completed')
+            expect(completed?.checklist).toEqual(checklist)
+        })
+
+        it('should return null when updating a non-existent note', () => {
+            expect(updateProjectNote('non-existent-uuid', { title: 'x' })).toBeNull()
+        })
+
+        it('should deserialize malformed checklist JSON as empty array without throwing', () => {
+            const id = 'malformed-checklist'
+            const now = new Date().toISOString()
+            testDb.prepare(`
+                INSERT INTO project_notes (id, project_id, title, content, status, checklist, created_at, updated_at)
+                VALUES (?, ?, 'Broken', '', 'pending', 'not-json', ?, ?)
+            `).run(id, projectId, now, now)
+
+            const notes = getProjectNotes(projectId)
+            const broken = notes.find((n) => n.id === id)
+            expect(broken).toBeDefined()
+            expect(broken!.checklist).toEqual([])
+        })
+
+        it('should delete a note permanently', () => {
+            const note = createProjectNote(projectId, { title: 'Doomed' })
+            expect(getProjectNotes(projectId).length).toBe(1)
+            deleteProjectNote(note.id)
+            expect(getProjectNotes(projectId).length).toBe(0)
         })
     })
 

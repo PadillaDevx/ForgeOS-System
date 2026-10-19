@@ -14,6 +14,7 @@ import { registerSessionHandlers } from './ipc/sessions.ipc'
 import { registerGithubHandlers } from './ipc/github.ipc'
 import { registerGitHubProjectsHandlers } from './ipc/github-projects.ipc'
 import { registerProjectsHandlers } from './ipc/projects.ipc'
+import { registerProjectNotesHandlers } from './ipc/project-notes.ipc'
 import { registerShellHandlers } from './ipc/shell.ipc'
 import { registerValidationIpc } from './ipc/validation.ipc'
 import { registerValidationTemplatesIpc } from './ipc/validation-templates.ipc'
@@ -22,9 +23,13 @@ import { registerFileHandlerIpc } from './ipc/file-handler.ipc'
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './updater/updater'
 import { IPC_CHANNELS } from '../src/constants/ipc.constants'
 
-// Determine renderer URL based on environment
+// Determine renderer URL based on environment.
+// electron-vite sets ELECTRON_RENDERER_URL to the actual URL the renderer dev
+// server bound to (it auto-increments the port if 5173 is taken). Reading this
+// env var avoids loading the wrong app when another dev server is already on
+// the default port.
 const IS_DEV = process.env['NODE_ENV'] === 'development' || !app.isPackaged
-const RENDERER_DEV_URL = 'http://localhost:5173'
+const RENDERER_DEV_URL = process.env['ELECTRON_RENDERER_URL'] ?? 'http://localhost:5173'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -114,6 +119,7 @@ app.whenReady().then(() => {
     registerGithubHandlers()
     registerGitHubProjectsHandlers()
     registerProjectsHandlers()
+    registerProjectNotesHandlers()
     registerShellHandlers()
     registerValidationIpc(ipcMain)
     registerValidationTemplatesIpc(ipcMain)

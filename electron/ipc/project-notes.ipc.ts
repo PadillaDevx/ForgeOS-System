@@ -2,7 +2,8 @@
  * project-notes.ipc.ts
  *
  * IPC handlers for project notes CRUD operations.
- * Notes belong to a project and are visible from both the project view and active sessions.
+ * Notes belong to a project, can carry a workflow status (pending / in_progress /
+ * completed / cancelled) and an optional checklist to track progress.
  */
 
 import { ipcMain } from 'electron'
@@ -31,22 +32,19 @@ async function handleCreateProjectNote(
     input: CreateNoteInput
 ): Promise<IpcResponse<ProjectNote>> {
     if (!projectId?.trim()) return { success: false, error: 'Project ID required' }
-    if (!input?.title?.trim() && !input?.content?.trim()) {
-        return { success: false, error: 'Note must have a title or content' }
+    if (!input?.title?.trim() && !input?.content?.trim() && !(input.checklist && input.checklist.length > 0)) {
+        return { success: false, error: 'Note must have a title, content or checklist items' }
     }
-    return safeHandle(() => createProjectNote(projectId, input.title ?? '', input.content ?? ''))
+    return safeHandle(() => createProjectNote(projectId, input))
 }
 
 async function handleUpdateProjectNote(
     _event: Electron.IpcMainInvokeEvent,
     id: string,
     input: UpdateNoteInput
-): Promise<IpcResponse<ProjectNote>> {
+): Promise<IpcResponse<ProjectNote | null>> {
     if (!id?.trim()) return { success: false, error: 'Note ID required' }
-    if (!input?.title?.trim() && !input?.content?.trim()) {
-        return { success: false, error: 'Note must have a title or content' }
-    }
-    return safeHandle(() => updateProjectNote(id, input.title ?? '', input.content ?? ''))
+    return safeHandle(() => updateProjectNote(id, input))
 }
 
 async function handleDeleteProjectNote(

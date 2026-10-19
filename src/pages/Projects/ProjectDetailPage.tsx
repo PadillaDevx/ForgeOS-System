@@ -24,12 +24,13 @@ import { GitHubTab } from './tabs/GitHubTab'
 import { IssuesTab } from './tabs/IssuesTab'
 import { SessionsTab } from './tabs/SessionsTab'
 import { ValidationTab } from './tabs/ValidationTab'
+import { NotesTab } from './tabs/NotesTab'
 
 // ─── IDs de pestañas ────────────────────────────────────────────────────────
 
-type TabId = 'general' | 'github' | 'issues' | 'sessions' | 'validation'
+type TabId = 'general' | 'github' | 'issues' | 'sessions' | 'validation' | 'notes'
 
-const VALID_TABS: TabId[] = ['general', 'github', 'issues', 'sessions', 'validation']
+const VALID_TABS: TabId[] = ['general', 'github', 'issues', 'sessions', 'validation', 'notes']
 
 function resolveTab(t: string | undefined): TabId {
     return (VALID_TABS as string[]).includes(t ?? '') ? (t as TabId) : 'general'
@@ -151,6 +152,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
         { id: 'issues', label: t('projects.tabs.issues') },
         { id: 'sessions', label: t('projects.tabs.sessions') },
         { id: 'validation', label: t('projects.tabs.validation') },
+        { id: 'notes', label: t('projects.tabs.notes') },
     ]
 
     const Icon = resolveProjectIcon(project.icon)
@@ -245,6 +247,7 @@ export default function ProjectDetailPage(): React.JSX.Element {
                 )}
                 {activeTab === 'sessions' && <SessionsTab project={project} />}
                 {activeTab === 'validation' && <ValidationTab project={project} />}
+                {activeTab === 'notes' && <NotesTab projectId={project.id} />}
             </div>
         </div>
     )

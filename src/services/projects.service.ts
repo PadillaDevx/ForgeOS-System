@@ -10,7 +10,7 @@
 
 import * as ipc from './ipc.bridge'
 import type { IpcResponse } from '../types/ipc.types'
-import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount } from '../types/project.types'
+import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount, CreateNoteInput, UpdateNoteInput } from '../types/project.types'
 
 /**
  * Obtiene todos los proyectos enriquecidos con el progreso de validación.
@@ -100,18 +100,18 @@ export function projectNotesList(projectId: string): Promise<IpcResponse<Project
  */
 export function projectNotesCreate(
     projectId: string,
-    input: { title?: string; content?: string }
+    input: CreateNoteInput
 ): Promise<IpcResponse<ProjectNote>> {
     return ipc.projectNotesCreate(projectId, input)
 }
 
 /**
- * Actualiza el título y/o contenido de una nota existente.
+ * Actualiza el título, contenido, estado y/o checklist de una nota existente.
  */
 export function projectNotesUpdate(
     id: string,
-    input: { title?: string; content?: string }
-): Promise<IpcResponse<ProjectNote>> {
+    input: UpdateNoteInput
+): Promise<IpcResponse<ProjectNote | null>> {
     return ipc.projectNotesUpdate(id, input)
 }
 

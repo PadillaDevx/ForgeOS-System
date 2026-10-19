@@ -63,6 +63,12 @@ export default defineConfig({
     },
     renderer: {
         root: '.',
+        server: {
+            // Puerto dedicado para ForgeOS — evita colisiones con otros dev servers
+            // (p.ej. proyectos web en 5173 que harían que Electron cargue la app ajena).
+            port: 5176,
+            strictPort: false,
+        },
         build: {
             // El bundle crece con SweetAlert + recharts + d3; subir el aviso evita ruido en build
             chunkSizeWarningLimit: 1500,
