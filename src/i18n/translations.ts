@@ -335,6 +335,18 @@ export type TranslationKey =
     | 'ai.reset'
     | 'ai.resetTooltip'
     | 'ai.spent'
+    | 'ai.claude.session'
+    | 'ai.claude.weekly'
+    | 'ai.claude.resetsIn'
+    | 'ai.claude.windowReset'
+    | 'ai.claude.stale'
+    | 'ai.claude.noData'
+    | 'ai.claude.noDataShort'
+    | 'ai.claude.apiSpend'
+    | 'ai.claude.totalQuota'
+    | 'ai.claude.used'
+    | 'ai.claude.openShort'
+    | 'ai.claude.refreshHint'
     | 'ai.of'
     | 'ai.request'
     | 'ai.requests'
@@ -738,6 +750,18 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.reset': 'Resetear',
         'ai.resetTooltip': 'Resetear gasto acumulado',
         'ai.spent': 'gastado',
+        'ai.claude.session': 'Límite 5h',
+        'ai.claude.weekly': 'Límite semanal',
+        'ai.claude.resetsIn': 'Se reinicia en',
+        'ai.claude.windowReset': 'Ventana reiniciada · esperando datos',
+        'ai.claude.stale': 'Desactualizado',
+        'ai.claude.noData': 'Sin datos de uso. Configura la status line de Claude Code (ver scripts/claude-statusline/README.md).',
+        'ai.claude.noDataShort': 'Sin datos',
+        'ai.claude.apiSpend': 'Gasto API (ForgeOS)',
+        'ai.claude.totalQuota': 'Cupo total',
+        'ai.claude.used': 'Usado',
+        'ai.claude.openShort': 'Ver en claude.ai',
+        'ai.claude.refreshHint': 'Claude Code envía el uso tras cada respuesta',
         'ai.of': 'de',
         'ai.request': 'solicitud',
         'ai.requests': 'solicitudes',
@@ -1140,6 +1164,18 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
         'ai.reset': 'Reset',
         'ai.resetTooltip': 'Reset accumulated spending',
         'ai.spent': 'spent',
+        'ai.claude.session': 'Limit 5h',
+        'ai.claude.weekly': 'Weekly limit',
+        'ai.claude.resetsIn': 'Resets in',
+        'ai.claude.windowReset': 'Window reset · waiting for data',
+        'ai.claude.stale': 'Stale',
+        'ai.claude.noData': 'No usage data yet. Set up the Claude Code status line (see scripts/claude-statusline/README.md).',
+        'ai.claude.noDataShort': 'No data',
+        'ai.claude.apiSpend': 'API spend (ForgeOS)',
+        'ai.claude.totalQuota': 'Total quota',
+        'ai.claude.used': 'Used',
+        'ai.claude.openShort': 'View on claude.ai',
+        'ai.claude.refreshHint': 'Claude Code sends usage after each response',
         'ai.of': 'of',
         'ai.request': 'request',
         'ai.requests': 'requests',

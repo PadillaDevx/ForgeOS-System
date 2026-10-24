@@ -1,38 +1,41 @@
 /**
  * NewSessionModal.tsx
  *
- * Modal de dos pasos para iniciar una nueva sesión de trabajo.
- * Paso 1: seleccionar un repositorio o introducir un título directo.
- * Paso 2: seleccionar un issue o introducir un título personalizado.
- * Soporta vincular la sesión a un proyecto local.
+ * Modal para iniciar una nueva sesión de trabajo. El primer paso es elegir el
+ * alcance: proyecto vinculado, repositorio, uno o varios issues, o solo notas.
+ * Según el alcance se pide un repo, uno o varios issues, o solo un título.
+ * La sesión puede vincularse a un proyecto local en cualquier alcance.
  */
 
 import React, { useState } from 'react'
 import type { GitHubRepo, GitHubIssue } from '../../types/github.types'
-import { useTranslation } from '../../hooks/useTranslation'
+import type { StartSessionParams } from '../../services/session-start.utils'
 import { useNewSessionData } from './useNewSessionData'
 import { RepoStep } from './RepoStep'
 import { IssueStep } from './IssueStep'
 import { NewSessionModalHeader } from './NewSessionModalHeader'
+import { ScopeSelector, type SessionScope } from './ScopeSelector'
 
 interface NewSessionModalProps {
-    onConfirm: (
-        repo: GitHubRepo | null,
-        issue: { number: number; title: string },
-        projectId?: string
-    ) => void
+    onConfirm: (params: StartSessionParams) => void
     onCancel: () => void
     preselectedProjectId?: string
 }
 
-type Step = 'repo' | 'issue'
+type RepoIssuesStep = 'repo' | 'issues'
+
+const SCOPE_TITLES: Record<SessionScope, string> = {
+    project: 'Proyecto vinculado',
+    repo: 'Repositorio',
+    issues: 'Issues',
+    notes: 'Solo notas',
+}
 
 export default function NewSessionModal({
     onConfirm,
     onCancel,
     preselectedProjectId,
 }: NewSessionModalProps): React.JSX.Element {
-    const { t } = useTranslation()
     const {
         repos,
         reposLoading,
@@ -42,54 +45,79 @@ export default function NewSessionModal({
         projects,
         selectedProjectId,
         setSelectedProjectId,
+        selectRepo,
         loadIssuesForRepo,
         resetIssues,
     } = useNewSessionData(preselectedProjectId)
 
-    const [step, setStep] = useState<Step>('repo')
+    const [scope, setScope] = useState<SessionScope>(preselectedProjectId ? 'project' : 'repo')
+    const [step, setStep] = useState<RepoIssuesStep>('repo')
     const [repoSearch, setRepoSearch] = useState('')
-    const [directTitle, setDirectTitle] = useState('')
-    const [pendingIssue, setPendingIssue] = useState<GitHubIssue | null>(null)
-    const [customTitle, setCustomTitle] = useState('')
-    const [useCustomTitle, setUseCustomTitle] = useState(false)
+    const [pendingIssues, setPendingIssues] = useState<GitHubIssue[]>([])
+    const [notesTitle, setNotesTitle] = useState('')
 
-    const handleSelectRepo = (repo: GitHubRepo): void => {
-        setPendingIssue(null)
-        setStep('issue')
-        void loadIssuesForRepo(repo)
+    const selectedProject = projects.find((p) => p.id === selectedProjectId) ?? null
+    const projectRepo = selectedProject?.repoName ?? null
+    const projectId = selectedProjectId || undefined
+
+    // Parámetros de inicio para el alcance actual; null si aún falta algo.
+    const params: StartSessionParams | null = (() => {
+        switch (scope) {
+            case 'project':
+                return projectRepo && selectedProject
+                    ? { repoFullName: projectRepo, issues: [], title: selectedProject.name, projectId: selectedProject.id }
+                    : null
+            case 'repo':
+                return selectedRepo ? { repoFullName: selectedRepo.full_name, issues: [], projectId } : null
+            case 'issues':
+                return selectedRepo && pendingIssues.length > 0
+                    ? {
+                        repoFullName: selectedRepo.full_name,
+                        issues: pendingIssues.map((i) => ({ number: i.number, title: i.title })),
+                        projectId,
+                    }
+                    : null
+            case 'notes':
+                return { repoFullName: null, issues: [], title: notesTitle.trim() || undefined, projectId }
+        }
+    })()
+
+    const handleScopeChange = (next: SessionScope): void => {
+        setScope(next)
+        setStep('repo')
+        setPendingIssues([])
+        resetIssues()
     }
 
-    const handleConfirmDirect = (): void => {
-        const title = directTitle.trim()
-        if (!title) return
-        onConfirm(null, { number: 0, title }, selectedProjectId || undefined)
+    const handleBack = (): void => {
+        setStep('repo')
+        setPendingIssues([])
+        resetIssues()
     }
 
-    const handleConfirmIssue = (): void => {
-        if (!selectedRepo) return
-        if (pendingIssue) {
-            onConfirm(
-                selectedRepo,
-                { number: pendingIssue.number, title: pendingIssue.title },
-                selectedProjectId || undefined
-            )
+    const handleRepoPicked = (repo: GitHubRepo): void => {
+        if (scope === 'issues') {
+            setPendingIssues([])
+            setStep('issues')
+            void loadIssuesForRepo(repo)
             return
         }
-        if (useCustomTitle) {
-            const title = customTitle.trim()
-            if (!title) return
-            onConfirm(selectedRepo, { number: 0, title }, selectedProjectId || undefined)
-        }
+        selectRepo(repo)
     }
 
-    const handleBackToRepo = (): void => {
-        setStep('repo')
-        resetIssues()
-        setCustomTitle('')
-        setUseCustomTitle(false)
+    const toggleIssue = (issue: GitHubIssue): void => {
+        setPendingIssues((prev) =>
+            prev.some((i) => i.id === issue.id) ? prev.filter((i) => i.id !== issue.id) : [...prev, issue]
+        )
     }
 
-    const acceptDisabled = !pendingIssue && !(useCustomTitle && customTitle.trim())
+    const inIssueList = scope === 'issues' && step === 'issues'
+    const issueCount = pendingIssues.length
+    const primaryLabel = inIssueList
+        ? issueCount === 1 ? 'Iniciar con 1 issue' : `Iniciar con ${issueCount} issues`
+        : 'Iniciar'
+
+    const headerTitle = inIssueList ? selectedRepo?.name ?? SCOPE_TITLES.issues : SCOPE_TITLES[scope]
 
     return (
         <div
@@ -103,13 +131,13 @@ export default function NewSessionModal({
         >
             <div className="w-full max-w-md overflow-hidden rounded-2xl bg-surface-container-low shadow-2xl ring-1 ring-outline-variant/20">
                 <NewSessionModalHeader
-                    step={step}
-                    selectedRepoName={selectedRepo?.name}
-                    onBack={handleBackToRepo}
+                    title={headerTitle}
+                    showBack={inIssueList}
+                    onBack={handleBack}
                     onClose={onCancel}
                 />
 
-                {/* Selector de proyecto */}
+                {/* Proyecto vinculado (opcional en cualquier alcance) */}
                 {projects.length > 0 && (
                     <div className="px-5 pb-3">
                         <label
@@ -124,7 +152,7 @@ export default function NewSessionModal({
                             onChange={(e) => setSelectedProjectId(e.target.value)}
                             className="w-full rounded-xl border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-[13px] text-on-surface focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-colors"
                         >
-                            <option value="">{t('session.noProject')}</option>
+                            <option value="">Sin proyecto</option>
                             {projects.map((p) => (
                                 <option key={p.id} value={p.id}>
                                     {p.name}
@@ -134,38 +162,71 @@ export default function NewSessionModal({
                     </div>
                 )}
 
-                {step === 'repo' ? (
+                <ScopeSelector
+                    value={scope}
+                    onChange={handleScopeChange}
+                    projectEnabled={!!projectRepo}
+                />
+
+                {scope === 'project' && (
+                    <div className="px-5 pb-4 text-[12px] text-on-surface-variant">
+                        {projectRepo ? (
+                            <p>
+                                Repo: <span className="font-mono text-on-surface">{projectRepo}</span>
+                            </p>
+                        ) : (
+                            <p>Elige un proyecto con repo vinculado para usar esta opción.</p>
+                        )}
+                    </div>
+                )}
+
+                {scope === 'repo' && (
                     <RepoStep
                         repos={repos}
                         loading={reposLoading}
                         search={repoSearch}
                         onSearchChange={setRepoSearch}
-                        directTitle={directTitle}
-                        onDirectTitleChange={setDirectTitle}
-                        onConfirmDirect={handleConfirmDirect}
-                        onSelectRepo={handleSelectRepo}
-                    />
-                ) : (
-                    <IssueStep
-                        issues={issues}
-                        loading={issuesLoading}
-                        pendingIssue={pendingIssue}
-                        onSelectIssue={(issue) => {
-                            setPendingIssue(issue)
-                            setUseCustomTitle(false)
-                        }}
-                        useCustomTitle={useCustomTitle}
-                        onToggleCustomTitle={() => {
-                            setUseCustomTitle((v) => !v)
-                            setPendingIssue(null)
-                        }}
-                        customTitle={customTitle}
-                        onCustomTitleChange={setCustomTitle}
-                        onConfirm={handleConfirmIssue}
+                        selectedRepoId={selectedRepo?.id ?? null}
+                        onSelectRepo={handleRepoPicked}
                     />
                 )}
 
-                {/* Footer */}
+                {scope === 'issues' && step === 'repo' && (
+                    <RepoStep
+                        repos={repos}
+                        loading={reposLoading}
+                        search={repoSearch}
+                        onSearchChange={setRepoSearch}
+                        selectedRepoId={selectedRepo?.id ?? null}
+                        onSelectRepo={handleRepoPicked}
+                    />
+                )}
+
+                {inIssueList && (
+                    <IssueStep
+                        issues={issues}
+                        loading={issuesLoading}
+                        selectedIds={pendingIssues.map((i) => i.id)}
+                        onToggleIssue={toggleIssue}
+                    />
+                )}
+
+                {scope === 'notes' && (
+                    <div className="px-5 pb-4">
+                        <input
+                            type="text"
+                            value={notesTitle}
+                            onChange={(e) => setNotesTitle(e.target.value)}
+                            placeholder="Título de la sesión (opcional)…"
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && params) onConfirm(params)
+                            }}
+                            className="w-full rounded-xl border border-outline-variant/20 bg-surface-container-high px-3 py-2 text-[13px] text-on-surface placeholder:text-on-surface-variant/50 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-colors"
+                        />
+                    </div>
+                )}
+
+                {/* Footer. En el paso de repos del alcance issues, elegir un repo avanza solo. */}
                 <div className="border-t border-outline-variant/10 px-5 py-3 flex items-center justify-between">
                     <button
                         type="button"
@@ -174,14 +235,14 @@ export default function NewSessionModal({
                     >
                         Cancelar
                     </button>
-                    {step === 'issue' && (
+                    {!(scope === 'issues' && step === 'repo') && (
                         <button
                             type="button"
-                            onClick={handleConfirmIssue}
-                            disabled={acceptDisabled}
+                            onClick={() => params && onConfirm(params)}
+                            disabled={!params}
                             className="rounded-lg bg-primary px-4 py-1.5 text-[12px] font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-30 focus:outline-none focus:ring-2 focus:ring-primary/50"
                         >
-                            {t('session.modal.accept')}
+                            {primaryLabel}
                         </button>
                     )}
                 </div>

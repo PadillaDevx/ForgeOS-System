@@ -7,11 +7,11 @@
 
 import type { ElectronAPI } from '../../electron/preload'
 import type { IpcResponse } from '../types/ipc.types'
-import type { WorkSession } from '../types/session.types'
+import type { SessionIssueRef, WorkSession } from '../types/session.types'
 import type { GitHubRepo, GitHubIssue, GitHubUser, GitHubProject, GitHubProjectBoard, GitHubNotification } from '../types/github.types'
 import type { MetricsData } from '../types/session.types'
 import type { Project, ProjectWithProgress, CreateProjectInput, ProjectMetrics, ProjectNote, MonthlyProgress, DayCount, CreateNoteInput, UpdateNoteInput } from '../types/project.types'
-import type { AIProviderMeta, UsageData } from './ai/ai-types'
+import type { AIProviderMeta, ClaudeUsage, UsageData } from './ai/ai-types'
 import type {
     ValidationPhase,
     ValidationPhaseWithProgress,
@@ -147,6 +147,7 @@ export async function createSession(data: {
     issue_id: number
     issue_title: string
     projectId?: string
+    issues?: SessionIssueRef[]
 }): Promise<IpcResponse<WorkSession>> {
     return getApi().createSession(data) as Promise<IpcResponse<WorkSession>>
 }
@@ -696,12 +697,14 @@ export async function getAIKey(providerId: string, login: string): Promise<IpcRe
     return getApi().getAIKey(providerId, login) as Promise<IpcResponse<string | null>>
 }
 
-/**
- * Consulta el estado de la cuenta Claude del perfil indicado.
- * La llamada se ejecuta en el backend para evitar CORS.
- */
-export async function getClaudeStatus(login: string): Promise<IpcResponse<import('./ai.service').ClaudeStatusResult>> {
-    return getApi().getClaudeStatus(login) as Promise<IpcResponse<import('./ai.service').ClaudeStatusResult>>
+/** Último uso de sesión de Claude conocido por el main process. */
+export async function getClaudeUsage(): Promise<IpcResponse<ClaudeUsage>> {
+    return getApi().getClaudeUsage() as Promise<IpcResponse<ClaudeUsage>>
+}
+
+/** Suscribe a cambios del uso de Claude. Devuelve la función para cancelar. */
+export function onClaudeUsageChanged(callback: (usage: ClaudeUsage) => void): () => void {
+    return getApi().onClaudeUsageChanged(callback)
 }
 
 /**

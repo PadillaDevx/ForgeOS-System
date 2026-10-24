@@ -50,7 +50,7 @@ requires only one entry in that array plus a corresponding fetch file.
 | MiniMax | `minimax` | **Active** | https://www.minimax.io |
 | GitHub Copilot | `copilot` | Coming soon | https://github.com/settings/copilot/usage |
 | ChatGPT Codex | `codex` | Coming soon | https://chatgpt.com/codex |
-| Claude | `claude` | Inferred | https://console.anthropic.com/settings/usage |
+| Claude | `claude` | **Active** (status line) | https://claude.ai/settings/usage |
 
 ### Why are Copilot, Codex, and Claude Code "Coming soon"?
 
@@ -59,11 +59,36 @@ requires only one entry in that array plus a corresponding fetch file.
   endpoint as of 2026.
 - **ChatGPT Codex** — Usage is visible only at `chatgpt.com/codex` in the browser. There is no
   public REST API for individual subscribers.
-- **Claude Code** — Anthropic's Admin API exists but requires an organization admin key. Individual
-  Pro/Max subscription usage is not available via API.
+- **Claude Code** — No hay endpoint público para el uso de sesión de Pro/Max. Por eso Claude
+  usa la status line (ver abajo) en lugar de una API.
 
 When any of these providers publishes a public individual-user usage endpoint, adding real data
 requires only the steps described in [Adding a New Provider](#adding-a-new-provider).
+
+---
+
+## Claude (Pro/Max) — límite de sesión
+
+La tarjeta de Claude muestra el límite de sesión de 5 horas (y el semanal, si viene) de una
+suscripción Pro/Max.
+
+```
+Claude Code ──stdin JSON──▶ ~/.claude/statusline.js ──escribe──▶ ~/.claude/forgeos-usage.json
+                                                                        │
+ForgeOS main (ClaudeUsageWatcher, fs.watch) ◀───────────────────────────┘
+        │ IPC (claude:usage-updated)
+        ▼
+Renderer · useClaudeUsage → ClaudeUsageCard
+```
+
+- **Fuente:** el campo `rate_limits` que Claude Code envía a la status line. Solo existe en Pro/Max.
+- **Sin credenciales:** ForgeOS no lee `~/.claude/.credentials.json`, no usa tokens OAuth y no
+  llama a endpoints de Anthropic para esto.
+- **Configuración:** ver [scripts/claude-statusline/README.md](../scripts/claude-statusline/README.md).
+- **Desactualizado:** si el dato tiene más de 30 min, la tarjeta lo marca. El chat web también
+  consume el límite, pero solo se refleja cuando Claude Code responde.
+- **Gasto de API:** el gasto de las llamadas de Chat PLAN se muestra como dato secundario
+  dentro de la misma tarjeta.
 
 ---
 

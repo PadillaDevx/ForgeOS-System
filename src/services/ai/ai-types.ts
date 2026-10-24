@@ -225,3 +225,21 @@ export interface GeminiGenerateResponse extends AICallableResponse {
     }[]
     promptFeedback?: { blockReason?: string }
 }
+
+// ─── Claude · límite de sesión (status line de Claude Code) ───────────────────
+
+/** Una ventana de uso de Claude (sesión de 5 h o semanal). */
+export interface ClaudeWindow {
+    /** Porcentaje usado de la ventana (0-100). */
+    usedPercentage: number
+    /** Epoch en milisegundos en que la ventana se reinicia. */
+    resetsAt: number
+}
+
+/**
+ * Uso de Claude leído de `~/.claude/forgeos-usage.json`.
+ * `no-data` cuando el archivo no existe, está corrupto o no trae la ventana de 5 h.
+ */
+export type ClaudeUsage =
+    | { status: 'ok'; fiveHour: ClaudeWindow; sevenDay?: ClaudeWindow; updatedAt: number }
+    | { status: 'no-data' }

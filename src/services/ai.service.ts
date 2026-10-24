@@ -6,7 +6,7 @@
  * Las API keys nunca se almacenan ni cruzan al renderer — solo flags booleanos.
  */
 
-import type { AIProviderMeta, UsageData } from './ai/ai-types'
+import type { AIProviderMeta, ClaudeUsage, UsageData } from './ai/ai-types'
 import {
     getAIProviders as bridgeGetAIProviders,
     getAIUsage as bridgeGetAIUsage,
@@ -16,7 +16,8 @@ import {
     getAIKey as bridgeGetAIKey,
     saveProviderConfig as bridgeSaveProviderConfig,
     loadProviderConfig as bridgeLoadProviderConfig,
-    getClaudeStatus as bridgeGetClaudeStatus,
+    getClaudeUsage as bridgeGetClaudeUsage,
+    onClaudeUsageChanged as bridgeOnClaudeUsageChanged,
     claudeChat as bridgeClaudeChat,
 } from './ipc.bridge'
 import type { ProviderConfig } from './ipc.bridge'
@@ -99,24 +100,17 @@ export async function getAIKey(providerId: string, login: string): Promise<strin
     return res.success ? (res.data ?? null) : null
 }
 
-// ── Tipos para estado de Claude ───────────────────────────────────────────────
+// ── Uso de sesión de Claude (status line de Claude Code) ──────────────────────
 
-export interface ClaudeStatusResult {
-    available: boolean
-    reason: 'NO_KEY' | 'INVALID_KEY' | 'ACCESS_DENIED' | 'RATE_LIMITED' | 'NETWORK_ERROR' | 'OK' | 'UNLIMITED' | 'ALMOST_EXHAUSTED'
-    message: string
-    usagePercent?: number
-    limitUSD?: number | null
-    currentUSD?: number | null
+/** Devuelve el último uso de sesión conocido. `no-data` si no hay archivo o hay error. */
+export async function getClaudeUsage(): Promise<ClaudeUsage> {
+    const res = await bridgeGetClaudeUsage()
+    return res.success && res.data ? res.data : { status: 'no-data' }
 }
 
-/**
- * Consulta el estado de la cuenta Claude del perfil indicado.
- * La llamada se hace desde el backend para evitar CORS.
- */
-export async function getClaudeStatus(login: string): Promise<ClaudeStatusResult> {
-    const res = await bridgeGetClaudeStatus(login)
-    return res.success && res.data ? res.data : { available: false, reason: 'NETWORK_ERROR', message: 'Error de red' }
+/** Suscribe a cambios del uso de Claude. Devuelve la función para cancelar. */
+export function onClaudeUsageChanged(callback: (usage: ClaudeUsage) => void): () => void {
+    return bridgeOnClaudeUsageChanged(callback)
 }
 
 export interface ClaudeChatResult {

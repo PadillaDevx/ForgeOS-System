@@ -63,6 +63,11 @@ export function useNewSessionData(preselectedProjectId?: string) {
         }
     }, [])
 
+    /** Marca un repo como elegido sin cargar sus issues (alcance repositorio). */
+    const selectRepo = useCallback((repo: GitHubRepo): void => {
+        setSelectedRepo(repo)
+    }, [])
+
     /** Resetea el estado del paso de issues al volver al paso de repos. */
     const resetIssues = useCallback((): void => {
         setIssues([])
@@ -77,6 +82,7 @@ export function useNewSessionData(preselectedProjectId?: string) {
         projects,
         selectedProjectId,
         setSelectedProjectId,
+        selectRepo,
         loadIssuesForRepo,
         resetIssues,
     }

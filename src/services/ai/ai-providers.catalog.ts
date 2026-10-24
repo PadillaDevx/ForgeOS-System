@@ -35,7 +35,7 @@ export const AI_PROVIDERS_CATALOG: AIProviderMeta[] = [
         id: 'claude',
         name: 'Claude',
         isStub: false,
-        officialDashboardUrl: 'https://console.anthropic.com/settings/usage',
+        officialDashboardUrl: 'https://claude.ai/settings/usage',
         accentColor: '#d97706',
         descriptionKey: 'ai.provider.claude.description',
         providerType: 'inferred',

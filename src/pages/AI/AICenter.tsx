@@ -14,6 +14,8 @@ import * as aiService from '../../services/ai.service'
 import { useTranslation } from '../../hooks/useTranslation'
 import { AIProviderCard } from './components/AIProviderCard'
 import { AIProviderStubCard } from './components/AIProviderStubCard'
+import { ClaudeUsageCard } from './components/ClaudeUsageCard'
+import { useClaudeUsage } from '../../hooks/useClaudeUsage'
 import { AIConfigModal } from './components/AIConfigModal'
 import { AIStatusDetailModal } from './components/AIStatusDetailModal'
 import { ChatPlanView } from './components/ChatPlanView'
@@ -56,6 +58,7 @@ export default function AICenter(): React.JSX.Element {
     } = useAIStore()
 
     const [openModalId, setOpenModalId] = useState<string | null>(null)
+    const { usage: claudeUsage, now: claudeNow, refresh: refreshClaude, isRefreshing: isRefreshingClaude } = useClaudeUsage()
     const [detailModalProviderId, setDetailModalProviderId] = useState<string | null>(null)
     const [activeTab, setActiveTab] = useState<'providers' | 'chat-plan'>('providers')
 
@@ -276,20 +279,33 @@ export default function AICenter(): React.JSX.Element {
                                     {t('ai.activeProviders')}
                                 </h2>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-stack-md">
-                                    {activeProviders.map((provider) => (
-                                        <AIProviderCard
-                                            key={provider.id}
-                                            provider={provider}
-                                            usage={usageMap[provider.id] ?? null}
-                                            providerState={providerStates[provider.id] ?? null}
-                                            isConfigured={!!configuredProviders[provider.id]}
-                                            isSyncing={syncingIds.includes(provider.id)}
-                                            onSync={() => handleSyncOne(provider.id)}
-                                            onConfigure={() => setOpenModalId(provider.id)}
-                                            onViewMore={() => setDetailModalProviderId(provider.id)}
-                                            onResetSpending={() => resetProviderSpending(provider.id)}
-                                        />
-                                    ))}
+                                    {activeProviders.map((provider) =>
+                                        provider.id === 'claude' ? (
+                                            <ClaudeUsageCard
+                                                key={provider.id}
+                                                provider={provider}
+                                                usage={claudeUsage}
+                                                now={claudeNow}
+                                                providerState={providerStates[provider.id] ?? null}
+                                                onConfigure={() => setOpenModalId(provider.id)}
+                                                onRefresh={() => void refreshClaude()}
+                                                isRefreshing={isRefreshingClaude}
+                                            />
+                                        ) : (
+                                            <AIProviderCard
+                                                key={provider.id}
+                                                provider={provider}
+                                                usage={usageMap[provider.id] ?? null}
+                                                providerState={providerStates[provider.id] ?? null}
+                                                isConfigured={!!configuredProviders[provider.id]}
+                                                isSyncing={syncingIds.includes(provider.id)}
+                                                onSync={() => handleSyncOne(provider.id)}
+                                                onConfigure={() => setOpenModalId(provider.id)}
+                                                onViewMore={() => setDetailModalProviderId(provider.id)}
+                                                onResetSpending={() => resetProviderSpending(provider.id)}
+                                            />
+                                        ),
+                                    )}
                                 </div>
                             </section>
                         )}

@@ -19,6 +19,7 @@ import { registerShellHandlers } from './ipc/shell.ipc'
 import { registerValidationIpc } from './ipc/validation.ipc'
 import { registerValidationTemplatesIpc } from './ipc/validation-templates.ipc'
 import { registerAIHandlers } from './ipc/ai.ipc'
+import { registerClaudeUsageIpc, stopClaudeUsageIpc } from './ipc/claude-usage.ipc'
 import { registerFileHandlerIpc } from './ipc/file-handler.ipc'
 import { initAutoUpdater, checkForUpdates, quitAndInstall } from './updater/updater'
 import { IPC_CHANNELS } from '../src/constants/ipc.constants'
@@ -124,6 +125,7 @@ app.whenReady().then(() => {
     registerValidationIpc(ipcMain)
     registerValidationTemplatesIpc(ipcMain)
     registerAIHandlers()
+    registerClaudeUsageIpc()
     registerFileHandlerIpc()
 
     // Auto-updater IPC handlers (no-op si !app.isPackaged)
@@ -149,6 +151,7 @@ app.whenReady().then(() => {
 
 app.on('will-quit', () => {
     handleActiveSessionOnQuit()
+    stopClaudeUsageIpc()
     closeDatabase()
 })
 

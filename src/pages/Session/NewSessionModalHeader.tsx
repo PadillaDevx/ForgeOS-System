@@ -1,15 +1,15 @@
 /**
  * NewSessionModalHeader.tsx
  *
- * Encabezado del modal de nueva sesión: botón de retroceso (solo en el
- * paso de issues), título dinámico y botón de cierre.
+ * Encabezado del modal de nueva sesión: título, botón de retroceso (cuando hay
+ * un paso anterior) y botón de cierre.
  */
 
 import React from 'react'
 
 interface NewSessionModalHeaderProps {
-    step: 'repo' | 'issue'
-    selectedRepoName?: string
+    title: string
+    showBack: boolean
     onBack: () => void
     onClose: () => void
 }
@@ -18,15 +18,15 @@ interface NewSessionModalHeaderProps {
  * Renderiza el encabezado del modal de nueva sesión.
  */
 export function NewSessionModalHeader({
-    step,
-    selectedRepoName,
+    title,
+    showBack,
     onBack,
     onClose,
 }: NewSessionModalHeaderProps): React.JSX.Element {
     return (
         <div className="flex items-center justify-between px-5 pt-5 pb-4">
             <div className="flex items-center gap-2 min-w-0">
-                {step === 'issue' && (
+                {showBack && (
                     <button
                         type="button"
                         onClick={onBack}
@@ -40,13 +40,8 @@ export function NewSessionModalHeader({
                     id="new-session-modal-title"
                     className="truncate text-[15px] font-semibold text-on-surface leading-tight"
                 >
-                    {step === 'repo' ? 'Iniciar sesión' : selectedRepoName ?? 'Issues'}
+                    {title}
                 </h2>
-                {step === 'issue' && (
-                    <span className="shrink-0 rounded-full bg-primary-container/40 px-2 py-0.5 text-[11px] font-medium text-on-primary-container">
-                        elige un issue
-                    </span>
-                )}
             </div>
             <button
                 type="button"

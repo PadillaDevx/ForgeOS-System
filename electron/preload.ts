@@ -8,6 +8,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '../src/constants/ipc.constants'
 import type { ValidationStatus, ValidationCriticality } from '../src/types/validation.types'
+import type { ClaudeUsage } from '../src/services/ai/ai-types'
 /**
  * Typed interface for all methods exposed to the renderer process.
  * Must stay in sync with the IPC handlers registered in the main process.
@@ -120,7 +121,9 @@ export interface ElectronAPI {
     loadAllAIKeys: (login: string) => Promise<unknown>
     saveProviderConfig: (providerId: string, config: { monthlyBudgetUsd?: number }, login: string) => Promise<unknown>
     loadProviderConfig: (login: string) => Promise<unknown>
-    getClaudeStatus: (login: string) => Promise<unknown>
+    getClaudeUsage: () => Promise<unknown>
+    /** Suscribe a cambios del uso de Claude. Devuelve un unsubscribe. */
+    onClaudeUsageChanged: (callback: (usage: ClaudeUsage) => void) => () => void
     claudeChat: (request: {
         model: string
         max_tokens: number
@@ -263,7 +266,12 @@ const api: ElectronAPI = {
     saveProviderConfig: (providerId, config, login) =>
         ipcRenderer.invoke(IPC_CHANNELS.AI_SAVE_PROVIDER_CONFIG, providerId, config, login),
     loadProviderConfig: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_LOAD_PROVIDER_CONFIG, login),
-    getClaudeStatus: (login) => ipcRenderer.invoke(IPC_CHANNELS.AI_GET_CLAUDE_STATUS, login),
+    getClaudeUsage: () => ipcRenderer.invoke(IPC_CHANNELS.CLAUDE_USAGE_GET),
+    onClaudeUsageChanged: (callback) => {
+        const listener = (_e: unknown, usage: ClaudeUsage): void => callback(usage)
+        ipcRenderer.on(IPC_CHANNELS.CLAUDE_USAGE_UPDATED, listener)
+        return () => ipcRenderer.removeListener(IPC_CHANNELS.CLAUDE_USAGE_UPDATED, listener)
+    },
     claudeChat: (request, login) => ipcRenderer.invoke(IPC_CHANNELS.AI_CLAUDE_CHAT, request, login),
 
     // Auto-updater

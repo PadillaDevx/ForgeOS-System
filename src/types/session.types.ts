@@ -6,6 +6,12 @@
 
 export type SessionStatus = 'activa' | 'pausada' | 'finalizada' | 'cancelada'
 
+/** Un issue de GitHub cubierto por una sesión. */
+export interface SessionIssueRef {
+    number: number
+    title: string
+}
+
 export interface WorkSession {
     id: string
     repo_name: string
@@ -18,6 +24,8 @@ export interface WorkSession {
     result_note: string | null
     github_login: string
     project_id?: string | null
+    /** JSON con `SessionIssueRef[]`. Null en sesiones anteriores a la migración 009. */
+    issues_json?: string | null
 }
 
 export interface CreateSessionInput {
@@ -26,6 +34,8 @@ export interface CreateSessionInput {
     issue_title: string
     github_login?: string
     projectId?: string
+    /** Issues que cubre la sesión. Vacío para sesiones de repo o de solo notas. */
+    issues?: SessionIssueRef[]
 }
 
 export interface ChecklistItem {

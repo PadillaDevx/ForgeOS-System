@@ -2,8 +2,10 @@
  * claude.handlers.ts
  *
  * Handlers IPC específicos para Anthropic Claude:
- *  - AI_GET_CLAUDE_STATUS: consulta el estado de la cuenta (cuota/uso).
  *  - AI_CLAUDE_CHAT: realiza una llamada al endpoint /v1/messages.
+ *
+ * El uso de sesión (Pro/Max) NO se consulta aquí: llega por la status line
+ * de Claude Code (ver claude-usage.ipc.ts).
  *
  * La API key se lee del almacenamiento encriptado en el backend y nunca
  * cruza al renderer. Las llamadas se hacen desde el proceso principal
@@ -25,81 +27,6 @@ interface ClaudeChatRequest {
 
 /** Registra los handlers IPC de Claude. */
 export function registerClaudeHandlers(): void {
-    ipcMain.handle(IPC_CHANNELS.AI_GET_CLAUDE_STATUS, (_e, login: string) =>
-        safeHandle(async () => {
-            const keys = readKeysFile(login)
-            const apiKey = keys['claude']
-
-            if (!apiKey) {
-                return {
-                    available: false,
-                    reason: 'NO_KEY',
-                    message: 'No hay API key de Claude configurada',
-                }
-            }
-
-            try {
-                const response = await fetch('https://api.anthropic.com/v1/organizations/current/remaining_usage', {
-                    method: 'GET',
-                    headers: {
-                        'x-api-key': apiKey,
-                        'anthropic-version': '2023-06-01',
-                    },
-                })
-
-                if (!response.ok) {
-                    if (response.status === 401) {
-                        return { available: false, reason: 'INVALID_KEY', message: 'API key de Claude inválida o no autorizada' }
-                    }
-                    if (response.status === 403) {
-                        return { available: false, reason: 'ACCESS_DENIED', message: 'Acceso denegado a la API de Anthropic' }
-                    }
-                    if (response.status === 429) {
-                        return { available: false, reason: 'RATE_LIMITED', message: 'Límite de solicitudes alcanzado' }
-                    }
-                    throw new Error(`HTTP ${response.status}`)
-                }
-
-                const data = await response.json() as {
-                    plan_type?: string
-                    usage_limit?: number
-                    usage_current?: number
-                }
-
-                const limit = data.usage_limit ?? 0
-                const current = data.usage_current ?? 0
-
-                if (limit === 0) {
-                    return {
-                        available: true,
-                        reason: 'UNLIMITED',
-                        message: 'Cuenta con uso ilimitado',
-                        usagePercent: 0,
-                        limitUSD: null,
-                        currentUSD: null,
-                    }
-                }
-
-                const usagePercent = Math.round((current / limit) * 100)
-
-                return {
-                    available: usagePercent < 90,
-                    reason: usagePercent >= 90 ? 'ALMOST_EXHAUSTED' : 'OK',
-                    message: `${usagePercent}% del límite usado`,
-                    usagePercent,
-                    limitUSD: limit / 1_000_000,
-                    currentUSD: current / 1_000_000,
-                }
-            } catch (err) {
-                return {
-                    available: false,
-                    reason: 'NETWORK_ERROR',
-                    message: err instanceof Error ? err.message : 'Error de red',
-                }
-            }
-        }),
-    )
-
     ipcMain.handle(IPC_CHANNELS.AI_CLAUDE_CHAT, (_e, request: ClaudeChatRequest, login: string) =>
         safeHandle(async () => {
             const keys = readKeysFile(login)

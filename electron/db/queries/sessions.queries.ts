@@ -14,6 +14,7 @@ interface CreateSessionInput {
     issue_title: string
     github_login?: string
     projectId?: string
+    issues?: { number: number; title: string }[]
 }
 
 interface UpdateSessionInput {
@@ -35,11 +36,22 @@ export function createSession(input: CreateSessionInput): WorkSession {
     const project_id = input.projectId ?? null
 
     const stmt = db.prepare(`
-    INSERT INTO work_sessions (id, repo_name, issue_id, issue_title, started_at, status, github_login, project_id)
-    VALUES (@id, @repo_name, @issue_id, @issue_title, @started_at, 'activa', @github_login, @project_id)
+    INSERT INTO work_sessions (id, repo_name, issue_id, issue_title, started_at, status, github_login, project_id, issues_json)
+    VALUES (@id, @repo_name, @issue_id, @issue_title, @started_at, 'activa', @github_login, @project_id, @issues_json)
   `)
 
-    stmt.run({ id, repo_name: input.repo_name, issue_id: input.issue_id, issue_title: input.issue_title, started_at, github_login, project_id })
+    const issues_json = input.issues && input.issues.length > 0 ? JSON.stringify(input.issues) : null
+
+    stmt.run({
+        id,
+        repo_name: input.repo_name,
+        issue_id: input.issue_id,
+        issue_title: input.issue_title,
+        started_at,
+        github_login,
+        project_id,
+        issues_json,
+    })
 
     return getSessionById(id) as WorkSession
 }

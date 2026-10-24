@@ -13,6 +13,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { ROUTES } from '../../constants/routes.constants'
 import { ForgeAlert } from '../../services/swal'
 import type { GitHubRepo, GitHubIssue } from '../../types/github.types'
+import { parseSessionIssues, type StartSessionParams } from '../../services/session-start.utils'
 import NewSessionModal from './NewSessionModal'
 import { SessionHeader } from './SessionHeader'
 import { SessionProgressBar } from './SessionProgressBar'
@@ -63,7 +64,7 @@ export default function SessionPage(): React.JSX.Element {
     useEffect(() => {
         if (isLoading) return
         if (issue && repo && !activeSession) {
-            void startNewSession(repo, issue, projectId)
+            void startNewSession({ repoFullName: repo.full_name, issues: [{ number: issue.number, title: issue.title }], projectId })
         }
         // Se espera a que el store hidrate (isLoading) antes de iniciar la sesión.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,11 +122,12 @@ export default function SessionPage(): React.JSX.Element {
         )
     }
 
-    const currentIssue =
-        issue ??
-        (activeSession
-            ? { number: activeSession.issue_id, title: activeSession.issue_title }
-            : null)
+    const headerIssues = activeSession
+        ? parseSessionIssues(activeSession)
+        : issue
+            ? [{ number: issue.number, title: issue.title }]
+            : []
+    const headerTitle = activeSession?.issue_title ?? null
     const currentRepoName = repo?.full_name ?? repo?.name ?? activeSession?.repo_name ?? null
 
     const completedCount = checklistItems.filter((i) => i.checked === 1).length
@@ -135,8 +137,8 @@ export default function SessionPage(): React.JSX.Element {
             <div className="flex-1 overflow-auto">
                 <div className="px-margin-desktop py-stack-lg max-w-container-max mx-auto w-full space-y-stack-lg">
                     <SessionHeader
-                        issueNumber={currentIssue?.number ?? null}
-                        issueTitle={currentIssue?.title ?? null}
+                        issues={headerIssues}
+                        title={headerTitle}
                         repoName={currentRepoName}
                     />
 
@@ -181,9 +183,9 @@ export default function SessionPage(): React.JSX.Element {
             {showNewSessionModal && (
                 <NewSessionModal
                     preselectedProjectId={projectId}
-                    onConfirm={(r, i, pid) => {
+                    onConfirm={(params: StartSessionParams) => {
                         setShowNewSessionModal(false)
-                        void startNewSession(r, i, pid)
+                        void startNewSession(params)
                     }}
                     onCancel={() => {
                         setShowNewSessionModal(false)
